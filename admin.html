@@ -1580,6 +1580,7 @@
           <button type="button" class="nrm-moyen-btn" data-moyen="especes" onclick="nrmSetMoyen('especes')">💵 Espèces</button>
           <button type="button" class="nrm-moyen-btn" data-moyen="tpe" onclick="nrmSetMoyen('tpe')">💳 TPE</button>
           <button type="button" class="nrm-moyen-btn" data-moyen="lien" onclick="nrmSetMoyen('lien')">🔗 Lien</button>
+          <button type="button" class="nrm-moyen-btn" data-moyen="carte" onclick="nrmSetMoyen('carte')">🎫 Carte</button>
           <button type="button" class="nrm-moyen-btn" data-moyen="virement" onclick="nrmSetMoyen('virement')">🏦 Virement</button>
         </div>
 
@@ -1717,7 +1718,7 @@
     } else {
       reste = r.resteAPayer != null ? r.resteAPayer : (total != null ? Math.round(Math.max(0, total - avance) * 100) / 100 : null);
     }
-    const moyenLabels = { especes: '💵 Espèces', tpe: '💳 TPE', lien: '🔗 Lien' };
+    const moyenLabels = { especes: '💵 Espèces', tpe: '💳 TPE', lien: '🔗 Lien', carte: '🎫 Carte', virement: '🏦 Virement' };
     const moyenTag = r.moyenPaiement ? ` <span style="font-size:0.75em;color:var(--gray);font-weight:400;">${moyenLabels[r.moyenPaiement]||r.moyenPaiement}</span>` : '';
     if (reste == null || total == null) return `<div class="res-detail-row"><span class="label">Reste à payer</span><span class="value" style="color:var(--gray);">—</span></div>`;
     if (reste > 0) return `<div class="res-detail-row"><span class="label">Reste à payer</span><span class="value" style="color:#c05000;font-weight:700;">${reste} €</span></div>`;
@@ -3571,6 +3572,8 @@
       // Marquer l'emplacement comme saisi manuellement pour le protéger des imports ICS
       if (nrmEditId && (data.emplacement || data.emplacement === 0)) data.manualEmplacement = true;
 
+      await window.fideliteAvantSauvegarde(data, nrmEditId);
+
       Object.keys(data).forEach(k=>{if(data[k]===null)delete data[k];});
 
       if (nrmEditId) {
@@ -4643,5 +4646,6 @@
     return `<div class="res-detail-row"><span class="label">Code partenaire</span><span class="value">${txt}<br><span style="font-size:0.75rem;color:#888;">Preuve d'achat à vérifier avant le lien SumUp</span></span></div>`;
   }
   </script>
+  <script src="js/clients.js"></script>
 </body>
 </html>

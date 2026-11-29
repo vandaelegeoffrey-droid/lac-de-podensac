@@ -10,6 +10,16 @@
 //       allow read: if true;
 //       allow update, delete: if request.auth != null;
 //     }
+//     // Fiches clients, cartes prépayées et règles de fidélité (js/clients.js) : admin seulement.
+//     match /clients/{id} {
+//       allow read, write: if request.auth != null;
+//     }
+//     match /cartes/{id} {
+//       allow read, write: if request.auth != null;
+//     }
+//     match /config/{id} {
+//       allow read, write: if request.auth != null;
+//     }
 //     // Offre partenaires (voir js/partenaires.js) : le site vérifie UN code précis,
 //     // seul l'admin connecté peut lister / créer / modifier / supprimer.
 //     match /partenaires/{code} {
