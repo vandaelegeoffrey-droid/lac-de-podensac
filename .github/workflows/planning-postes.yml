@@ -1,0 +1,39 @@
+name: Planning des postes à carpe
+
+on:
+  schedule:
+    - cron: '*/30 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: planning-postes
+  cancel-in-progress: true
+
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Installer firebase-admin
+        run: npm install --no-save --no-package-lock firebase-admin
+      - name: Exporter le planning
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: node scripts/planning-postes.mjs planning-postes.json
+      - name: Publier si changé
+        run: |
+          if [ -z "$(git status --porcelain -- planning-postes.json)" ]; then
+            echo "Aucun changement"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add planning-postes.json
+          git commit -m "Mise à jour du planning des postes"
+          git push
