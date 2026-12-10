@@ -1179,6 +1179,7 @@
       </div>
       <div class="admin-nav__right">
         <span class="admin-user" id="admin-user-email"></span>
+        <span id="admin-version" title="Version de l'admin chargée" style="font-size:0.68rem;opacity:0.6;white-space:nowrap;">v 2026-12-10 · 22h45</span>
         <button class="btn-logout" id="clients-btn" onclick="openClientsModal()">👤 Clients</button>
         <button class="btn-logout" id="partners-btn" onclick="openPartnersModal()">🤝 Partenaires</button>
         <a href="chantiers.html" class="btn-logout" style="text-decoration:none;">🏗️ Chantiers</a>
@@ -1586,8 +1587,9 @@
         <hr class="nrm-divider">
         <div class="nrm-group-title" style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
           <span>Client</span>
-          <button type="button" class="contact-picker-btn" onclick="nrmPickContact()" style="display:none;padding:5px 10px;border:1px solid #1a4e8a;border-radius:8px;background:#f2f6fb;color:#1a4e8a;cursor:pointer;font-size:0.78rem;font-weight:700;text-transform:none;letter-spacing:0;">📱 Choisir dans mes contacts</button>
+          <button type="button" class="contact-picker-btn" onclick="nrmPickContact(this)" style="display:none;padding:5px 10px;border:1px solid #1a4e8a;border-radius:8px;background:#f2f6fb;color:#1a4e8a;cursor:pointer;font-size:0.78rem;font-weight:700;text-transform:none;letter-spacing:0;">📱 Choisir dans mes contacts</button>
         </div>
+        <div id="nrm-contact-status" style="display:none;font-size:0.78rem;border-radius:8px;padding:7px 10px;margin:0 0 10px;background:#f2f6fb;color:#1a4e8a;white-space:pre-wrap;"></div>
         <div class="nrm-row">
           <div class="nrm-field">
             <label class="nrm-label">Prénom *</label>
@@ -3530,6 +3532,7 @@
     }
 
     if (typeof nrmGiftReset === 'function') nrmGiftReset(null);
+    if (typeof nrmContactStatus === 'function') nrmContactStatus('');
     nrmPayRender();
     nrmUpdatePrice();
     document.getElementById('new-res-overlay').classList.add('open');
@@ -5701,13 +5704,36 @@ match /cartesCadeaux/{carteId} {
     return true;
   }
 
+  // Ligne d'état visible dans la fenêtre de réservation (reste affichée au retour du sélecteur)
+  function nrmContactStatus(msg, kind) {
+    const el = document.getElementById('nrm-contact-status');
+    if (!el) return;
+    el.style.display = msg ? 'block' : 'none';
+    el.textContent = msg || '';
+    el.style.background = kind === 'error' ? '#fff3f0' : kind === 'ok' ? '#eef8f1' : '#f2f6fb';
+    el.style.color = kind === 'error' ? '#8a2a1a' : kind === 'ok' ? '#1e6b3a' : '#1a4e8a';
+  }
+
   async function nrmPickContact() {
-    if (!CONTACT_PICKER_OK) { toast('Votre navigateur ne donne pas accès aux contacts (Chrome sur Android requis)', 'error'); return; }
+    if (!CONTACT_PICKER_OK) { nrmContactStatus('Ce navigateur ne donne pas accès aux contacts (il faut Chrome sur Android).', 'error'); return; }
+    nrmContactStatus('Ouverture de vos contacts… Touchez un contact, puis le bouton « Sélectionner » / « Terminé » du sélecteur.');
+    let answered = false;
+    // Si le téléphone revient sans rien répondre, on le dit au lieu de rester muet
+    const onVisible = () => {
+      if (document.visibilityState !== 'visible') return;
+      setTimeout(() => { if (!answered) nrmContactStatus('Le téléphone n’a renvoyé aucune réponse. Réessayez en touchant le contact puis « Sélectionner ».', 'error'); }, 1500);
+    };
+    document.addEventListener('visibilitychange', onVisible);
     try {
       const props = await contactProps(['name', 'tel', 'email']);
       const res = await navigator.contacts.select(props, { multiple: false });
+      answered = true;
+      const brut = JSON.stringify(res);
       const c = res && res[0];
-      if (!c) { toast('Aucun contact sélectionné', 'error'); return; }
+      if (!c) {
+        nrmContactStatus(`Aucun contact reçu (réponse : ${brut}). Dans la liste, touchez le contact puis le bouton « Sélectionner » ; la flèche retour annule.`, 'error');
+        return;
+      }
       const full = firstStr(c.name);
       const tels = (Array.isArray(c.tel) ? c.tel : [c.tel]).map(t => String(t || '').trim()).filter(Boolean);
       const tel = tels.find(t => normalizeClientTel(t)) || tels[0] || '';
@@ -5719,11 +5745,14 @@ match /cartesCadeaux/{carteId} {
         setField('nrm-email', firstStr(c.email)) && 'email',
       ].filter(Boolean);
       if (typeof nrmGiftRefresh === 'function') nrmGiftRefresh();
-      if (filled.length) toast(`Contact repris : ${full || tel} (${filled.join(', ')})`);
-      else toast('Ce contact ne contient ni nom ni numéro lisible', 'error');
+      if (filled.length) nrmContactStatus(`✓ Contact repris : ${full || tel} (${filled.join(', ')})`, 'ok');
+      else nrmContactStatus(`Contact reçu mais sans nom ni numéro lisible. Réponse : ${brut}`, 'error');
     } catch (err) {
+      answered = true;
       console.error('[Contacts] sélection', err);
-      if (!err || err.name !== 'AbortError') toast('Contacts inaccessibles : ' + ((err && (err.message || err.name)) || err), 'error');
+      nrmContactStatus(`Erreur du sélecteur de contacts : ${(err && (err.name + ' – ' + err.message)) || err}`, 'error');
+    } finally {
+      document.removeEventListener('visibilitychange', onVisible);
     }
   }
 
