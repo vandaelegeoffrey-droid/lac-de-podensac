@@ -1115,6 +1115,7 @@
       </div>
       <div class="admin-nav__right">
         <span class="admin-user" id="admin-user-email"></span>
+        <button class="btn-logout" id="clients-btn" onclick="openClientsModal()">👤 Clients</button>
         <button class="btn-logout" id="partners-btn" onclick="openPartnersModal()">🤝 Partenaires</button>
         <a href="chantiers.html" class="btn-logout" style="text-decoration:none;">🏗️ Chantiers</a>
         <a href="stats.html" class="btn-logout" style="text-decoration:none;">📊 Stats</a>
@@ -1641,6 +1642,25 @@
         </div>
         <button type="button" onclick="addPartner()" style="margin-top:12px;padding:9px 18px;border:none;border-radius:8px;background:#1a4e8a;color:#fff;font-weight:700;font-size:0.85rem;cursor:pointer;">+ Ajouter le partenaire</button>
       </div>
+    </div>
+  </div>
+
+  <!-- CLIENTS MODAL -->
+  <div id="clients-modal" style="display:none;position:fixed;inset:0;z-index:9000;background:rgba(0,0,0,0.55);align-items:center;justify-content:center;">
+    <div style="background:#fff;border-radius:16px;padding:26px;max-width:900px;width:96%;box-shadow:0 8px 40px rgba(0,0,0,0.18);position:relative;max-height:92vh;overflow-y:auto;">
+      <button onclick="closeClientsModal()" aria-label="Fermer" style="position:absolute;top:12px;right:14px;border:none;background:none;font-size:1.5rem;cursor:pointer;color:#666;">×</button>
+      <h3 style="margin:0 0 4px;font-size:1.15rem;">👤 Clients</h3>
+      <p style="font-size:0.83rem;color:#666;margin:0 0 14px;">Une fiche est créée automatiquement à chaque réservation ajoutée ici, à partir du prénom, du nom et du téléphone. Un client déjà connu (même numéro de téléphone, ou même prénom et nom sans téléphone) est retrouvé et mis à jour, sans doublon.</p>
+
+      <div id="clients-error" style="display:none;background:#fff3f0;border:1px solid #f1b9ae;color:#8a2a1a;border-radius:10px;padding:12px 14px;font-size:0.82rem;margin-bottom:14px;"></div>
+
+      <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:12px;">
+        <input id="clients-search" type="search" placeholder="Nom, téléphone, email…" oninput="renderClients()" style="flex:1;min-width:200px;padding:8px 10px;border:1px solid #ddd;border-radius:8px;font-size:0.88rem;">
+        <span id="clients-count" style="font-size:0.8rem;color:#888;"></span>
+        <button type="button" id="clients-import-btn" onclick="importClientsFromReservations(this)" title="Crée une fiche pour chaque client des réservations déjà enregistrées" style="padding:7px 12px;border:1px solid #3d8a80;border-radius:8px;background:#f0faf9;color:#3d8a80;cursor:pointer;font-size:0.8rem;">Créer les fiches des réservations existantes</button>
+      </div>
+
+      <div id="clients-list"></div>
     </div>
   </div>
 
@@ -3573,14 +3593,21 @@
 
       Object.keys(data).forEach(k=>{if(data[k]===null)delete data[k];});
 
+      let savedResId;
       if (nrmEditId) {
         // Edit mode: update existing, don't overwrite createdAt
         delete data.createdAt;
         await db.collection('reservations').doc(nrmEditId).update(data);
+        savedResId = nrmEditId;
         toast('Réservation modifiée ✓','success');
       } else {
-        await db.collection('reservations').add(data);
+        const resRef = await db.collection('reservations').add(data);
+        savedResId = resRef.id;
         toast('Réservation créée ✓','success');
+      }
+      // Fiche client : créée ou mise à jour à partir du nom, prénom et téléphone
+      if (typeof upsertClientFromReservation === 'function') {
+        upsertClientFromReservation({ prenom, nom, tel: data.tel, email: data.email }, savedResId);
       }
       closeNewResModal();
     } catch(err) {
@@ -4641,6 +4668,218 @@
       }
     }
     return `<div class="res-detail-row"><span class="label">Code partenaire</span><span class="value">${txt}<br><span style="font-size:0.75rem;color:#888;">Preuve d'achat à vérifier avant le lien SumUp</span></span></div>`;
+  }
+  </script>
+  <script>
+  // ================================================================
+  // Clients (collection Firestore "clients")
+  // Id déterministe : "tel-<numéro>" si téléphone, sinon "nom-<prenom>-<nom>",
+  // pour retrouver un client existant au lieu d'en créer un doublon.
+  // ================================================================
+  let CLIENTS = [];
+  let unsubClients = null;
+  let clientsError = null;
+
+  const CLIENT_RULES_TEXT =
+`match /clients/{clientId} {
+  allow read, write: if request.auth != null;
+}`;
+
+  function normalizeClientTel(tel) {
+    let d = String(tel || '').replace(/\D/g, '');
+    if (d.startsWith('0033')) d = '0' + d.slice(4);
+    else if (d.startsWith('33') && d.length === 11) d = '0' + d.slice(2);
+    return d.length >= 9 ? d : '';
+  }
+
+  function clientSlug(s) {
+    return String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '')
+      .toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+  }
+
+  // Clé client à partir d'une réservation (ou d'un objet {prenom, nom, tel})
+  function clientKeyOf(r) {
+    const tel = normalizeClientTel(r.tel || r.telephone);
+    if (tel) return 'tel-' + tel;
+    const p = clientSlug(r.prenom), n = clientSlug(r.nom);
+    return (p || n) ? `nom-${p}-${n}` : '';
+  }
+
+  function showClientsRulesHelp(err) {
+    clientsError = (err && (err.code || err.message)) || 'erreur';
+    renderClients();
+  }
+
+  // Appelé après l'enregistrement d'une réservation depuis l'admin.
+  // Ne bloque jamais la réservation : une erreur affiche seulement un avertissement.
+  async function upsertClientFromReservation(info, resId) {
+    const prenom = (info.prenom || '').trim();
+    const nom = (info.nom || '').trim();
+    const key = clientKeyOf({ prenom, nom, tel: info.tel });
+    if (!key) return;
+    const FV = firebase.firestore.FieldValue;
+    try {
+      const ref = db.collection('clients').doc(key);
+      const snap = await ref.get();
+      const upd = { prenom, nom, updatedAt: FV.serverTimestamp(), derniereReservation: FV.serverTimestamp() };
+      const tel = (info.tel || '').trim();
+      if (tel) { upd.tel = tel; upd.telNormalise = normalizeClientTel(tel); }
+      if (info.email) upd.email = String(info.email).trim();
+      if (resId) upd.reservationIds = FV.arrayUnion(resId);
+      if (!snap.exists) upd.createdAt = FV.serverTimestamp();
+      await ref.set(upd, { merge: true });
+      if (!snap.exists) toast(`Fiche client créée : ${prenom} ${nom.toUpperCase()}`);
+      if (resId) await db.collection('reservations').doc(resId).update({ clientId: key }).catch(() => {});
+    } catch (err) {
+      console.error('[Clients] fiche', err);
+      showClientsRulesHelp(err);
+      toast('Réservation enregistrée, mais fiche client impossible : ' + (err.code || err.message), 'error');
+    }
+  }
+
+  function startClientsListener() {
+    if (unsubClients) return;
+    unsubClients = db.collection('clients').onSnapshot(snap => {
+      clientsError = null;
+      CLIENTS = snap.docs.map(d => ({ id: d.id, ...d.data() }))
+        .sort((a, b) => `${a.nom || ''} ${a.prenom || ''}`.localeCompare(`${b.nom || ''} ${b.prenom || ''}`, 'fr'));
+      renderClients();
+    }, err => showClientsRulesHelp(err));
+  }
+
+  auth.onAuthStateChanged(user => {
+    if (user) {
+      startClientsListener();
+    } else if (unsubClients) {
+      unsubClients(); unsubClients = null; CLIENTS = [];
+    }
+  });
+
+  function openClientsModal() {
+    document.getElementById('clients-modal').style.display = 'flex';
+    renderClients();
+  }
+  function closeClientsModal() {
+    document.getElementById('clients-modal').style.display = 'none';
+  }
+  document.getElementById('clients-modal').addEventListener('click', e => {
+    if (e.target === document.getElementById('clients-modal')) closeClientsModal();
+  });
+
+  function clientReservations(c) {
+    return (allReservations || []).filter(r => (r.clientId || clientKeyOf(r)) === c.id);
+  }
+
+  function renderClients() {
+    const errBox = document.getElementById('clients-error');
+    const list = document.getElementById('clients-list');
+    if (!errBox || !list) return;
+
+    if (clientsError) {
+      const denied = /permission/i.test(clientsError);
+      errBox.style.display = 'block';
+      errBox.innerHTML = denied
+        ? `<strong>Accès refusé à la collection « clients ».</strong> Dans la console Firebase (Firestore Database → Règles), ajoutez ce bloc à l'intérieur de <code>match /databases/{database}/documents { … }</code>, puis publiez :<pre style="background:#fff;border:1px solid #f1b9ae;border-radius:8px;padding:10px;margin:8px 0;overflow:auto;font-size:0.78rem;">${pEsc(CLIENT_RULES_TEXT)}</pre><button type="button" onclick="navigator.clipboard.writeText(CLIENT_RULES_TEXT).then(()=>toast('Règle copiée'))" style="padding:6px 12px;border:1px solid #c0392b;border-radius:8px;background:#fff;color:#c0392b;cursor:pointer;font-size:0.78rem;">Copier la règle</button>`
+        : `Erreur de chargement des clients : ${pEsc(clientsError)}`;
+    } else {
+      errBox.style.display = 'none';
+    }
+
+    const q = (document.getElementById('clients-search')?.value || '').toLowerCase().trim();
+    const qDigits = q.replace(/\D/g, '');
+    const shown = CLIENTS.filter(c => {
+      if (!q) return true;
+      const hay = [c.prenom, c.nom, c.email, c.tel].filter(Boolean).join(' ').toLowerCase();
+      return hay.includes(q) || (qDigits.length >= 3 && (c.telNormalise || '').includes(qDigits));
+    });
+    document.getElementById('clients-count').textContent =
+      `${shown.length} client${shown.length > 1 ? 's' : ''}${q ? ` sur ${CLIENTS.length}` : ''}`;
+
+    if (!CLIENTS.length) {
+      list.innerHTML = '<div style="padding:18px;text-align:center;color:#888;font-size:0.85rem;border:1px dashed #ddd;border-radius:10px;">Aucun client pour l\'instant. Les fiches se créent à l\'ajout d\'une réservation, ou avec le bouton ci-dessus pour les réservations déjà enregistrées.</div>';
+      return;
+    }
+
+    list.innerHTML = `
+      <div style="overflow-x:auto;">
+      <table style="width:100%;border-collapse:collapse;font-size:0.85rem;">
+        <thead><tr style="text-align:left;color:#666;border-bottom:2px solid #eee;">
+          <th style="padding:8px 6px;">Client</th><th style="padding:8px 6px;">Téléphone</th><th style="padding:8px 6px;">Email</th>
+          <th style="padding:8px 6px;text-align:center;">Réservations</th><th style="padding:8px 6px;"></th>
+        </tr></thead>
+        <tbody>
+        ${shown.map(c => {
+          const rs = clientReservations(c).filter(r => r.status !== 'cancelled');
+          return `<tr style="border-bottom:1px solid #f0f0f0;">
+            <td style="padding:9px 6px;"><strong>${pEsc(c.prenom)} ${pEsc((c.nom || '').toUpperCase())}</strong></td>
+            <td style="padding:9px 6px;white-space:nowrap;">${c.tel ? `<a href="tel:${pEsc(c.telNormalise || c.tel)}">📞 ${pEsc(c.tel)}</a>` : '<span style="color:#bbb;">—</span>'}</td>
+            <td style="padding:9px 6px;">${c.email ? `<a href="mailto:${pEsc(c.email)}">${pEsc(c.email)}</a>` : '<span style="color:#bbb;">—</span>'}</td>
+            <td style="padding:9px 6px;text-align:center;">${rs.length}</td>
+            <td style="padding:9px 6px;white-space:nowrap;text-align:right;">
+              <button type="button" data-q="${pEsc(c.nom || c.prenom || '')}" onclick="showClientReservations(this.dataset.q)" style="padding:4px 9px;border:1px solid #ccc;border-radius:7px;background:#fff;cursor:pointer;font-size:0.75rem;">Voir ses réservations</button>
+            </td>
+          </tr>`;
+        }).join('')}
+        </tbody>
+      </table></div>`;
+  }
+
+  function showClientReservations(q) {
+    const input = document.getElementById('search-input');
+    input.value = q;
+    input.dispatchEvent(new Event('input'));
+    const upcoming = document.getElementById('filter-upcoming');
+    if (upcoming && upcoming.checked) { upcoming.checked = false; upcoming.dispatchEvent(new Event('change')); }
+    closeClientsModal();
+    input.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+
+  // Rattrapage : crée les fiches des clients des réservations déjà enregistrées
+  async function importClientsFromReservations(btn) {
+    const groups = {};
+    (allReservations || []).forEach(r => {
+      const key = clientKeyOf(r);
+      if (!key || !(r.prenom || r.nom)) return;
+      const g = groups[key] || (groups[key] = { prenom: '', nom: '', tel: '', email: '', ids: [], last: 0 });
+      const t = r.createdAt && r.createdAt.toMillis ? r.createdAt.toMillis() : (r.createdAt && r.createdAt.seconds ? r.createdAt.seconds * 1000 : 0);
+      // Les infos de la réservation la plus récente l'emportent
+      if (t >= g.last || !g.nom) {
+        g.last = t;
+        g.prenom = (r.prenom || g.prenom || '').trim();
+        g.nom = (r.nom || g.nom || '').trim();
+      }
+      if (!g.tel && (r.tel || r.telephone)) g.tel = String(r.tel || r.telephone).trim();
+      if (!g.email && r.email) g.email = String(r.email).trim();
+      g.ids.push(r.id);
+    });
+    const existing = new Set(CLIENTS.map(c => c.id));
+    const keys = Object.keys(groups);
+    if (!keys.length) { toast('Aucune réservation avec un nom à importer', 'error'); return; }
+    btn.disabled = true; btn.textContent = 'Import en cours…';
+    const FV = firebase.firestore.FieldValue;
+    let created = 0;
+    try {
+      for (let i = 0; i < keys.length; i += 400) {
+        const batch = db.batch();
+        keys.slice(i, i + 400).forEach(key => {
+          const g = groups[key];
+          const upd = { prenom: g.prenom, nom: g.nom, updatedAt: FV.serverTimestamp(), reservationIds: FV.arrayUnion(...g.ids) };
+          if (g.tel) { upd.tel = g.tel; upd.telNormalise = normalizeClientTel(g.tel); }
+          if (g.email) upd.email = g.email;
+          if (g.last) upd.derniereReservation = firebase.firestore.Timestamp.fromMillis(g.last);
+          if (!existing.has(key)) { upd.createdAt = FV.serverTimestamp(); created++; }
+          batch.set(db.collection('clients').doc(key), upd, { merge: true });
+        });
+        await batch.commit();
+      }
+      toast(`${created} fiche${created > 1 ? 's' : ''} créée${created > 1 ? 's' : ''}, ${keys.length - created} mise${keys.length - created > 1 ? 's' : ''} à jour`);
+    } catch (err) {
+      console.error('[Clients] import', err);
+      showClientsRulesHelp(err);
+      toast('Import impossible : ' + (err.code || err.message), 'error');
+    } finally {
+      btn.disabled = false; btn.textContent = 'Créer les fiches des réservations existantes';
+    }
   }
   </script>
 </body>
