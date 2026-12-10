@@ -1115,6 +1115,7 @@
       </div>
       <div class="admin-nav__right">
         <span class="admin-user" id="admin-user-email"></span>
+        <button class="btn-logout" id="clients-btn" onclick="openClientsModal()">👤 Clients</button>
         <button class="btn-logout" id="partners-btn" onclick="openPartnersModal()">🤝 Partenaires</button>
         <a href="chantiers.html" class="btn-logout" style="text-decoration:none;">🏗️ Chantiers</a>
         <a href="stats.html" class="btn-logout" style="text-decoration:none;">📊 Stats</a>
@@ -1576,6 +1577,19 @@
             <div class="nrm-reste-box" id="nrm-reste">—</div>
           </div>
         </div>
+        <div class="nrm-row" style="margin-top:8px;">
+          <div class="nrm-field">
+            <label class="nrm-label">🎁 Carte cadeau <span id="nrm-gift-hint" style="color:#1e8a4a;font-weight:600;text-transform:none;"></span></label>
+            <select class="nrm-input" id="nrm-gift-card" onchange="nrmGiftChange()"><option value="">Aucune</option></select>
+          </div>
+          <div class="nrm-field">
+            <label class="nrm-label">Sessions à déduire</label>
+            <div style="display:flex;gap:8px;align-items:center;">
+              <input type="number" class="nrm-input" id="nrm-gift-sessions" value="1" min="1" step="1" oninput="nrmGiftChange()" disabled style="width:80px;">
+              <span id="nrm-gift-amount" style="font-weight:700;color:#1e8a4a;">—</span>
+            </div>
+          </div>
+        </div>
         <div class="nrm-moyen-row">
           <button type="button" class="nrm-moyen-btn" data-moyen="especes" onclick="nrmSetMoyen('especes')">💵 Espèces</button>
           <button type="button" class="nrm-moyen-btn" data-moyen="tpe" onclick="nrmSetMoyen('tpe')">💳 TPE</button>
@@ -1644,6 +1658,27 @@
     </div>
   </div>
 
+  <!-- CLIENTS MODAL -->
+  <div id="clients-modal" style="display:none;position:fixed;inset:0;z-index:9000;background:rgba(0,0,0,0.55);align-items:center;justify-content:center;">
+    <div style="background:#fff;border-radius:16px;padding:26px;max-width:900px;width:96%;box-shadow:0 8px 40px rgba(0,0,0,0.18);position:relative;max-height:92vh;overflow-y:auto;">
+      <button onclick="closeClientsModal()" aria-label="Fermer" style="position:absolute;top:12px;right:14px;border:none;background:none;font-size:1.5rem;cursor:pointer;color:#666;">×</button>
+      <h3 style="margin:0 0 4px;font-size:1.15rem;">👤 Clients</h3>
+      <p style="font-size:0.83rem;color:#666;margin:0 0 14px;">Une fiche est créée automatiquement à chaque réservation ajoutée ici, à partir du prénom, du nom et du téléphone. Un client déjà connu (même numéro de téléphone, ou même prénom et nom sans téléphone) est retrouvé et mis à jour, sans doublon.</p>
+
+      <div id="clients-error" style="display:none;background:#fff3f0;border:1px solid #f1b9ae;color:#8a2a1a;border-radius:10px;padding:12px 14px;font-size:0.82rem;margin-bottom:14px;"></div>
+
+      <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:12px;">
+        <input id="clients-search" type="search" placeholder="Nom, téléphone, email…" oninput="renderClients()" style="flex:1;min-width:200px;padding:8px 10px;border:1px solid #ddd;border-radius:8px;font-size:0.88rem;">
+        <span id="clients-count" style="font-size:0.8rem;color:#888;"></span>
+        <button type="button" id="clients-import-btn" onclick="importClientsFromReservations(this)" title="Crée une fiche pour chaque client des réservations déjà enregistrées" style="padding:7px 12px;border:1px solid #3d8a80;border-radius:8px;background:#f0faf9;color:#3d8a80;cursor:pointer;font-size:0.8rem;">Créer les fiches des réservations existantes</button>
+      </div>
+
+      <div id="clients-list"></div>
+      <div id="gift-panel" style="display:none;margin-top:16px;border:1px solid #cfe6e3;border-radius:12px;padding:14px 16px;background:#fbfefd;"></div>
+      <div id="gift-image-box" style="display:none;margin-top:16px;border:1px solid #cfe6e3;border-radius:12px;padding:14px 16px;background:#fff;"></div>
+    </div>
+  </div>
+
   <div id="toast-admin"></div>
 
   <!-- SCRIPTS -->
@@ -1694,12 +1729,15 @@
     } catch { return '—'; }
   }
 
+  // Montant réglé par carte cadeau (s'ajoute à l'acompte)
+  function giftPaid(r) { return r && r.carteCadeau ? (Number(r.carteCadeau.montant) || 0) : 0; }
+
   function isUnpaid(r) {
     const total = r.totalPrice != null ? r.totalPrice : calculatePrice(r);
     if (!total) return false;
-    const avance = r.acompte != null ? r.acompte : (r.avance != null ? r.avance : 0);
+    const avance = (r.acompte != null ? r.acompte : (r.avance != null ? r.avance : 0)) + giftPaid(r);
     let reste;
-    if (r.acompte != null || r.avance != null) {
+    if (r.acompte != null || r.avance != null || r.carteCadeau) {
       reste = Math.max(0, total - avance);
     } else {
       reste = r.resteAPayer != null ? r.resteAPayer : Math.max(0, total - avance);
@@ -1709,10 +1747,10 @@
 
   function resteHtml(r) {
     const total = r.totalPrice != null ? r.totalPrice : calculatePrice(r);
-    const avance = r.acompte != null ? r.acompte : (r.avance != null ? r.avance : 0);
+    const avance = (r.acompte != null ? r.acompte : (r.avance != null ? r.avance : 0)) + giftPaid(r);
     // Si un acompte est enregistré manuellement, il prime sur resteAPayer stocké (qui peut être obsolète)
     let reste;
-    if (r.acompte != null || r.avance != null) {
+    if (r.acompte != null || r.avance != null || r.carteCadeau) {
       reste = total != null ? Math.round(Math.max(0, total - avance) * 100) / 100 : null;
     } else {
       reste = r.resteAPayer != null ? r.resteAPayer : (total != null ? Math.round(Math.max(0, total - avance) * 100) / 100 : null);
@@ -2083,6 +2121,7 @@
         ${r.demandesSpeciales ? `<div class="res-detail-row"><span class="label">Demandes</span><span class="value" style="font-style:italic;">${r.demandesSpeciales}</span></div>` : ''}
         ${(r.kwh > 0) ? `<div class="res-detail-row"><span class="label">Électricité</span><span class="value">${r.kwh} kWh × ${r.kwhTarif || 3}€</span></div>` : ''}
         ${r.noteInterne ? `<div class="res-detail-row" style="background:rgba(232,149,30,0.07);border-radius:6px;padding:4px 8px;margin-top:4px;"><span class="label" style="color:#b06000;">📝 Note interne</span><span class="value" style="font-style:italic;color:#7a4000;">${r.noteInterne}</span></div>` : ''}
+        ${r.carteCadeau ? `<div class="res-detail-row"><span class="label">🎁 Carte cadeau</span><span class="value" style="color:#1e8a4a;">${r.carteCadeau.code} · ${r.carteCadeau.sessions} session${r.carteCadeau.sessions > 1 ? 's' : ''} · −${r.carteCadeau.montant} €</span></div>` : ''}
       `;
     } else if (r.type === 'canoe') {
       const nbJours = r.duree || 1;
@@ -2107,6 +2146,7 @@
         ${r.extras ? `<div class="res-detail-row"><span class="label">Extras</span><span class="value">${r.extras}</span></div>` : ''}
         ${r.demandesSpeciales ? `<div class="res-detail-row"><span class="label">Demandes</span><span class="value" style="font-style:italic;">${r.demandesSpeciales}</span></div>` : ''}
         ${r.noteInterne ? `<div class="res-detail-row" style="background:rgba(232,149,30,0.07);border-radius:6px;padding:4px 8px;margin-top:4px;"><span class="label" style="color:#b06000;">📝 Note interne</span><span class="value" style="font-style:italic;color:#7a4000;">${r.noteInterne}</span></div>` : ''}
+        ${r.carteCadeau ? `<div class="res-detail-row"><span class="label">🎁 Carte cadeau</span><span class="value" style="color:#1e8a4a;">${r.carteCadeau.code} · ${r.carteCadeau.sessions} session${r.carteCadeau.sessions > 1 ? 's' : ''} · −${r.carteCadeau.montant} €</span></div>` : ''}
       `;
     }
 
@@ -2155,9 +2195,9 @@
         </div>
         <div class="res-card__footer" onclick="event.stopPropagation()">
           <div class="res-total">${(() => {
-            const avance = r.acompte != null ? r.acompte : (r.avance != null ? r.avance : 0);
+            const avance = (r.acompte != null ? r.acompte : (r.avance != null ? r.avance : 0)) + giftPaid(r);
             let reste;
-            if (r.acompte != null || r.avance != null) {
+            if (r.acompte != null || r.avance != null || r.carteCadeau) {
               reste = price != null && price > 0 ? Math.round(Math.max(0, price - avance) * 100) / 100 : null;
             } else {
               reste = r.resteAPayer != null ? r.resteAPayer : (price != null && price > 0 ? Math.round(Math.max(0, price - avance) * 100) / 100 : null);
@@ -2198,8 +2238,10 @@
     pendingDeleteId = null;
     document.getElementById('delete-modal').classList.remove('open');
     try {
+      const deletedRes = allReservations.find(x => x.id === id);
       await db.collection('reservations').doc(id).delete();
       toast('Réservation supprimée', 'success');
+      if (deletedRes && deletedRes.carteCadeau && typeof restoreGiftOnDelete === 'function') restoreGiftOnDelete(deletedRes);
     } catch (err) {
       toast('Erreur suppression : ' + err.message, 'error');
     }
@@ -3008,8 +3050,8 @@
     btns.push(`<button class="btn-action btn-edit-res" onclick="openEditResModal('${r.id}')">✏ Modifier</button>`);
     // Bouton "Payé" si reste > 0
     const _totalForBtn = r.totalPrice != null ? r.totalPrice : calculatePrice(r);
-    const _avanceForBtn = r.acompte != null ? r.acompte : (r.avance != null ? r.avance : 0);
-    const _resteForBtn = r.resteAPayer != null ? r.resteAPayer : (_totalForBtn != null ? Math.max(0, _totalForBtn - _avanceForBtn) : null);
+    const _avanceForBtn = (r.acompte != null ? r.acompte : (r.avance != null ? r.avance : 0)) + giftPaid(r);
+    const _resteForBtn = (r.resteAPayer != null && !r.carteCadeau) ? r.resteAPayer : (_totalForBtn != null ? Math.max(0, _totalForBtn - _avanceForBtn) : null);
     if (_resteForBtn != null && _resteForBtn > 0 && _totalForBtn > 0) {
       btns.push(`<button class="btn-action btn-paid" onclick="markAsPaid('${r.id}',${_totalForBtn},'especes')" title="Paiement en espèces">💵 Espèces</button>`);
       btns.push(`<button class="btn-action btn-paid" onclick="markAsPaid('${r.id}',${_totalForBtn},'tpe')" title="Paiement par carte TPE">💳 TPE</button>`);
@@ -3270,10 +3312,13 @@
     document.getElementById('nrm-price').textContent = finalPrice > 0 ? finalPrice + ' €' : '— €';
 
     const acompte = parseFloat(document.getElementById('nrm-acompte').value)||0;
-    const reste = finalPrice > 0 ? Math.round(Math.max(0, finalPrice - acompte) * 100) / 100 : 0;
+    const giftDeduit = typeof nrmGiftAmount === 'function' ? nrmGiftAmount() : 0;
+    const reste = finalPrice > 0 ? Math.round(Math.max(0, finalPrice - acompte - giftDeduit) * 100) / 100 : 0;
     document.getElementById('nrm-reste').textContent = finalPrice > 0 ? reste + ' €' : '—';
     const sub = document.getElementById('nrm-footer-sub');
-    sub.textContent = (acompte > 0 && finalPrice > 0) ? `Acompte ${acompte} € · Reste ${reste} €` : '';
+    sub.textContent = ((acompte > 0 || giftDeduit > 0) && finalPrice > 0)
+      ? [acompte > 0 ? `Acompte ${acompte} €` : '', giftDeduit > 0 ? `Carte cadeau ${giftDeduit} €` : '', `Reste ${reste} €`].filter(Boolean).join(' · ')
+      : '';
   };
 
   window.openNewResModal = function(dateStr, posteId, resourceKey) {
@@ -3343,6 +3388,7 @@
       if (dateStr) nrmComputeTenteFin();
     }
 
+    if (typeof nrmGiftReset === 'function') nrmGiftReset(null);
     nrmUpdatePrice();
     document.getElementById('new-res-overlay').classList.add('open');
   };
@@ -3437,6 +3483,7 @@
       nrmComputeTenteFin();
     }
 
+    if (typeof nrmGiftReset === 'function') nrmGiftReset(r);
     // Show calculated price & set override to saved total if it differs from calc
     nrmUpdatePrice();
     document.getElementById('new-res-overlay').classList.add('open');
@@ -3573,15 +3620,24 @@
 
       Object.keys(data).forEach(k=>{if(data[k]===null)delete data[k];});
 
+      let savedResId;
       if (nrmEditId) {
         // Edit mode: update existing, don't overwrite createdAt
         delete data.createdAt;
         await db.collection('reservations').doc(nrmEditId).update(data);
+        savedResId = nrmEditId;
         toast('Réservation modifiée ✓','success');
       } else {
-        await db.collection('reservations').add(data);
+        const resRef = await db.collection('reservations').add(data);
+        savedResId = resRef.id;
         toast('Réservation créée ✓','success');
       }
+      // Fiche client : créée ou mise à jour à partir du nom, prénom et téléphone
+      if (typeof upsertClientFromReservation === 'function') {
+        upsertClientFromReservation({ prenom, nom, tel: data.tel, email: data.email }, savedResId);
+      }
+      // Carte cadeau : déduction des sessions choisies
+      if (typeof applyGiftToReservation === 'function') await applyGiftToReservation(savedResId);
       closeNewResModal();
     } catch(err) {
       toast('Erreur : '+err.message,'error');
@@ -4642,6 +4698,646 @@
     }
     return `<div class="res-detail-row"><span class="label">Code partenaire</span><span class="value">${txt}<br><span style="font-size:0.75rem;color:#888;">Preuve d'achat à vérifier avant le lien SumUp</span></span></div>`;
   }
+  </script>
+  <script>
+  // ================================================================
+  // Clients (collection Firestore "clients")
+  // Id déterministe : "tel-<numéro>" si téléphone, sinon "nom-<prenom>-<nom>",
+  // pour retrouver un client existant au lieu d'en créer un doublon.
+  // ================================================================
+  let CLIENTS = [];
+  let unsubClients = null;
+  let clientsError = null;
+
+  const CLIENT_RULES_TEXT =
+`match /clients/{clientId} {
+  allow read, write: if request.auth != null;
+}
+match /cartesCadeaux/{carteId} {
+  allow read, write: if request.auth != null;
+}`;
+
+  function normalizeClientTel(tel) {
+    let d = String(tel || '').replace(/\D/g, '');
+    if (d.startsWith('0033')) d = '0' + d.slice(4);
+    else if (d.startsWith('33') && d.length === 11) d = '0' + d.slice(2);
+    return d.length >= 9 ? d : '';
+  }
+
+  function clientSlug(s) {
+    return String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '')
+      .toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+  }
+
+  // Clé client à partir d'une réservation (ou d'un objet {prenom, nom, tel})
+  function clientKeyOf(r) {
+    const tel = normalizeClientTel(r.tel || r.telephone);
+    if (tel) return 'tel-' + tel;
+    const p = clientSlug(r.prenom), n = clientSlug(r.nom);
+    return (p || n) ? `nom-${p}-${n}` : '';
+  }
+
+  function showClientsRulesHelp(err) {
+    clientsError = (err && (err.code || err.message)) || 'erreur';
+    renderClients();
+  }
+
+  // Appelé après l'enregistrement d'une réservation depuis l'admin.
+  // Ne bloque jamais la réservation : une erreur affiche seulement un avertissement.
+  async function upsertClientFromReservation(info, resId) {
+    const prenom = (info.prenom || '').trim();
+    const nom = (info.nom || '').trim();
+    const key = clientKeyOf({ prenom, nom, tel: info.tel });
+    if (!key) return;
+    const FV = firebase.firestore.FieldValue;
+    try {
+      const ref = db.collection('clients').doc(key);
+      const snap = await ref.get();
+      const upd = { prenom, nom, updatedAt: FV.serverTimestamp(), derniereReservation: FV.serverTimestamp() };
+      const tel = (info.tel || '').trim();
+      if (tel) { upd.tel = tel; upd.telNormalise = normalizeClientTel(tel); }
+      if (info.email) upd.email = String(info.email).trim();
+      if (resId) upd.reservationIds = FV.arrayUnion(resId);
+      if (!snap.exists) upd.createdAt = FV.serverTimestamp();
+      await ref.set(upd, { merge: true });
+      if (!snap.exists) toast(`Fiche client créée : ${prenom} ${nom.toUpperCase()}`);
+      if (resId) await db.collection('reservations').doc(resId).update({ clientId: key }).catch(() => {});
+    } catch (err) {
+      console.error('[Clients] fiche', err);
+      showClientsRulesHelp(err);
+      toast('Réservation enregistrée, mais fiche client impossible : ' + (err.code || err.message), 'error');
+    }
+  }
+
+  function startClientsListener() {
+    if (unsubClients) return;
+    unsubClients = db.collection('clients').onSnapshot(snap => {
+      clientsError = null;
+      CLIENTS = snap.docs.map(d => ({ id: d.id, ...d.data() }))
+        .sort((a, b) => `${a.nom || ''} ${a.prenom || ''}`.localeCompare(`${b.nom || ''} ${b.prenom || ''}`, 'fr'));
+      renderClients();
+    }, err => showClientsRulesHelp(err));
+  }
+
+  auth.onAuthStateChanged(user => {
+    if (user) {
+      startClientsListener();
+    } else if (unsubClients) {
+      unsubClients(); unsubClients = null; CLIENTS = [];
+    }
+  });
+
+  function openClientsModal() {
+    document.getElementById('clients-modal').style.display = 'flex';
+    renderClients();
+  }
+  function closeClientsModal() {
+    document.getElementById('clients-modal').style.display = 'none';
+  }
+  document.getElementById('clients-modal').addEventListener('click', e => {
+    if (e.target === document.getElementById('clients-modal')) closeClientsModal();
+  });
+
+  function clientReservations(c) {
+    return (allReservations || []).filter(r => (r.clientId || clientKeyOf(r)) === c.id);
+  }
+
+  function renderClients() {
+    const errBox = document.getElementById('clients-error');
+    const list = document.getElementById('clients-list');
+    if (!errBox || !list) return;
+
+    if (clientsError) {
+      const denied = /permission/i.test(clientsError);
+      errBox.style.display = 'block';
+      errBox.innerHTML = denied
+        ? `<strong>Accès refusé aux fiches clients ou aux cartes cadeaux.</strong> Dans la console Firebase (Firestore Database → Règles), ajoutez ce bloc à l'intérieur de <code>match /databases/{database}/documents { … }</code>, puis publiez :<pre style="background:#fff;border:1px solid #f1b9ae;border-radius:8px;padding:10px;margin:8px 0;overflow:auto;font-size:0.78rem;">${pEsc(CLIENT_RULES_TEXT)}</pre><button type="button" onclick="navigator.clipboard.writeText(CLIENT_RULES_TEXT).then(()=>toast('Règle copiée'))" style="padding:6px 12px;border:1px solid #c0392b;border-radius:8px;background:#fff;color:#c0392b;cursor:pointer;font-size:0.78rem;">Copier la règle</button>`
+        : `Erreur de chargement des clients : ${pEsc(clientsError)}`;
+    } else {
+      errBox.style.display = 'none';
+    }
+
+    const q = (document.getElementById('clients-search')?.value || '').toLowerCase().trim();
+    const qDigits = q.replace(/\D/g, '');
+    const shown = CLIENTS.filter(c => {
+      if (!q) return true;
+      const hay = [c.prenom, c.nom, c.email, c.tel].filter(Boolean).join(' ').toLowerCase();
+      return hay.includes(q) || (qDigits.length >= 3 && (c.telNormalise || '').includes(qDigits));
+    });
+    document.getElementById('clients-count').textContent =
+      `${shown.length} client${shown.length > 1 ? 's' : ''}${q ? ` sur ${CLIENTS.length}` : ''}`;
+
+    if (!CLIENTS.length) {
+      list.innerHTML = '<div style="padding:18px;text-align:center;color:#888;font-size:0.85rem;border:1px dashed #ddd;border-radius:10px;">Aucun client pour l\'instant. Les fiches se créent à l\'ajout d\'une réservation, ou avec le bouton ci-dessus pour les réservations déjà enregistrées.</div>';
+      return;
+    }
+
+    list.innerHTML = `
+      <div style="overflow-x:auto;">
+      <table style="width:100%;border-collapse:collapse;font-size:0.85rem;">
+        <thead><tr style="text-align:left;color:#666;border-bottom:2px solid #eee;">
+          <th style="padding:8px 6px;">Client</th><th style="padding:8px 6px;">Téléphone</th><th style="padding:8px 6px;">Email</th>
+          <th style="padding:8px 6px;text-align:center;">Réservations</th><th style="padding:8px 6px;">Cartes cadeaux</th><th style="padding:8px 6px;"></th>
+        </tr></thead>
+        <tbody>
+        ${shown.map(c => {
+          const rs = clientReservations(c).filter(r => r.status !== 'cancelled');
+          return `<tr style="border-bottom:1px solid #f0f0f0;">
+            <td style="padding:9px 6px;"><strong>${pEsc(c.prenom)} ${pEsc((c.nom || '').toUpperCase())}</strong></td>
+            <td style="padding:9px 6px;white-space:nowrap;">${c.tel ? `<a href="tel:${pEsc(c.telNormalise || c.tel)}">📞 ${pEsc(c.tel)}</a>` : '<span style="color:#bbb;">—</span>'}</td>
+            <td style="padding:9px 6px;">${c.email ? `<a href="mailto:${pEsc(c.email)}">${pEsc(c.email)}</a>` : '<span style="color:#bbb;">—</span>'}</td>
+            <td style="padding:9px 6px;text-align:center;">${rs.length}</td>
+            <td style="padding:9px 6px;">${(() => {
+              const gs = typeof giftCardsOfClient === 'function' ? giftCardsOfClient(c) : [];
+              const rest = gs.reduce((t, g) => t + giftRemaining(g), 0);
+              const label = gs.length ? `🎁 ${rest} session${rest > 1 ? 's' : ''}` : '🎁 Créer';
+              return `<button type="button" onclick="openGiftPanel('${pEsc(c.id)}')" style="padding:4px 9px;border:1px solid ${rest ? '#3d8a80' : '#ccc'};border-radius:7px;background:${rest ? '#f0faf9' : '#fff'};color:${rest ? '#3d8a80' : '#333'};cursor:pointer;font-size:0.75rem;white-space:nowrap;">${label}</button>`;
+            })()}</td>
+            <td style="padding:9px 6px;white-space:nowrap;text-align:right;">
+              <button type="button" data-q="${pEsc(c.nom || c.prenom || '')}" onclick="showClientReservations(this.dataset.q)" style="padding:4px 9px;border:1px solid #ccc;border-radius:7px;background:#fff;cursor:pointer;font-size:0.75rem;">Voir ses réservations</button>
+            </td>
+          </tr>`;
+        }).join('')}
+        </tbody>
+      </table></div>`;
+  }
+
+  function showClientReservations(q) {
+    const input = document.getElementById('search-input');
+    input.value = q;
+    input.dispatchEvent(new Event('input'));
+    const upcoming = document.getElementById('filter-upcoming');
+    if (upcoming && upcoming.checked) { upcoming.checked = false; upcoming.dispatchEvent(new Event('change')); }
+    closeClientsModal();
+    input.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+
+  // Rattrapage : crée les fiches des clients des réservations déjà enregistrées
+  async function importClientsFromReservations(btn) {
+    const groups = {};
+    (allReservations || []).forEach(r => {
+      const key = clientKeyOf(r);
+      if (!key || !(r.prenom || r.nom)) return;
+      const g = groups[key] || (groups[key] = { prenom: '', nom: '', tel: '', email: '', ids: [], last: 0 });
+      const t = r.createdAt && r.createdAt.toMillis ? r.createdAt.toMillis() : (r.createdAt && r.createdAt.seconds ? r.createdAt.seconds * 1000 : 0);
+      // Les infos de la réservation la plus récente l'emportent
+      if (t >= g.last || !g.nom) {
+        g.last = t;
+        g.prenom = (r.prenom || g.prenom || '').trim();
+        g.nom = (r.nom || g.nom || '').trim();
+      }
+      if (!g.tel && (r.tel || r.telephone)) g.tel = String(r.tel || r.telephone).trim();
+      if (!g.email && r.email) g.email = String(r.email).trim();
+      g.ids.push(r.id);
+    });
+    const existing = new Set(CLIENTS.map(c => c.id));
+    const keys = Object.keys(groups);
+    if (!keys.length) { toast('Aucune réservation avec un nom à importer', 'error'); return; }
+    btn.disabled = true; btn.textContent = 'Import en cours…';
+    const FV = firebase.firestore.FieldValue;
+    let created = 0;
+    try {
+      for (let i = 0; i < keys.length; i += 400) {
+        const batch = db.batch();
+        keys.slice(i, i + 400).forEach(key => {
+          const g = groups[key];
+          const upd = { prenom: g.prenom, nom: g.nom, updatedAt: FV.serverTimestamp(), reservationIds: FV.arrayUnion(...g.ids) };
+          if (g.tel) { upd.tel = g.tel; upd.telNormalise = normalizeClientTel(g.tel); }
+          if (g.email) upd.email = g.email;
+          if (g.last) upd.derniereReservation = firebase.firestore.Timestamp.fromMillis(g.last);
+          if (!existing.has(key)) { upd.createdAt = FV.serverTimestamp(); created++; }
+          batch.set(db.collection('clients').doc(key), upd, { merge: true });
+        });
+        await batch.commit();
+      }
+      toast(`${created} fiche${created > 1 ? 's' : ''} créée${created > 1 ? 's' : ''}, ${keys.length - created} mise${keys.length - created > 1 ? 's' : ''} à jour`);
+    } catch (err) {
+      console.error('[Clients] import', err);
+      showClientsRulesHelp(err);
+      toast('Import impossible : ' + (err.code || err.message), 'error');
+    } finally {
+      btn.disabled = false; btn.textContent = 'Créer les fiches des réservations existantes';
+    }
+  }
+  </script>
+  <script>
+  // ================================================================
+  // Cartes cadeaux (collection Firestore "cartesCadeaux")
+  // Une carte = un montant découpé en N sessions (valeur d'une session = montant / N).
+  // On déduit 1 ou plusieurs sessions à l'enregistrement d'une réservation.
+  // ================================================================
+  let GIFT_CARDS = [];
+  let unsubGift = null;
+  let giftError = null;
+  let giftPanelClientId = null;   // client dont le panneau cartes est ouvert
+  let nrmGiftPrev = null;         // carte déjà déduite sur la réservation en cours de modification
+
+  const giftRound = x => Math.round((Number(x) || 0) * 100) / 100;
+  const giftEuro = x => giftRound(x).toLocaleString('fr-FR', { minimumFractionDigits: 0, maximumFractionDigits: 2 }) + ' €';
+  function giftRemaining(c) { return Math.max(0, (c.nbSessions || 0) - (c.sessionsUtilisees || 0)); }
+  function giftValue(c) { return giftRound((c.montant || 0) / Math.max(1, c.nbSessions || 1)); }
+  function giftAmountFor(c, n) {
+    // La dernière session absorbe l'arrondi pour que la somme fasse exactement le montant
+    const used = c.sessionsUtilisees || 0;
+    if (used + n >= c.nbSessions) return giftRound(c.montant - giftValue(c) * used);
+    return giftRound(giftValue(c) * n);
+  }
+
+  function startGiftListener() {
+    if (unsubGift) return;
+    unsubGift = db.collection('cartesCadeaux').onSnapshot(snap => {
+      giftError = null;
+      GIFT_CARDS = snap.docs.map(d => ({ id: d.id, ...d.data() }))
+        .sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
+      renderClients();
+      renderGiftPanel();
+      nrmGiftRefresh();
+    }, err => {
+      giftError = err.code || err.message;
+      clientsError = clientsError || giftError;
+      renderClients();
+    });
+  }
+  auth.onAuthStateChanged(user => {
+    if (user) startGiftListener();
+    else if (unsubGift) { unsubGift(); unsubGift = null; GIFT_CARDS = []; }
+  });
+
+  function giftCardsOfClient(c) {
+    const nomKey = `nom-${clientSlug(c.prenom)}-${clientSlug(c.nom)}`;
+    return GIFT_CARDS.filter(g => g.clientId === c.id || g.nomKey === nomKey);
+  }
+
+  function giftCode() {
+    const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    let code;
+    do { code = 'KDO-' + Array.from({ length: 5 }, () => A[Math.floor(Math.random() * A.length)]).join(''); }
+    while (GIFT_CARDS.some(g => g.code === code));
+    return code;
+  }
+
+  // ── Panneau « cartes cadeaux » d'un client (dans la fenêtre Clients) ──
+  function openGiftPanel(clientId) {
+    giftPanelClientId = giftPanelClientId === clientId ? null : clientId;
+    renderGiftPanel();
+    if (giftPanelClientId) document.getElementById('gift-panel').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+
+  function renderGiftPanel() {
+    const box = document.getElementById('gift-panel');
+    if (!box) return;
+    const c = CLIENTS.find(x => x.id === giftPanelClientId);
+    if (!c) { box.style.display = 'none'; box.innerHTML = ''; return; }
+    const cards = giftCardsOfClient(c);
+    box.style.display = 'block';
+    box.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <strong style="font-size:0.95rem;">🎁 Cartes cadeaux de ${pEsc(c.prenom)} ${pEsc((c.nom || '').toUpperCase())}</strong>
+        <button type="button" onclick="openGiftPanel(null)" style="border:none;background:none;font-size:1.2rem;cursor:pointer;color:#666;">×</button>
+      </div>
+      ${cards.length ? cards.map(g => {
+        const rest = giftRemaining(g);
+        const uses = (g.utilisations || []).map(u => {
+          const r = (allReservations || []).find(x => x.id === u.reservationId);
+          const quand = r ? (formatDate(r.dateDebut || r.date) + ' · ' + pEsc(r.type || '')) : 'réservation supprimée';
+          return `<li>${u.sessions} session${u.sessions > 1 ? 's' : ''} (${giftEuro(u.montant)}) — ${quand}</li>`;
+        }).join('');
+        return `<div style="border:1px solid ${rest ? '#cfe6e3' : '#eee'};background:${rest ? '#f6fbfa' : '#fafafa'};border-radius:10px;padding:10px 12px;margin-bottom:8px;font-size:0.84rem;${rest ? '' : 'opacity:0.65;'}">
+          <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+            <span><strong style="font-family:monospace;letter-spacing:0.04em;">${pEsc(g.code)}</strong> · ${giftEuro(g.montant)} en ${g.nbSessions} session${g.nbSessions > 1 ? 's' : ''} (${giftEuro(giftValue(g))} / session)</span>
+            <span style="font-weight:700;color:${rest ? '#1e8a4a' : '#999'};">${rest ? `${rest} session${rest > 1 ? 's' : ''} restante${rest > 1 ? 's' : ''} · ${giftEuro(g.montant - (g.montantUtilise || 0))}` : 'Épuisée'}</span>
+          </div>
+          ${g.note ? `<div style="color:#888;font-size:0.78rem;margin-top:2px;">${pEsc(g.note)}</div>` : ''}
+          ${uses ? `<ul style="margin:6px 0 0 18px;padding:0;color:#555;font-size:0.78rem;">${uses}</ul>` : ''}
+          <button type="button" onclick="showGiftImage(GIFT_CARDS.find(x => x.id === '${pEsc(g.id)}'))" style="margin-top:6px;padding:3px 8px;border:1px solid #3d8a80;border-radius:7px;background:#fff;color:#3d8a80;cursor:pointer;font-size:0.72rem;">🖼 Image à envoyer</button>
+          ${(g.utilisations || []).length ? '' : `<button type="button" data-id="${pEsc(g.id)}" onclick="deleteGiftCard(this)" style="margin-top:6px;padding:3px 8px;border:1px solid #e0b4ac;border-radius:7px;background:#fff;color:#c0392b;cursor:pointer;font-size:0.72rem;">Supprimer</button>`}
+        </div>`;
+      }).join('') : '<div style="color:#888;font-size:0.82rem;margin-bottom:8px;">Aucune carte pour ce client.</div>'}
+      <div style="border-top:1px solid #e6eeee;padding-top:10px;margin-top:6px;">
+        <div style="font-size:0.85rem;font-weight:700;margin-bottom:6px;">Nouvelle carte cadeau</div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;align-items:end;">
+          <label style="font-size:0.78rem;color:#555;">Montant (€)
+            <input id="gift-montant" type="number" min="1" step="0.01" placeholder="Ex. 120" oninput="giftPreview()" style="width:100%;padding:8px 10px;border:1px solid #ddd;border-radius:8px;font-size:0.88rem;margin-top:3px;">
+          </label>
+          <label style="font-size:0.78rem;color:#555;">Nombre de sessions
+            <input id="gift-sessions" type="number" min="1" step="1" value="1" oninput="giftPreview()" style="width:100%;padding:8px 10px;border:1px solid #ddd;border-radius:8px;font-size:0.88rem;margin-top:3px;">
+          </label>
+          <label style="font-size:0.78rem;color:#555;">Prestation (sur la carte)
+            <input id="gift-prestation" type="text" value="jour de pêche" placeholder="jour de pêche, sortie bateau…" style="width:100%;padding:8px 10px;border:1px solid #ddd;border-radius:8px;font-size:0.88rem;margin-top:3px;">
+          </label>
+          <label style="font-size:0.78rem;color:#555;">De la part de
+            <input id="gift-de" type="text" value="${pEsc(`${c.prenom || ''} ${(c.nom || '').toUpperCase()}`.trim())}" style="width:100%;padding:8px 10px;border:1px solid #ddd;border-radius:8px;font-size:0.88rem;margin-top:3px;">
+          </label>
+          <label style="font-size:0.78rem;color:#555;">Pour (facultatif)
+            <input id="gift-pour" type="text" placeholder="Bénéficiaire" style="width:100%;padding:8px 10px;border:1px solid #ddd;border-radius:8px;font-size:0.88rem;margin-top:3px;">
+          </label>
+          <label style="font-size:0.78rem;color:#555;">Valable jusqu'au
+            <input id="gift-validite" type="date" value="${new Date().getFullYear() + 1}-12-31" style="width:100%;padding:8px 10px;border:1px solid #ddd;border-radius:8px;font-size:0.88rem;margin-top:3px;">
+          </label>
+          <label style="font-size:0.78rem;color:#555;">Note interne (facultatif)
+            <input id="gift-note" type="text" placeholder="Paiement, remarque…" style="width:100%;padding:8px 10px;border:1px solid #ddd;border-radius:8px;font-size:0.88rem;margin-top:3px;">
+          </label>
+        </div>
+        <div id="gift-preview" style="font-size:0.8rem;color:#3d8a80;margin-top:6px;min-height:1em;"></div>
+        <button type="button" onclick="createGiftCard()" style="margin-top:8px;padding:8px 16px;border:none;border-radius:8px;background:#1a4e8a;color:#fff;font-weight:700;font-size:0.84rem;cursor:pointer;">🎁 Créer la carte</button>
+      </div>`;
+  }
+
+  function giftPreview() {
+    const m = parseFloat(document.getElementById('gift-montant').value) || 0;
+    const n = Math.max(1, parseInt(document.getElementById('gift-sessions').value) || 1);
+    document.getElementById('gift-preview').textContent = m > 0 ? `Soit ${giftEuro(m / n)} par session` : '';
+  }
+
+  async function createGiftCard() {
+    const c = CLIENTS.find(x => x.id === giftPanelClientId);
+    if (!c) return;
+    const montant = giftRound(parseFloat(document.getElementById('gift-montant').value));
+    const nbSessions = parseInt(document.getElementById('gift-sessions').value) || 0;
+    const note = document.getElementById('gift-note').value.trim();
+    const prestation = document.getElementById('gift-prestation').value.trim() || 'session';
+    const deLaPartDe = document.getElementById('gift-de').value.trim();
+    const pour = document.getElementById('gift-pour').value.trim();
+    const validite = document.getElementById('gift-validite').value || '';
+    if (!(montant > 0)) { toast('Indiquez le montant de la carte', 'error'); return; }
+    if (nbSessions < 1) { toast('Au moins une session', 'error'); return; }
+    const code = giftCode();
+    try {
+      const card = {
+        code, clientId: c.id, nomKey: `nom-${clientSlug(c.prenom)}-${clientSlug(c.nom)}`,
+        clientNom: `${c.prenom || ''} ${(c.nom || '').toUpperCase()}`.trim(),
+        montant, nbSessions, sessionsUtilisees: 0, montantUtilise: 0, utilisations: [],
+        note, prestation, deLaPartDe, pour, validite,
+      };
+      await db.collection('cartesCadeaux').add({ ...card, createdAt: firebase.firestore.FieldValue.serverTimestamp() });
+      showGiftImage(card);
+      toast(`Carte ${code} créée : ${giftEuro(montant)} en ${nbSessions} session${nbSessions > 1 ? 's' : ''}`);
+    } catch (err) {
+      console.error('[Cartes cadeaux] création', err);
+      showClientsRulesHelp(err);
+      toast('Création impossible : ' + (err.code || err.message), 'error');
+    }
+  }
+
+
+  // ── Image de la carte cadeau (fond exporté de Canva + textes) ──
+  const GIFT_BG_SRC = 'images/carte-cadeau-fond.jpg';
+  let giftBgPromise = null;
+  function giftLoadBg() {
+    if (!giftBgPromise) giftBgPromise = new Promise((res, rej) => {
+      const img = new Image();
+      img.onload = () => res(img);
+      img.onerror = () => { giftBgPromise = null; rej(new Error('fond de carte introuvable')); };
+      img.src = GIFT_BG_SRC;
+    });
+    return giftBgPromise;
+  }
+
+  function giftFitText(ctx, text, maxW, size, style) {
+    let s = size;
+    do { ctx.font = `${style || ''} ${s}px Georgia, "Times New Roman", serif`; s -= 1; }
+    while (ctx.measureText(text).width > maxW && s > 14);
+  }
+
+  function giftDateFr(iso) {
+    if (!iso) return '';
+    const [y, m, d] = iso.split('-');
+    return `${d}.${m}.${y}`;
+  }
+
+  async function giftRenderCanvas(g) {
+    const bg = await giftLoadBg();
+    const cv = document.createElement('canvas');
+    cv.width = bg.naturalWidth; cv.height = bg.naturalHeight;   // 1588 × 1134 (Canva ×2)
+    const k = cv.width / 1588;
+    const ctx = cv.getContext('2d');
+    ctx.drawImage(bg, 0, 0);
+    ctx.fillStyle = '#000';
+    ctx.textBaseline = 'middle';
+    const n = g.nbSessions || 1;
+    const presta = g.prestation || 'session';
+    const ligne1 = `Un bon pour : ${n > 1 ? n + ' × ' : '1 '}${presta}`;
+    const ligne2 = `De la part de : ${g.deLaPartDe || ''}`;
+    const ligne3 = `Valable jusqu’au : ${giftDateFr(g.validite)}`;
+    // Champs blancs du modèle (coordonnées du fond, à l'échelle)
+    [[ligne1, 198, 613], [ligne2, 206, 684], [ligne3, 206, 759]].forEach(([t, x, y]) => {
+      giftFitText(ctx, t, 690 * k, 31 * k);
+      ctx.textAlign = 'left';
+      ctx.fillText(t, (x + 16) * k, (y + 3) * k);
+    });
+    if (g.pour) {
+      ctx.fillStyle = '#fff';
+      giftFitText(ctx, `Pour : ${g.pour}`, 700 * k, 34 * k, 'italic');
+      ctx.fillText(`Pour : ${g.pour}`, 214 * k, 845 * k);
+      ctx.fillStyle = '#000';
+    }
+    // Numéro du bon sous la phrase d'accueil
+    ctx.textAlign = 'center';
+    ctx.font = `italic ${30 * k}px Georgia, "Times New Roman", serif`;
+    ctx.fillText(`bon numéro : ${g.code}`, 1171 * k, 300 * k);
+    return cv;
+  }
+
+  async function showGiftImage(g) {
+    const box = document.getElementById('gift-image-box');
+    if (!g || !box) return;
+    box.style.display = 'block';
+    box.innerHTML = '<div style="color:#888;font-size:0.85rem;">Création de l’image…</div>';
+    try {
+      const cv = await giftRenderCanvas(g);
+      const url = cv.toDataURL('image/jpeg', 0.92);
+      const file = `carte-cadeau-${g.code}.jpg`;
+      box.innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+          <strong style="font-size:0.95rem;">🖼 Carte ${pEsc(g.code)} à envoyer</strong>
+          <button type="button" onclick="document.getElementById('gift-image-box').style.display='none'" style="border:none;background:none;font-size:1.2rem;cursor:pointer;color:#666;">×</button>
+        </div>
+        <img src="${url}" alt="Carte cadeau ${pEsc(g.code)}" style="width:100%;border-radius:8px;box-shadow:0 2px 10px rgba(0,0,0,0.12);">
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;">
+          <a href="${url}" download="${file}" style="padding:8px 14px;border-radius:8px;background:#1a4e8a;color:#fff;font-weight:700;font-size:0.84rem;text-decoration:none;">⬇ Télécharger</a>
+          <button type="button" id="gift-share-btn" style="padding:8px 14px;border:1px solid #3d8a80;border-radius:8px;background:#f0faf9;color:#3d8a80;font-weight:700;font-size:0.84rem;cursor:pointer;">📤 Partager (SMS, WhatsApp…)</button>
+          <button type="button" id="gift-copy-btn" style="padding:8px 14px;border:1px solid #ccc;border-radius:8px;background:#fff;font-size:0.84rem;cursor:pointer;">📋 Copier l’image</button>
+        </div>`;
+      const blob = await new Promise(r => cv.toBlob(r, 'image/jpeg', 0.92));
+      const fileObj = new File([blob], file, { type: 'image/jpeg' });
+      const shareBtn = document.getElementById('gift-share-btn');
+      if (navigator.canShare && navigator.canShare({ files: [fileObj] })) {
+        shareBtn.onclick = () => navigator.share({ files: [fileObj], title: 'Carte cadeau Lac de Podensac', text: 'Votre carte cadeau du Lac de Podensac 🎁' }).catch(() => {});
+      } else {
+        shareBtn.style.display = 'none';
+      }
+      const copyBtn = document.getElementById('gift-copy-btn');
+      if (navigator.clipboard && window.ClipboardItem) {
+        copyBtn.onclick = async () => {
+          try {
+            const png = await new Promise(r => cv.toBlob(r, 'image/png'));
+            await navigator.clipboard.write([new ClipboardItem({ 'image/png': png })]);
+            toast('Image copiée : collez-la dans le message au client');
+          } catch { toast('Copie impossible : utilisez Télécharger', 'error'); }
+        };
+      } else {
+        copyBtn.style.display = 'none';
+      }
+      box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    } catch (err) {
+      box.innerHTML = `<div style="color:#c0392b;font-size:0.85rem;">Image impossible : ${pEsc(err.message)}</div>`;
+    }
+  }
+
+  function deleteGiftCard(btn) {
+    if (btn.dataset.armed !== '1') {
+      btn.dataset.armed = '1'; btn.textContent = 'Confirmer ?';
+      btn.style.background = '#c0392b'; btn.style.color = '#fff';
+      setTimeout(() => { if (btn.isConnected) { btn.dataset.armed = ''; btn.textContent = 'Supprimer'; btn.style.background = '#fff'; btn.style.color = '#c0392b'; } }, 4000);
+      return;
+    }
+    db.collection('cartesCadeaux').doc(btn.dataset.id).delete()
+      .then(() => toast('Carte supprimée'))
+      .catch(err => toast('Suppression impossible : ' + (err.code || err.message), 'error'));
+  }
+
+  // ── Dans la fenêtre de réservation ──────────────────────────────
+  // Appelé à l'ouverture de la fenêtre (r = réservation modifiée, ou null)
+  function nrmGiftReset(r) {
+    nrmGiftPrev = r && r.carteCadeau ? { ...r.carteCadeau } : null;
+    const sel = document.getElementById('nrm-gift-card');
+    if (!sel) return;
+    sel.dataset.want = nrmGiftPrev ? nrmGiftPrev.carteId : '';
+    document.getElementById('nrm-gift-sessions').value = nrmGiftPrev ? nrmGiftPrev.sessions : 1;
+    nrmGiftRefresh();
+  }
+
+  // Sessions encore disponibles sur une carte, en rendant celles déjà prises par cette réservation
+  function nrmGiftAvailable(g) {
+    const back = nrmGiftPrev && nrmGiftPrev.carteId === g.id ? nrmGiftPrev.sessions : 0;
+    return giftRemaining(g) + back;
+  }
+
+  function nrmGiftRefresh() {
+    const sel = document.getElementById('nrm-gift-card');
+    if (!sel) return;
+    const want = sel.dataset.want != null && sel.dataset.want !== '' ? sel.dataset.want : sel.value;
+    const prenom = document.getElementById('nrm-prenom').value.trim();
+    const nom = document.getElementById('nrm-nom').value.trim();
+    const tel = document.getElementById('nrm-tel').value.trim();
+    const key = clientKeyOf({ prenom, nom, tel });
+    const nomKey = `nom-${clientSlug(prenom)}-${clientSlug(nom)}`;
+    const usable = GIFT_CARDS.filter(g => nrmGiftAvailable(g) > 0);
+    const mine = usable.filter(g => (key && g.clientId === key) || ((prenom || nom) && g.nomKey === nomKey));
+    const others = usable.filter(g => !mine.includes(g));
+    const opt = g => `<option value="${pEsc(g.id)}">${pEsc(g.code)} · ${pEsc(g.clientNom || '')} · ${nrmGiftAvailable(g)} session(s) de ${giftEuro(giftValue(g))}</option>`;
+    sel.innerHTML = `<option value="">Aucune</option>`
+      + (mine.length ? `<optgroup label="Cartes de ce client">${mine.map(opt).join('')}</optgroup>` : '')
+      + (others.length ? `<optgroup label="Autres cartes actives">${others.map(opt).join('')}</optgroup>` : '');
+    sel.value = usable.some(g => g.id === want) ? want : '';
+    sel.dataset.want = '';
+    const hint = document.getElementById('nrm-gift-hint');
+    if (hint) hint.textContent = mine.length ? `🎁 ${mine.length} carte${mine.length > 1 ? 's' : ''} cadeau disponible${mine.length > 1 ? 's' : ''} pour ce client` : '';
+    nrmGiftChange();
+  }
+
+  function nrmGiftSelection() {
+    const sel = document.getElementById('nrm-gift-card');
+    const g = sel && GIFT_CARDS.find(x => x.id === sel.value);
+    if (!g) return null;
+    const max = nrmGiftAvailable(g);
+    const n = Math.min(max, Math.max(1, parseInt(document.getElementById('nrm-gift-sessions').value) || 1));
+    // Montant calculé comme si les sessions de cette réservation n'étaient pas encore prises
+    const back = nrmGiftPrev && nrmGiftPrev.carteId === g.id ? nrmGiftPrev.sessions : 0;
+    const base = { ...g, sessionsUtilisees: (g.sessionsUtilisees || 0) - back };
+    const montant = back && n === back && nrmGiftPrev.montant != null ? nrmGiftPrev.montant : giftAmountFor(base, n);
+    return { carte: g, sessions: n, montant, max };
+  }
+
+  // Montant déduit par la carte, utilisé par le calcul du reste à payer
+  function nrmGiftAmount() { const s = nrmGiftSelection(); return s ? s.montant : 0; }
+
+  function nrmGiftChange() {
+    const s = nrmGiftSelection();
+    const nInput = document.getElementById('nrm-gift-sessions');
+    const out = document.getElementById('nrm-gift-amount');
+    if (!nInput || !out) return;
+    nInput.disabled = !s;
+    if (s) { nInput.max = s.max; nInput.value = s.sessions; }
+    out.textContent = s ? `− ${giftEuro(s.montant)}` : '—';
+    if (typeof nrmUpdatePrice === 'function' && document.getElementById('new-res-overlay').classList.contains('open')) nrmUpdatePrice();
+  }
+
+  // Applique (ou retire) la déduction après l'enregistrement de la réservation.
+  // Transaction : on rend les sessions de l'ancienne carte puis on prend celles de la nouvelle.
+  async function applyGiftToReservation(resId) {
+    const s = nrmGiftSelection();
+    const prev = nrmGiftPrev;
+    const next = s ? { carteId: s.carte.id, sessions: s.sessions } : null;
+    if (!prev && !next) return;
+    if (prev && next && prev.carteId === next.carteId && prev.sessions === next.sessions) return;
+    const FV = firebase.firestore.FieldValue;
+    try {
+      await db.runTransaction(async tx => {
+        const ids = [...new Set([prev && prev.carteId, next && next.carteId].filter(Boolean))];
+        const docs = {};
+        for (const id of ids) {
+          const snap = await tx.get(db.collection('cartesCadeaux').doc(id));
+          if (snap.exists) docs[id] = { ...snap.data() };
+        }
+        if (prev && docs[prev.carteId]) {
+          const d = docs[prev.carteId];
+          d.utilisations = (d.utilisations || []).filter(u => u.reservationId !== resId);
+          d.sessionsUtilisees = Math.max(0, (d.sessionsUtilisees || 0) - prev.sessions);
+        }
+        let resGift = FV.delete();
+        if (next) {
+          const d = docs[next.carteId];
+          if (!d) throw new Error('carte introuvable');
+          const rest = (d.nbSessions || 0) - (d.sessionsUtilisees || 0);
+          if (next.sessions > rest) throw new Error(`il ne reste que ${rest} session(s) sur cette carte`);
+          const montant = giftAmountFor(d, next.sessions);
+          d.sessionsUtilisees = (d.sessionsUtilisees || 0) + next.sessions;
+          d.utilisations = [...(d.utilisations || []), { reservationId: resId, sessions: next.sessions, montant, date: new Date().toISOString() }];
+          resGift = { carteId: next.carteId, code: d.code, sessions: next.sessions, montant };
+        }
+        for (const id of Object.keys(docs)) {
+          const d = docs[id];
+          d.montantUtilise = giftRound((d.utilisations || []).reduce((t, u) => t + (u.montant || 0), 0));
+          tx.update(db.collection('cartesCadeaux').doc(id), { utilisations: d.utilisations, sessionsUtilisees: d.sessionsUtilisees, montantUtilise: d.montantUtilise });
+        }
+        tx.update(db.collection('reservations').doc(resId), { carteCadeau: resGift });
+      });
+      if (next) toast(`🎁 ${next.sessions} session${next.sessions > 1 ? 's' : ''} déduite${next.sessions > 1 ? 's' : ''} de la carte ${s.carte.code}`);
+      else toast('Carte cadeau retirée de la réservation, sessions rendues');
+    } catch (err) {
+      console.error('[Cartes cadeaux] déduction', err);
+      showClientsRulesHelp(err);
+      toast('Réservation enregistrée, mais carte cadeau non déduite : ' + (err.code || err.message), 'error');
+    }
+  }
+
+  // Rend les sessions d'une carte quand on supprime la réservation
+  async function restoreGiftOnDelete(r) {
+    if (!r || !r.carteCadeau) return;
+    const ref = db.collection('cartesCadeaux').doc(r.carteCadeau.carteId);
+    try {
+      await db.runTransaction(async tx => {
+        const snap = await tx.get(ref);
+        if (!snap.exists) return;
+        const d = snap.data();
+        const utilisations = (d.utilisations || []).filter(u => u.reservationId !== r.id);
+        tx.update(ref, {
+          utilisations,
+          sessionsUtilisees: Math.max(0, (d.sessionsUtilisees || 0) - (r.carteCadeau.sessions || 0)),
+          montantUtilise: giftRound(utilisations.reduce((t, u) => t + (u.montant || 0), 0)),
+        });
+      });
+      toast(`🎁 Sessions rendues sur la carte ${r.carteCadeau.code}`);
+    } catch (err) {
+      toast('Sessions de la carte cadeau non rendues : ' + (err.code || err.message), 'error');
+    }
+  }
+
+  ['nrm-prenom', 'nrm-nom', 'nrm-tel'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.addEventListener('change', nrmGiftRefresh);
+  });
   </script>
 </body>
 </html>
