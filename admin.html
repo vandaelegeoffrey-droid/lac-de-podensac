@@ -989,7 +989,11 @@
       font-size: 0.84rem; font-weight: 600; transition: all 0.15s; user-select: none;
     }
     .nrm-status-opt input[type="radio"] { width: 15px; height: 15px; accent-color: var(--primary); cursor: pointer; flex-shrink: 0; }
-    .nrm-moyen-row { display: flex; gap: 8px; margin-top: 10px; }
+    .nrm-moyen-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    .nrm-pay-line { display: flex; gap: 8px; align-items: center; margin-top: 8px; }
+    .nrm-pay-line select { flex: 1.4; }
+    .nrm-pay-line input { flex: 1; min-width: 0; }
+    .nrm-pay-line button { border: none; background: none; color: #c0392b; font-size: 1.2rem; cursor: pointer; padding: 0 4px; }
     .nrm-moyen-btn { flex: 1; padding: 9px 6px; border-radius: 9px; border: 2px solid var(--border); background: none; font-size: 0.82rem; font-weight: 600; cursor: pointer; color: var(--primary-dark); transition: all 0.15s; }
     .nrm-moyen-btn.active { border-color: var(--primary); background: rgba(61,138,128,0.12); color: var(--primary); }
     .nrm-checkbox-row { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; cursor: pointer; user-select: none; }
@@ -1569,8 +1573,8 @@
         </div>
         <div class="nrm-row">
           <div class="nrm-field">
-            <label class="nrm-label">Acompte versé (€)</label>
-            <input type="number" class="nrm-input" id="nrm-acompte" value="0" min="0" onchange="nrmUpdatePrice()">
+            <label class="nrm-label">Total réglé (€)</label>
+            <input type="number" class="nrm-input" id="nrm-acompte" value="0" min="0" readonly title="Somme des paiements ci-dessous" style="background:rgba(0,0,0,0.03);">
           </div>
           <div class="nrm-field">
             <label class="nrm-label">Reste à payer</label>
@@ -1590,12 +1594,15 @@
             </div>
           </div>
         </div>
+        <div class="nrm-label" style="margin-top:12px;">Paiements reçus <span style="text-transform:none;font-weight:400;color:var(--gray);">· un clic ajoute le reste à payer avec ce moyen, modifiable pour répartir</span></div>
         <div class="nrm-moyen-row">
           <button type="button" class="nrm-moyen-btn" data-moyen="especes" onclick="nrmSetMoyen('especes')">💵 Espèces</button>
-          <button type="button" class="nrm-moyen-btn" data-moyen="tpe" onclick="nrmSetMoyen('tpe')">💳 TPE</button>
+          <button type="button" class="nrm-moyen-btn" data-moyen="tpe" onclick="nrmSetMoyen('tpe')">💳 CB / TPE</button>
           <button type="button" class="nrm-moyen-btn" data-moyen="lien" onclick="nrmSetMoyen('lien')">🔗 Lien</button>
           <button type="button" class="nrm-moyen-btn" data-moyen="virement" onclick="nrmSetMoyen('virement')">🏦 Virement</button>
+          <button type="button" class="nrm-moyen-btn" data-moyen="site" onclick="nrmSetMoyen('site')" title="Payé sur une plateforme en ligne (Rent a Lake…)">🌐 Sur site</button>
         </div>
+        <div id="nrm-paiements"></div>
 
         <!-- ── STATUT ── -->
         <hr class="nrm-divider">
@@ -1729,6 +1736,24 @@
     } catch { return '—'; }
   }
 
+  // Moyens de paiement
+  const PAY_MOYENS = {
+    especes: '💵 Espèces', tpe: '💳 CB / TPE', lien: '🔗 Lien', virement: '🏦 Virement',
+    site: '🌐 Sur site (Rent a Lake…)', mixte: '🔀 Mixte', '': 'Non précisé',
+  };
+  // Paiements d'une réservation : liste détaillée, ou ancien format (acompte + moyen unique)
+  function paiementsOf(r) {
+    if (Array.isArray(r.paiements)) return r.paiements;
+    const a = r.acompte != null ? r.acompte : (r.avance != null ? r.avance : 0);
+    return a > 0 ? [{ moyen: r.moyenPaiement && r.moyenPaiement !== 'mixte' ? r.moyenPaiement : '', montant: a }] : [];
+  }
+  function paiementsLabel(r) {
+    const ps = paiementsOf(r).filter(p => p.montant > 0);
+    if (ps.length > 1) return ps.map(p => `${(PAY_MOYENS[p.moyen] || p.moyen || '?').split(' ')[0]} ${p.montant} €`).join(' + ');
+    if (ps.length === 1) return PAY_MOYENS[ps[0].moyen] || ps[0].moyen || '';
+    return r.moyenPaiement ? (PAY_MOYENS[r.moyenPaiement] || r.moyenPaiement) : '';
+  }
+
   // Montant réglé par carte cadeau (s'ajoute à l'acompte)
   function giftPaid(r) { return r && r.carteCadeau ? (Number(r.carteCadeau.montant) || 0) : 0; }
 
@@ -1755,10 +1780,10 @@
     } else {
       reste = r.resteAPayer != null ? r.resteAPayer : (total != null ? Math.round(Math.max(0, total - avance) * 100) / 100 : null);
     }
-    const moyenLabels = { especes: '💵 Espèces', tpe: '💳 TPE', lien: '🔗 Lien' };
-    const moyenTag = r.moyenPaiement ? ` <span style="font-size:0.75em;color:var(--gray);font-weight:400;">${moyenLabels[r.moyenPaiement]||r.moyenPaiement}</span>` : '';
+    const payLbl = paiementsLabel(r);
+    const moyenTag = payLbl ? ` <span style="font-size:0.75em;color:var(--gray);font-weight:400;">${payLbl}</span>` : '';
     if (reste == null || total == null) return `<div class="res-detail-row"><span class="label">Reste à payer</span><span class="value" style="color:var(--gray);">—</span></div>`;
-    if (reste > 0) return `<div class="res-detail-row"><span class="label">Reste à payer</span><span class="value" style="color:#c05000;font-weight:700;">${reste} €</span></div>`;
+    if (reste > 0) return `<div class="res-detail-row"><span class="label">Reste à payer</span><span class="value" style="color:#c05000;font-weight:700;">${reste} €${moyenTag ? `<br>${moyenTag.replace(/^ /, '')}` : ''}</span></div>`;
     return `<div class="res-detail-row"><span class="label">Reste à payer</span><span class="value" style="color:var(--success);">✓ Soldé${moyenTag}</span></div>`;
   }
 
@@ -3056,6 +3081,7 @@
       btns.push(`<button class="btn-action btn-paid" onclick="markAsPaid('${r.id}',${_totalForBtn},'especes')" title="Paiement en espèces">💵 Espèces</button>`);
       btns.push(`<button class="btn-action btn-paid" onclick="markAsPaid('${r.id}',${_totalForBtn},'tpe')" title="Paiement par carte TPE">💳 TPE</button>`);
       btns.push(`<button class="btn-action btn-paid" onclick="markAsPaid('${r.id}',${_totalForBtn},'lien')" title="Paiement par lien">🔗 Lien</button>`);
+      btns.push(`<button class="btn-action btn-paid" onclick="markAsPaid('${r.id}',${_totalForBtn},'site')" title="Payé sur une plateforme en ligne (Rent a Lake…)">🌐 Sur site</button>`);
     }
     if (status === 'pending') {
       btns.push(`<button class="btn-action btn-confirm" onclick="updateStatusFromModal('${r.id}','confirmed')">✓ Confirmer</button>`);
@@ -3112,17 +3138,25 @@
     setTimeout(() => confirmDelete(id), 200);
   };
 
-  const PAYMENT_LABELS = { especes: 'Espèces 💵', tpe: 'Carte TPE 💳', lien: 'Lien de paiement 🔗' };
+  // Solde le reste à payer avec un moyen, en gardant les paiements déjà reçus
   window.markAsPaid = async function(id, total, moyen) {
     try {
+      const r = allReservations.find(x => x.id === id) || {};
+      moyen = moyen || 'especes';
+      const paiements = paiementsOf(r).filter(p => p.montant > 0).map(p => ({ ...p }));
+      const dejaPaye = paiements.reduce((t, p) => t + p.montant, 0);
+      const reste = Math.round(Math.max(0, total - giftPaid(r) - dejaPaye) * 100) / 100;
+      if (reste > 0) paiements.push({ moyen, montant: reste });
+      const moyens = [...new Set(paiements.map(p => p.moyen))];
       await db.collection('reservations').doc(id).update({
-        acompte: total,
+        paiements,
+        acompte: Math.round(paiements.reduce((t, p) => t + p.montant, 0) * 100) / 100,
         resteAPayer: 0,
-        moyenPaiement: moyen || 'especes',
+        moyenPaiement: moyens.length > 1 ? 'mixte' : moyen,
         updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
       });
       closeResDetail();
-      toast(`Paiement enregistré — ${PAYMENT_LABELS[moyen]||moyen} ✓`, 'success');
+      toast(`Paiement enregistré — ${PAY_MOYENS[moyen]||moyen} ✓`, 'success');
     } catch(e) {
       toast('Erreur : ' + e.message, 'error');
     }
@@ -3217,9 +3251,46 @@
     }).join('');
   };
 
+  // ── Paiements répartis (ex. une partie en espèces, le reste en CB) ──
+  let nrmPaiements = [];
+  function nrmPaySum() { return Math.round(nrmPaiements.reduce((t, p) => t + (parseFloat(p.montant) || 0), 0) * 100) / 100; }
+  function nrmPaySync() {
+    document.getElementById('nrm-acompte').value = nrmPaySum();
+    const used = new Set(nrmPaiements.map(p => p.moyen));
+    document.querySelectorAll('.nrm-moyen-btn').forEach(b => b.classList.toggle('active', used.has(b.dataset.moyen)));
+    nrmUpdatePrice();
+  }
+  function nrmPayRender() {
+    const box = document.getElementById('nrm-paiements');
+    const opts = m => Object.entries(PAY_MOYENS).filter(([k]) => k !== 'mixte')
+      .map(([k, v]) => `<option value="${k}"${k === m ? ' selected' : ''}>${v}</option>`).join('');
+    box.innerHTML = nrmPaiements.map((p, i) => `
+      <div class="nrm-pay-line">
+        <select class="nrm-input" onchange="nrmPayEdit(${i},'moyen',this.value)">${opts(p.moyen)}</select>
+        <input type="number" class="nrm-input" min="0" step="0.01" value="${p.montant}" oninput="nrmPayEdit(${i},'montant',this.value)" placeholder="€">
+        <button type="button" onclick="nrmPayRemove(${i})" title="Retirer ce paiement">×</button>
+      </div>`).join('');
+    nrmPaySync();
+  }
+  window.nrmPayEdit = function(i, field, val) {
+    if (!nrmPaiements[i]) return;
+    nrmPaiements[i][field] = field === 'montant' ? (parseFloat(val) || 0) : val;
+    nrmPaySync();
+  };
+  window.nrmPayRemove = function(i) { nrmPaiements.splice(i, 1); nrmPayRender(); };
+  window.nrmSetPaiements = function(list) {
+    nrmPaiements = (list || []).filter(p => p && p.montant > 0).map(p => ({ moyen: p.moyen || '', montant: p.montant }));
+    nrmPayRender();
+  };
+  // Un clic sur un moyen ajoute une ligne avec le reste à payer
   window.nrmSetMoyen = function(moyen) {
-    const already = document.querySelector('.nrm-moyen-btn.active')?.dataset.moyen === moyen;
-    document.querySelectorAll('.nrm-moyen-btn').forEach(b => b.classList.toggle('active', !already && b.dataset.moyen === moyen));
+    const final = window._nrmFinalPrice || 0;
+    const gift = typeof nrmGiftAmount === 'function' ? nrmGiftAmount() : 0;
+    const reste = Math.round(Math.max(0, final - gift - nrmPaySum()) * 100) / 100;
+    nrmPaiements.push({ moyen, montant: reste });
+    nrmPayRender();
+    const inputs = document.querySelectorAll('#nrm-paiements input');
+    if (inputs.length) inputs[inputs.length - 1].focus();
   };
 
   window.nrmClearOverride = function() {
@@ -3310,6 +3381,7 @@
     const finalPrice = overrideVal !== '' ? (parseFloat(overrideVal) || 0) : calcPrice;
 
     document.getElementById('nrm-price').textContent = finalPrice > 0 ? finalPrice + ' €' : '— €';
+    window._nrmFinalPrice = finalPrice;
 
     const acompte = parseFloat(document.getElementById('nrm-acompte').value)||0;
     const giftDeduit = typeof nrmGiftAmount === 'function' ? nrmGiftAmount() : 0;
@@ -3340,6 +3412,7 @@
     document.getElementById('nrm-acompte').value = 0;
     document.getElementById('nrm-price-override').value = '';
     document.querySelector('input[name="nrm-status"][value="pending"]').checked = true;
+    nrmPaiements = []; document.getElementById('nrm-paiements').innerHTML = '';
     document.querySelectorAll('.nrm-moyen-btn').forEach(b => b.classList.remove('active'));
 
     if (type === 'peche') {
@@ -3389,6 +3462,7 @@
     }
 
     if (typeof nrmGiftReset === 'function') nrmGiftReset(null);
+    nrmPayRender();
     nrmUpdatePrice();
     document.getElementById('new-res-overlay').classList.add('open');
   };
@@ -3420,8 +3494,8 @@
     document.getElementById('nrm-note-interne').value = r.noteInterne || '';
     document.getElementById('nrm-acompte').value = r.acompte || 0;
     document.getElementById('nrm-price-override').value = (r.totalPrice != null) ? r.totalPrice : '';
-    if (r.moyenPaiement) nrmSetMoyen(r.moyenPaiement);
-    else document.querySelectorAll('.nrm-moyen-btn').forEach(b => b.classList.remove('active'));
+    nrmPaiements = paiementsOf(r).filter(p => p.montant > 0).map(p => ({ moyen: p.moyen || '', montant: p.montant }));
+    document.getElementById('nrm-paiements').innerHTML = '';
     const statusInput = document.querySelector(`input[name="nrm-status"][value="${r.status||'pending'}"]`);
     if (statusInput) statusInput.checked = true;
 
@@ -3484,6 +3558,7 @@
     }
 
     if (typeof nrmGiftReset === 'function') nrmGiftReset(r);
+    nrmPayRender();
     // Show calculated price & set override to saved total if it differs from calc
     nrmUpdatePrice();
     document.getElementById('new-res-overlay').classList.add('open');
@@ -3603,9 +3678,13 @@
         Object.assign(data,{type:'tente',emplacement:document.getElementById('nrm-tente-emplacement').value,tarifNuit:tarif,electricite:elec||null,dateDebut,dateFin,dates:makeDates(dateDebut,nbNuits),duree:nbNuits,totalPrice});
       }
 
-      // Moyen de paiement
-      const activeM = document.querySelector('.nrm-moyen-btn.active');
-      if (activeM) data.moyenPaiement = activeM.dataset.moyen;
+      // Paiements (éventuellement répartis entre plusieurs moyens)
+      const paiements = nrmPaiements.filter(p => p.montant > 0).map(p => ({ moyen: p.moyen || '', montant: Math.round(p.montant * 100) / 100 }));
+      data.paiements = paiements;
+      data.acompte = Math.round(paiements.reduce((t, p) => t + p.montant, 0) * 100) / 100;
+      const moyensUtilises = [...new Set(paiements.map(p => p.moyen).filter(Boolean))];
+      if (moyensUtilises.length > 1) data.moyenPaiement = 'mixte';
+      else if (moyensUtilises.length === 1) data.moyenPaiement = moyensUtilises[0];
       else if (nrmEditId) data.moyenPaiement = firebase.firestore.FieldValue.delete();
 
       // Price override
