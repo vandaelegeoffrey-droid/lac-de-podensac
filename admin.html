@@ -1584,7 +1584,10 @@
 
         <!-- ── CLIENT ── -->
         <hr class="nrm-divider">
-        <div class="nrm-group-title">Client</div>
+        <div class="nrm-group-title" style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+          <span>Client</span>
+          <button type="button" class="contact-picker-btn" onclick="nrmPickContact()" style="display:none;padding:5px 10px;border:1px solid #1a4e8a;border-radius:8px;background:#f2f6fb;color:#1a4e8a;cursor:pointer;font-size:0.78rem;font-weight:700;text-transform:none;letter-spacing:0;">📱 Choisir dans mes contacts</button>
+        </div>
         <div class="nrm-row">
           <div class="nrm-field">
             <label class="nrm-label">Prénom *</label>
@@ -1738,8 +1741,9 @@
         <span id="clients-count" style="font-size:0.8rem;color:#888;"></span>
         <button type="button" id="clients-import-btn" onclick="importClientsFromReservations(this)" title="Crée une fiche pour chaque client des réservations déjà enregistrées" style="padding:7px 12px;border:1px solid #3d8a80;border-radius:8px;background:#f0faf9;color:#3d8a80;cursor:pointer;font-size:0.8rem;">Créer les fiches des réservations existantes</button>
         <label title="Fichier .vcf ou .csv exporté depuis les contacts du téléphone ou Google Contacts" style="padding:7px 12px;border:1px solid #1a4e8a;border-radius:8px;background:#f2f6fb;color:#1a4e8a;cursor:pointer;font-size:0.8rem;">📇 Compléter les numéros avec mes contacts
-          <input type="file" accept=".vcf,.vcard,.csv,text/vcard,text/csv" onchange="importContactsFile(this)" style="display:none;">
+          <input type="file" accept=".vcf,.vcard,.csv,text/vcard,text/x-vcard,text/directory,text/csv,text/comma-separated-values" onchange="importContactsFile(this)" style="display:none;">
         </label>
+        <button type="button" class="contact-picker-btn" onclick="pickContactsForClients()" title="Sélectionner des contacts dans le téléphone (Chrome Android)" style="display:none;padding:7px 12px;border:1px solid #1a4e8a;border-radius:8px;background:#f2f6fb;color:#1a4e8a;cursor:pointer;font-size:0.8rem;">📱 Choisir dans mes contacts</button>
       </div>
       <div id="contacts-box" style="display:none;margin-bottom:14px;border:1px solid #c9d8ea;border-radius:12px;padding:12px 14px;background:#f8fbff;"></div>
 
@@ -3173,6 +3177,7 @@
           <div class="res-client__contact">
             ${(r.tel||r.telephone)?`<a href="tel:${r.tel||r.telephone}">📞 ${r.tel||r.telephone}</a>`:''}
             ${(r.email||r.adresse)?`<a href="mailto:${r.email||r.adresse}">✉ ${r.email||r.adresse}</a>`:''}
+            ${(r.tel||r.telephone)?`<a href="#" onclick="event.preventDefault();saveToPhoneContacts({prenom:${JSON.stringify(r.prenom||'').replace(/"/g,'&quot;')},nom:${JSON.stringify(r.nom||'').replace(/"/g,'&quot;')},tel:${JSON.stringify(r.tel||r.telephone||'').replace(/"/g,'&quot;')},email:${JSON.stringify(r.email||'').replace(/"/g,'&quot;')}})">📇 Ajouter à mes contacts</a>`:''}
           </div>
         </div>
         <div class="res-details">${detailsHtml}</div>
@@ -5002,6 +5007,7 @@ match /cartesCadeaux/{carteId} {
               return `<button type="button" onclick="openGiftPanel('${pEsc(c.id)}')" style="padding:4px 9px;border:1px solid ${rest ? '#3d8a80' : '#ccc'};border-radius:7px;background:${rest ? '#f0faf9' : '#fff'};color:${rest ? '#3d8a80' : '#333'};cursor:pointer;font-size:0.75rem;white-space:nowrap;">${label}</button>`;
             })()}</td>
             <td class="ct-actions" style="padding:9px 6px;white-space:nowrap;text-align:right;">
+              ${c.tel ? `<button type="button" onclick="saveToPhoneContacts(CLIENTS.find(x => x.id === '${pEsc(c.id)}'))" title="Télécharger une fiche contact (.vcf) à ouvrir sur le téléphone" style="padding:4px 9px;border:1px solid #ccc;border-radius:7px;background:#fff;cursor:pointer;font-size:0.75rem;">📇</button>` : ''}
               <button type="button" data-q="${pEsc(c.nom || c.prenom || '')}" onclick="showClientReservations(this.dataset.q)" style="padding:4px 9px;border:1px solid #ccc;border-radius:7px;background:#fff;cursor:pointer;font-size:0.75rem;">Voir ses réservations</button>
             </td>
           </tr>`;
@@ -5542,7 +5548,14 @@ match /cartesCadeaux/{carteId} {
 
   // ── Lecture des fichiers ─────────────────────────────────────
   function parseVcf(text) {
-    const lines = text.replace(/\r\n/g, '\n').replace(/\n[ \t]/g, '').split('\n');   // lignes repliées
+    // Lignes repliées (espace en début de ligne) et coupures « soft » du QUOTED-PRINTABLE (= en fin de ligne)
+    const raw = text.replace(/\r\n?/g, '\n').replace(/\n[ \t]/g, '').split('\n');
+    const lines = [];
+    for (let i = 0; i < raw.length; i++) {
+      let l = raw[i];
+      if (/ENCODING=QUOTED-PRINTABLE/i.test(l)) while (l.endsWith('=') && i + 1 < raw.length) l = l.slice(0, -1) + raw[++i];
+      lines.push(l);
+    }
     const out = [];
     let cur = null;
     const decodeQP = (v) => v.replace(/=([0-9A-F]{2})/gi, (_, h) => '%' + h).replace(/%(?![0-9A-F]{2})/gi, '%25');
@@ -5614,6 +5627,10 @@ match /cartesCadeaux/{carteId} {
     if (!file) return;
     const text = await file.text();
     const contacts = /BEGIN:VCARD/i.test(text) ? parseVcf(text) : parseCsv(text);
+    matchContactsToClients(contacts);
+  }
+
+  function matchContactsToClients(contacts) {
     const withTel = contacts.filter(c => c.tels.some(t => normalizeClientTel(t)));
     // Index des contacts par nom
     const byKey = {};
@@ -5630,11 +5647,85 @@ match /cartesCadeaux/{carteId} {
     renderContactMatches(`${contacts.length} contact${contacts.length > 1 ? 's' : ''} lu${contacts.length > 1 ? 's' : ''} · ${sansTel} client${sansTel > 1 ? 's' : ''} sans téléphone · ${CONTACT_MATCHES.length} correspondance${CONTACT_MATCHES.length > 1 ? 's' : ''} trouvée${CONTACT_MATCHES.length > 1 ? 's' : ''}`);
   }
 
+
+  // ── Contacts du téléphone (Contact Picker, Chrome Android) ──────
+  const CONTACT_PICKER_OK = 'contacts' in navigator && 'ContactsManager' in window;
+  if (CONTACT_PICKER_OK) document.querySelectorAll('.contact-picker-btn').forEach(b => { b.style.display = ''; });
+
+  // Sépare un nom complet en prénom / nom, en reprenant un client connu si possible
+  function splitContactName(full) {
+    full = String(full || '').trim();
+    for (const c of CLIENTS) {
+      if (nameKeys('', '', full).has(`${clientSlug(c.prenom)}|${clientSlug(c.nom)}`)) return { prenom: c.prenom || '', nom: c.nom || '' };
+    }
+    const parts = full.split(/\s+/);
+    if (parts.length < 2) return { prenom: full, nom: '' };
+    // « DUPONT Jean » : nom en majuscules en premier
+    if (parts[0] === parts[0].toUpperCase() && parts[0] !== parts[0].toLowerCase() && parts.slice(1).some(w => w !== w.toUpperCase()))
+      return { nom: parts[0], prenom: parts.slice(1).join(' ') };
+    return { prenom: parts[0], nom: parts.slice(1).join(' ') };
+  }
+
+  async function nrmPickContact() {
+    if (!CONTACT_PICKER_OK) return;
+    try {
+      const [c] = await navigator.contacts.select(['name', 'tel', 'email'], { multiple: false });
+      if (!c) return;
+      const { prenom, nom } = splitContactName((c.name || [])[0]);
+      if (prenom) document.getElementById('nrm-prenom').value = prenom;
+      if (nom) document.getElementById('nrm-nom').value = nom;
+      const tel = (c.tel || []).find(t => normalizeClientTel(t)) || (c.tel || [])[0];
+      if (tel) document.getElementById('nrm-tel').value = tel.trim();
+      if ((c.email || [])[0]) document.getElementById('nrm-email').value = c.email[0].trim();
+      if (typeof nrmGiftRefresh === 'function') nrmGiftRefresh();
+    } catch (err) {
+      if (err && err.name !== 'AbortError') toast('Contacts inaccessibles : ' + (err.message || err), 'error');
+    }
+  }
+
+  async function pickContactsForClients() {
+    if (!CONTACT_PICKER_OK) return;
+    try {
+      const picked = await navigator.contacts.select(['name', 'tel'], { multiple: true });
+      if (!picked || !picked.length) return;
+      matchContactsToClients(picked.map(c => ({ prenom: '', nom: '', complet: (c.name || [])[0] || '', tels: c.tel || [] })));
+    } catch (err) {
+      if (err && err.name !== 'AbortError') toast('Contacts inaccessibles : ' + (err.message || err), 'error');
+    }
+  }
+
+  // Sens inverse : fiche .vcf à ouvrir sur le téléphone pour l'ajouter aux contacts
+  function saveToPhoneContacts(c) {
+    if (!c) return;
+    const esc = v => String(v || '').replace(/\\/g, '\\\\').replace(/([,;])/g, '\\$1').replace(/\n/g, '\\n');
+    const prenom = (c.prenom || '').trim(), nom = (c.nom || '').trim();
+    const vcf = [
+      'BEGIN:VCARD', 'VERSION:3.0',
+      `N:${esc(nom)};${esc(prenom)};;;`,
+      `FN:${esc(`${prenom} ${nom}`.trim())}`,
+      c.tel ? `TEL;TYPE=CELL:${esc(c.tel)}` : '',
+      c.email ? `EMAIL:${esc(c.email)}` : '',
+      'NOTE:Client Lac de Podensac',
+      'END:VCARD',
+    ].filter(Boolean).join('\r\n') + '\r\n';
+    const blob = new Blob([vcf], { type: 'text/vcard;charset=utf-8' });
+    const file = `${clientSlug(`${prenom}-${nom}`) || 'contact'}.vcf`;
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = file;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    toast('Fiche contact téléchargée : ouvrez-la pour l’ajouter au téléphone');
+  }
+
   function renderContactMatches(resume) {
     const box = document.getElementById('contacts-box');
     box.style.display = 'block';
     if (!CONTACT_MATCHES.length) {
-      box.innerHTML = `<div style="font-size:0.85rem;color:#555;">${pEsc(resume)}. Aucun client sans téléphone ne correspond à un contact (même prénom et même nom).</div>
+      const aide = !CLIENTS.length
+        ? "Aucune fiche client pour l'instant : cliquez d'abord sur « Créer les fiches des réservations existantes », puis recommencez."
+        : 'Aucun client sans téléphone ne correspond à un contact (même prénom et même nom).';
+      box.innerHTML = `<div style="font-size:0.85rem;color:#555;">${pEsc(resume)}. ${pEsc(aide)}</div>
         <button type="button" onclick="document.getElementById('contacts-box').style.display='none'" style="margin-top:8px;padding:5px 10px;border:1px solid #ccc;border-radius:7px;background:#fff;cursor:pointer;font-size:0.78rem;">Fermer</button>`;
       return;
     }
