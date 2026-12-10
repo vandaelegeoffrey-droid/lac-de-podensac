@@ -1675,6 +1675,7 @@
 
       <div id="clients-list"></div>
       <div id="gift-panel" style="display:none;margin-top:16px;border:1px solid #cfe6e3;border-radius:12px;padding:14px 16px;background:#fbfefd;"></div>
+      <div id="gift-image-box" style="display:none;margin-top:16px;border:1px solid #cfe6e3;border-radius:12px;padding:14px 16px;background:#fff;"></div>
     </div>
   </div>
 
@@ -5008,6 +5009,7 @@ match /cartesCadeaux/{carteId} {
           </div>
           ${g.note ? `<div style="color:#888;font-size:0.78rem;margin-top:2px;">${pEsc(g.note)}</div>` : ''}
           ${uses ? `<ul style="margin:6px 0 0 18px;padding:0;color:#555;font-size:0.78rem;">${uses}</ul>` : ''}
+          <button type="button" onclick="showGiftImage(GIFT_CARDS.find(x => x.id === '${pEsc(g.id)}'))" style="margin-top:6px;padding:3px 8px;border:1px solid #3d8a80;border-radius:7px;background:#fff;color:#3d8a80;cursor:pointer;font-size:0.72rem;">🖼 Image à envoyer</button>
           ${(g.utilisations || []).length ? '' : `<button type="button" data-id="${pEsc(g.id)}" onclick="deleteGiftCard(this)" style="margin-top:6px;padding:3px 8px;border:1px solid #e0b4ac;border-radius:7px;background:#fff;color:#c0392b;cursor:pointer;font-size:0.72rem;">Supprimer</button>`}
         </div>`;
       }).join('') : '<div style="color:#888;font-size:0.82rem;margin-bottom:8px;">Aucune carte pour ce client.</div>'}
@@ -5020,8 +5022,20 @@ match /cartesCadeaux/{carteId} {
           <label style="font-size:0.78rem;color:#555;">Nombre de sessions
             <input id="gift-sessions" type="number" min="1" step="1" value="1" oninput="giftPreview()" style="width:100%;padding:8px 10px;border:1px solid #ddd;border-radius:8px;font-size:0.88rem;margin-top:3px;">
           </label>
-          <label style="font-size:0.78rem;color:#555;">Note (facultatif)
-            <input id="gift-note" type="text" placeholder="Offerte par…, activité…" style="width:100%;padding:8px 10px;border:1px solid #ddd;border-radius:8px;font-size:0.88rem;margin-top:3px;">
+          <label style="font-size:0.78rem;color:#555;">Prestation (sur la carte)
+            <input id="gift-prestation" type="text" value="jour de pêche" placeholder="jour de pêche, sortie bateau…" style="width:100%;padding:8px 10px;border:1px solid #ddd;border-radius:8px;font-size:0.88rem;margin-top:3px;">
+          </label>
+          <label style="font-size:0.78rem;color:#555;">De la part de
+            <input id="gift-de" type="text" value="${pEsc(`${c.prenom || ''} ${(c.nom || '').toUpperCase()}`.trim())}" style="width:100%;padding:8px 10px;border:1px solid #ddd;border-radius:8px;font-size:0.88rem;margin-top:3px;">
+          </label>
+          <label style="font-size:0.78rem;color:#555;">Pour (facultatif)
+            <input id="gift-pour" type="text" placeholder="Bénéficiaire" style="width:100%;padding:8px 10px;border:1px solid #ddd;border-radius:8px;font-size:0.88rem;margin-top:3px;">
+          </label>
+          <label style="font-size:0.78rem;color:#555;">Valable jusqu'au
+            <input id="gift-validite" type="date" value="${new Date().getFullYear() + 1}-12-31" style="width:100%;padding:8px 10px;border:1px solid #ddd;border-radius:8px;font-size:0.88rem;margin-top:3px;">
+          </label>
+          <label style="font-size:0.78rem;color:#555;">Note interne (facultatif)
+            <input id="gift-note" type="text" placeholder="Paiement, remarque…" style="width:100%;padding:8px 10px;border:1px solid #ddd;border-radius:8px;font-size:0.88rem;margin-top:3px;">
           </label>
         </div>
         <div id="gift-preview" style="font-size:0.8rem;color:#3d8a80;margin-top:6px;min-height:1em;"></div>
@@ -5041,21 +5055,132 @@ match /cartesCadeaux/{carteId} {
     const montant = giftRound(parseFloat(document.getElementById('gift-montant').value));
     const nbSessions = parseInt(document.getElementById('gift-sessions').value) || 0;
     const note = document.getElementById('gift-note').value.trim();
+    const prestation = document.getElementById('gift-prestation').value.trim() || 'session';
+    const deLaPartDe = document.getElementById('gift-de').value.trim();
+    const pour = document.getElementById('gift-pour').value.trim();
+    const validite = document.getElementById('gift-validite').value || '';
     if (!(montant > 0)) { toast('Indiquez le montant de la carte', 'error'); return; }
     if (nbSessions < 1) { toast('Au moins une session', 'error'); return; }
     const code = giftCode();
     try {
-      await db.collection('cartesCadeaux').add({
+      const card = {
         code, clientId: c.id, nomKey: `nom-${clientSlug(c.prenom)}-${clientSlug(c.nom)}`,
         clientNom: `${c.prenom || ''} ${(c.nom || '').toUpperCase()}`.trim(),
         montant, nbSessions, sessionsUtilisees: 0, montantUtilise: 0, utilisations: [],
-        note, createdAt: firebase.firestore.FieldValue.serverTimestamp(),
-      });
+        note, prestation, deLaPartDe, pour, validite,
+      };
+      await db.collection('cartesCadeaux').add({ ...card, createdAt: firebase.firestore.FieldValue.serverTimestamp() });
+      showGiftImage(card);
       toast(`Carte ${code} créée : ${giftEuro(montant)} en ${nbSessions} session${nbSessions > 1 ? 's' : ''}`);
     } catch (err) {
       console.error('[Cartes cadeaux] création', err);
       showClientsRulesHelp(err);
       toast('Création impossible : ' + (err.code || err.message), 'error');
+    }
+  }
+
+
+  // ── Image de la carte cadeau (fond exporté de Canva + textes) ──
+  const GIFT_BG_SRC = 'images/carte-cadeau-fond.jpg';
+  let giftBgPromise = null;
+  function giftLoadBg() {
+    if (!giftBgPromise) giftBgPromise = new Promise((res, rej) => {
+      const img = new Image();
+      img.onload = () => res(img);
+      img.onerror = () => { giftBgPromise = null; rej(new Error('fond de carte introuvable')); };
+      img.src = GIFT_BG_SRC;
+    });
+    return giftBgPromise;
+  }
+
+  function giftFitText(ctx, text, maxW, size, style) {
+    let s = size;
+    do { ctx.font = `${style || ''} ${s}px Georgia, "Times New Roman", serif`; s -= 1; }
+    while (ctx.measureText(text).width > maxW && s > 14);
+  }
+
+  function giftDateFr(iso) {
+    if (!iso) return '';
+    const [y, m, d] = iso.split('-');
+    return `${d}.${m}.${y}`;
+  }
+
+  async function giftRenderCanvas(g) {
+    const bg = await giftLoadBg();
+    const cv = document.createElement('canvas');
+    cv.width = bg.naturalWidth; cv.height = bg.naturalHeight;   // 1588 × 1134 (Canva ×2)
+    const k = cv.width / 1588;
+    const ctx = cv.getContext('2d');
+    ctx.drawImage(bg, 0, 0);
+    ctx.fillStyle = '#000';
+    ctx.textBaseline = 'middle';
+    const n = g.nbSessions || 1;
+    const presta = g.prestation || 'session';
+    const ligne1 = `Un bon pour : ${n > 1 ? n + ' × ' : '1 '}${presta}`;
+    const ligne2 = `De la part de : ${g.deLaPartDe || ''}`;
+    const ligne3 = `Valable jusqu’au : ${giftDateFr(g.validite)}`;
+    // Champs blancs du modèle (coordonnées du fond, à l'échelle)
+    [[ligne1, 198, 613], [ligne2, 206, 684], [ligne3, 206, 759]].forEach(([t, x, y]) => {
+      giftFitText(ctx, t, 690 * k, 31 * k);
+      ctx.textAlign = 'left';
+      ctx.fillText(t, (x + 16) * k, (y + 3) * k);
+    });
+    if (g.pour) {
+      ctx.fillStyle = '#fff';
+      giftFitText(ctx, `Pour : ${g.pour}`, 700 * k, 34 * k, 'italic');
+      ctx.fillText(`Pour : ${g.pour}`, 214 * k, 845 * k);
+      ctx.fillStyle = '#000';
+    }
+    // Numéro du bon sous la phrase d'accueil
+    ctx.textAlign = 'center';
+    ctx.font = `italic ${30 * k}px Georgia, "Times New Roman", serif`;
+    ctx.fillText(`bon numéro : ${g.code}`, 1171 * k, 300 * k);
+    return cv;
+  }
+
+  async function showGiftImage(g) {
+    const box = document.getElementById('gift-image-box');
+    if (!g || !box) return;
+    box.style.display = 'block';
+    box.innerHTML = '<div style="color:#888;font-size:0.85rem;">Création de l’image…</div>';
+    try {
+      const cv = await giftRenderCanvas(g);
+      const url = cv.toDataURL('image/jpeg', 0.92);
+      const file = `carte-cadeau-${g.code}.jpg`;
+      box.innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+          <strong style="font-size:0.95rem;">🖼 Carte ${pEsc(g.code)} à envoyer</strong>
+          <button type="button" onclick="document.getElementById('gift-image-box').style.display='none'" style="border:none;background:none;font-size:1.2rem;cursor:pointer;color:#666;">×</button>
+        </div>
+        <img src="${url}" alt="Carte cadeau ${pEsc(g.code)}" style="width:100%;border-radius:8px;box-shadow:0 2px 10px rgba(0,0,0,0.12);">
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;">
+          <a href="${url}" download="${file}" style="padding:8px 14px;border-radius:8px;background:#1a4e8a;color:#fff;font-weight:700;font-size:0.84rem;text-decoration:none;">⬇ Télécharger</a>
+          <button type="button" id="gift-share-btn" style="padding:8px 14px;border:1px solid #3d8a80;border-radius:8px;background:#f0faf9;color:#3d8a80;font-weight:700;font-size:0.84rem;cursor:pointer;">📤 Partager (SMS, WhatsApp…)</button>
+          <button type="button" id="gift-copy-btn" style="padding:8px 14px;border:1px solid #ccc;border-radius:8px;background:#fff;font-size:0.84rem;cursor:pointer;">📋 Copier l’image</button>
+        </div>`;
+      const blob = await new Promise(r => cv.toBlob(r, 'image/jpeg', 0.92));
+      const fileObj = new File([blob], file, { type: 'image/jpeg' });
+      const shareBtn = document.getElementById('gift-share-btn');
+      if (navigator.canShare && navigator.canShare({ files: [fileObj] })) {
+        shareBtn.onclick = () => navigator.share({ files: [fileObj], title: 'Carte cadeau Lac de Podensac', text: 'Votre carte cadeau du Lac de Podensac 🎁' }).catch(() => {});
+      } else {
+        shareBtn.style.display = 'none';
+      }
+      const copyBtn = document.getElementById('gift-copy-btn');
+      if (navigator.clipboard && window.ClipboardItem) {
+        copyBtn.onclick = async () => {
+          try {
+            const png = await new Promise(r => cv.toBlob(r, 'image/png'));
+            await navigator.clipboard.write([new ClipboardItem({ 'image/png': png })]);
+            toast('Image copiée : collez-la dans le message au client');
+          } catch { toast('Copie impossible : utilisez Télécharger', 'error'); }
+        };
+      } else {
+        copyBtn.style.display = 'none';
+      }
+      box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    } catch (err) {
+      box.innerHTML = `<div style="color:#c0392b;font-size:0.85rem;">Image impossible : ${pEsc(err.message)}</div>`;
     }
   }
 
