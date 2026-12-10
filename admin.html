@@ -10,6 +10,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800;900&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
   <link rel="icon" href="images/Logo lac de podensac.png" type="image/png">
+  <link rel="manifest" href="admin.webmanifest">
+  <meta name="theme-color" content="#3d8a80">
   <style>
     /* L'attribut hidden doit toujours prendre le dessus sur display:flex/grid */
     [hidden] { display: none !important; }
@@ -1179,7 +1181,7 @@
       </div>
       <div class="admin-nav__right">
         <span class="admin-user" id="admin-user-email"></span>
-        <span id="admin-version" title="Version de l'admin chargée" style="font-size:0.68rem;opacity:0.6;white-space:nowrap;">v 2026-12-10 · 23h05</span>
+        <span id="admin-version" title="Version de l'admin chargée" style="font-size:0.68rem;opacity:0.6;white-space:nowrap;">v 2026-12-11 · partage</span>
         <button class="btn-logout" id="clients-btn" onclick="openClientsModal()">👤 Clients</button>
         <button class="btn-logout" id="partners-btn" onclick="openPartnersModal()">🤝 Partenaires</button>
         <a href="chantiers.html" class="btn-logout" style="text-decoration:none;">🏗️ Chantiers</a>
@@ -5946,6 +5948,35 @@ match /cartesCadeaux/{carteId} {
     CONTACT_MATCHES = [];
     document.getElementById('contacts-box').style.display = 'none';
   }
+
+  // ── Contact partagé depuis l'appli Contacts (admin installée sur l'écran d'accueil) ──
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw-admin.js').catch(e => console.warn('[SW]', e));
+
+  async function handleSharedContact() {
+    if (!new URLSearchParams(location.search).has('partage')) return;
+    history.replaceState(null, '', location.pathname);
+    let text = '';
+    try {
+      const cache = await caches.open('admin-partage');
+      const key = location.pathname.replace(/[^/]*$/, '') + 'partage-contact-recu';
+      const res = await cache.match(key);
+      if (res) { text = await res.text(); await cache.delete(key); }
+    } catch {}
+    // Attendre que l'admin soit affiché (connexion)
+    for (let i = 0; i < 600 && document.getElementById('admin-app').hidden; i++) await new Promise(r => setTimeout(r, 500));
+    if (document.getElementById('admin-app').hidden) return;
+    await new Promise(r => setTimeout(r, 400));
+    openNewResModal();
+    let c = null;
+    if (/BEGIN:VCARD/i.test(text)) {
+      const [v] = parseVcf(text);
+      if (v) c = { prenom: v.prenom, nom: v.nom, nomComplet: v.complet, tel: v.tels.find(t => normalizeClientTel(t)) || v.tels[0] || '', email: '' };
+    }
+    if (!c) c = parsePastedContact(text);
+    if (c) nrmFillFromContact(c, 'Contact partagé');
+    else nrmContactStatus(`Aucun contact lisible dans le partage reçu${text ? ` : « ${text.slice(0, 120)} »` : ''}.`, 'error');
+  }
+  handleSharedContact();
   </script>
 </body>
 </html>
