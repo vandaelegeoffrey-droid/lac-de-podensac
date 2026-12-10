@@ -1179,7 +1179,7 @@
       </div>
       <div class="admin-nav__right">
         <span class="admin-user" id="admin-user-email"></span>
-        <span id="admin-version" title="Version de l'admin chargée" style="font-size:0.68rem;opacity:0.6;white-space:nowrap;">v 2026-12-10 · 22h55</span>
+        <span id="admin-version" title="Version de l'admin chargée" style="font-size:0.68rem;opacity:0.6;white-space:nowrap;">v 2026-12-10 · 23h05</span>
         <button class="btn-logout" id="clients-btn" onclick="openClientsModal()">👤 Clients</button>
         <button class="btn-logout" id="partners-btn" onclick="openPartnersModal()">🤝 Partenaires</button>
         <a href="chantiers.html" class="btn-logout" style="text-decoration:none;">🏗️ Chantiers</a>
@@ -1588,6 +1588,12 @@
         <div class="nrm-group-title" style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
           <span>Client</span>
           <button type="button" class="contact-picker-btn" onclick="nrmPickContact(this)" style="display:none;padding:5px 10px;border:1px solid #1a4e8a;border-radius:8px;background:#f2f6fb;color:#1a4e8a;cursor:pointer;font-size:0.78rem;font-weight:700;text-transform:none;letter-spacing:0;">📱 Choisir dans mes contacts</button>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin:-4px 0 10px;">
+          <label style="padding:5px 10px;border:1px solid #ccc;border-radius:8px;background:#fff;cursor:pointer;font-size:0.76rem;">📇 Depuis une fiche contact (.vcf)
+            <input type="file" accept="text/x-vcard,text/vcard,.vcf" onchange="nrmContactFromFile(this)" style="display:none;">
+          </label>
+          <button type="button" onclick="nrmContactFromClipboard()" style="padding:5px 10px;border:1px solid #ccc;border-radius:8px;background:#fff;cursor:pointer;font-size:0.76rem;">📋 Coller un contact copié</button>
         </div>
         <div id="nrm-contact-status" style="display:none;font-size:0.78rem;border-radius:8px;padding:7px 10px;margin:0 0 10px;background:#f2f6fb;color:#1a4e8a;white-space:pre-wrap;"></div>
         <div class="nrm-row">
@@ -5716,7 +5722,7 @@ match /cartesCadeaux/{carteId} {
 
   async function nrmPickContact() {
     if (!CONTACT_PICKER_OK) { nrmContactStatus('Ce navigateur ne donne pas accès aux contacts (il faut Chrome sur Android).', 'error'); return; }
-    nrmContactStatus('Ouverture de vos contacts… Touchez d’abord le contact (une coche ✓ apparaît sur sa pastille), puis OK.');
+    nrmContactStatus('Ouverture de vos contacts… Cochez le contact, puis OK.');
     let answered = false;
     // Si le téléphone revient sans rien répondre, on le dit au lieu de rester muet
     const onVisible = () => {
@@ -5725,13 +5731,15 @@ match /cartesCadeaux/{carteId} {
     };
     document.addEventListener('visibilitychange', onVisible);
     try {
-      const props = await contactProps(['name', 'tel', 'email']);
-      const res = await navigator.contacts.select(props, { multiple: false });
+      // Appel immédiat (dans le geste) ; mode « multiple » = cases à cocher, plus fiable sur certains Samsung
+      let res;
+      try { res = await navigator.contacts.select(['name', 'tel', 'email'], { multiple: true }); }
+      catch (e) { if (e && e.name === 'TypeError') res = await navigator.contacts.select(['name', 'tel'], { multiple: true }); else throw e; }
       answered = true;
       const brut = JSON.stringify(res);
       const c = res && res[0];
       if (!c) {
-        nrmContactStatus(`Aucun contact reçu (réponse : ${brut}). Dans « Partager un contact », il faut toucher le nom du contact pour le cocher (✓ sur sa pastille) avant d’appuyer sur OK. Autre solution : copiez le contact et collez-le dans le champ Prénom.`, 'error');
+        nrmContactStatus(`Aucun contact reçu (réponse : ${brut}). Si le contact ne se coche pas, utilisez « 📇 Depuis une fiche contact » ou « 📋 Coller un contact copié » juste en dessous.`, 'error');
         return;
       }
       const full = firstStr(c.name);
@@ -5776,6 +5784,10 @@ match /cartesCadeaux/{carteId} {
     if (!el) return;
     el.addEventListener('paste', e => {
       const text = (e.clipboardData || window.clipboardData)?.getData('text') || '';
+      if (/BEGIN:VCARD/i.test(text)) {
+        const [v] = parseVcf(text);
+        if (v) { e.preventDefault(); return nrmFillFromContact({ prenom: v.prenom, nom: v.nom, nomComplet: v.complet, tel: v.tels.find(t => normalizeClientTel(t)) || v.tels[0] || '' }, 'Contact collé'); }
+      }
       const c = parsePastedContact(text);
       if (!c) return;
       e.preventDefault();
@@ -5787,11 +5799,49 @@ match /cartesCadeaux/{carteId} {
     });
   });
 
+
+  // Remplit la fiche réservation à partir d'un contact {nomComplet, prenom, nom, tel, email}
+  function nrmFillFromContact(c, origine) {
+    const full = c.nomComplet || `${c.prenom || ''} ${c.nom || ''}`.trim();
+    const { prenom, nom } = c.prenom || c.nom ? { prenom: c.prenom || '', nom: c.nom || '' } : splitContactName(full);
+    const filled = [
+      setField('nrm-prenom', prenom) && 'prénom', setField('nrm-nom', nom) && 'nom',
+      setField('nrm-tel', c.tel) && 'téléphone', setField('nrm-email', c.email) && 'email',
+    ].filter(Boolean);
+    if (typeof nrmGiftRefresh === 'function') nrmGiftRefresh();
+    if (filled.length) nrmContactStatus(`✓ ${origine} : ${full || c.tel} (${filled.join(', ')})`, 'ok');
+    else nrmContactStatus(`${origine} : aucun nom ni numéro lisible.`, 'error');
+  }
+
+  // Fiche .vcf choisie dans le sélecteur de fichiers (Android propose l'appli Contacts comme source)
+  async function nrmContactFromFile(input) {
+    const file = input.files && input.files[0];
+    input.value = '';
+    if (!file) return;
+    const [c] = parseVcf(await file.text());
+    if (!c) { nrmContactStatus('Ce fichier ne contient pas de fiche contact (.vcf).', 'error'); return; }
+    const tel = c.tels.find(t => normalizeClientTel(t)) || c.tels[0] || '';
+    nrmFillFromContact({ prenom: c.prenom, nom: c.nom, nomComplet: c.complet, tel }, 'Fiche contact reprise');
+  }
+
+  // Contact copié dans le presse-papiers (texte « Nom +33 6… » ou vCard)
+  async function nrmContactFromClipboard() {
+    let text = '';
+    try { text = await navigator.clipboard.readText(); }
+    catch { nrmContactStatus('Accès au presse-papiers refusé : collez plutôt le contact dans le champ Prénom (appui long → Coller).', 'error'); return; }
+    if (/BEGIN:VCARD/i.test(text)) {
+      const [c] = parseVcf(text);
+      if (c) return nrmFillFromContact({ prenom: c.prenom, nom: c.nom, nomComplet: c.complet, tel: c.tels.find(t => normalizeClientTel(t)) || c.tels[0] || '' }, 'Contact collé');
+    }
+    const c = parsePastedContact(text);
+    if (!c) { nrmContactStatus('Le presse-papiers ne contient pas de contact (nom + numéro). Dans Contacts : ouvrez le contact, appui long sur le numéro → Copier, puis réessayez.', 'error'); return; }
+    nrmFillFromContact(c, 'Contact collé');
+  }
+
   async function pickContactsForClients() {
     if (!CONTACT_PICKER_OK) return;
     try {
-      const props = await contactProps(['name', 'tel']);
-      const picked = await navigator.contacts.select(props, { multiple: true });
+      const picked = await navigator.contacts.select(['name', 'tel'], { multiple: true });
       if (!picked || !picked.length) { toast('Aucun contact sélectionné', 'error'); return; }
       matchContactsToClients(picked.map(c => ({
         prenom: '', nom: '', complet: firstStr(c.name),
