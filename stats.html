@@ -560,7 +560,7 @@ function renderStats() {
     pending: all.filter(r=>!r.status||r.status==='pending'),
     cancelled: all.filter(r=>r.status==='cancelled'),
     ca: res, encaisse: res.filter(r=>(r.acompte||0)>0),
-    solde: res.filter(r=>calculatePrice(r)-(r.acompte||0)>0),
+    solde: res.filter(r=>calculatePrice(r)-(r.acompte||0)-((r.carteCadeau&&r.carteCadeau.montant)||0)>0),
   };
   document.getElementById('kpi-grid').innerHTML = `
     <div class="kpi-card primary drill-trigger" data-src="kpi" data-key="total" data-label="Toutes réservations ${selectedYear}"><div class="kpi-value">${total}</div><div class="kpi-label">Total réservations</div></div>
@@ -723,7 +723,7 @@ function renderStats() {
     getYear(r)===selectedYear && r.status!=='cancelled' && (r.acompte||0)>0
   ).map(r => {
     const total=calculatePrice(r);
-    const soldeR=Math.round((total-(r.acompte||0))*100)/100;
+    const soldeR=Math.round((total-(r.acompte||0)-((r.carteCadeau&&r.carteCadeau.montant)||0))*100)/100;
     return {...r,_total:total,_solde:soldeR};
   }).filter(r=>r._solde>0).sort((a,b)=>(a.dateDebut||a.date||'').localeCompare(b.dateDebut||b.date||''));
 
