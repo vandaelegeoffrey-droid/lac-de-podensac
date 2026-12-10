@@ -5630,7 +5630,7 @@ match /cartesCadeaux/{carteId} {
     matchContactsToClients(contacts);
   }
 
-  function matchContactsToClients(contacts) {
+  function matchContactsToClients(contacts, proposerNouveaux) {
     const withTel = contacts.filter(c => c.tels.some(t => normalizeClientTel(t)));
     // Index des contacts par nom
     const byKey = {};
@@ -5643,6 +5643,19 @@ match /cartesCadeaux/{carteId} {
       const tels = [...new Map(found.flatMap(f => f.tels).filter(t => normalizeClientTel(t)).map(t => [normalizeClientTel(t), t])).values()];
       if (tels.length) CONTACT_MATCHES.push({ client: c, contactNom: found[0].complet || `${found[0].prenom} ${found[0].nom}`, tels, choix: tels.length === 1 ? 0 : -1 });
     });
+    // Contacts choisis un par un dans le téléphone : on propose aussi de créer la fiche
+    if (proposerNouveaux) {
+      const telsConnus = new Set(CLIENTS.map(c => c.telNormalise || normalizeClientTel(c.tel)).filter(Boolean));
+      const dejaProposes = new Set(CONTACT_MATCHES.flatMap(m => m.tels.map(normalizeClientTel)));
+      contacts.forEach(ct => {
+        const tels = [...new Map(ct.tels.filter(t => normalizeClientTel(t)).map(t => [normalizeClientTel(t), t])).values()];
+        const nomComplet = ct.complet || `${ct.prenom} ${ct.nom}`.trim();
+        if (!nomComplet && !tels.length) return;
+        if (tels.some(t => telsConnus.has(normalizeClientTel(t)) || dejaProposes.has(normalizeClientTel(t)))) return;
+        const { prenom, nom } = ct.prenom || ct.nom ? { prenom: ct.prenom, nom: ct.nom } : splitContactName(nomComplet);
+        CONTACT_MATCHES.push({ client: null, nouveau: { prenom, nom }, contactNom: nomComplet, tels, choix: tels.length ? 0 : -1 });
+      });
+    }
     const sansTel = CLIENTS.filter(c => !c.telNormalise && !normalizeClientTel(c.tel)).length;
     renderContactMatches(`${contacts.length} contact${contacts.length > 1 ? 's' : ''} lu${contacts.length > 1 ? 's' : ''} · ${sansTel} client${sansTel > 1 ? 's' : ''} sans téléphone · ${CONTACT_MATCHES.length} correspondance${CONTACT_MATCHES.length > 1 ? 's' : ''} trouvée${CONTACT_MATCHES.length > 1 ? 's' : ''}`);
   }
@@ -5666,31 +5679,67 @@ match /cartesCadeaux/{carteId} {
     return { prenom: parts[0], nom: parts.slice(1).join(' ') };
   }
 
-  async function nrmPickContact() {
-    if (!CONTACT_PICKER_OK) return;
+  // Ne demande que les champs que le téléphone sait fournir
+  async function contactProps(wanted) {
     try {
-      const [c] = await navigator.contacts.select(['name', 'tel', 'email'], { multiple: false });
-      if (!c) return;
-      const { prenom, nom } = splitContactName((c.name || [])[0]);
-      if (prenom) document.getElementById('nrm-prenom').value = prenom;
-      if (nom) document.getElementById('nrm-nom').value = nom;
-      const tel = (c.tel || []).find(t => normalizeClientTel(t)) || (c.tel || [])[0];
-      if (tel) document.getElementById('nrm-tel').value = tel.trim();
-      if ((c.email || [])[0]) document.getElementById('nrm-email').value = c.email[0].trim();
+      const ok = await navigator.contacts.getProperties();
+      const props = wanted.filter(p => ok.includes(p));
+      return props.length ? props : ['name', 'tel'];
+    } catch { return ['name', 'tel']; }
+  }
+  function firstStr(v) {
+    const arr = Array.isArray(v) ? v : (v ? [v] : []);
+    const x = arr.find(s => String(s || '').trim());
+    return x ? String(x).trim() : '';
+  }
+  function setField(id, value) {
+    const el = document.getElementById(id);
+    if (!el || !value) return false;
+    el.value = value;
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+    el.dispatchEvent(new Event('change', { bubbles: true }));
+    return true;
+  }
+
+  async function nrmPickContact() {
+    if (!CONTACT_PICKER_OK) { toast('Votre navigateur ne donne pas accès aux contacts (Chrome sur Android requis)', 'error'); return; }
+    try {
+      const props = await contactProps(['name', 'tel', 'email']);
+      const res = await navigator.contacts.select(props, { multiple: false });
+      const c = res && res[0];
+      if (!c) { toast('Aucun contact sélectionné', 'error'); return; }
+      const full = firstStr(c.name);
+      const tels = (Array.isArray(c.tel) ? c.tel : [c.tel]).map(t => String(t || '').trim()).filter(Boolean);
+      const tel = tels.find(t => normalizeClientTel(t)) || tels[0] || '';
+      const { prenom, nom } = splitContactName(full);
+      const filled = [
+        setField('nrm-prenom', prenom) && 'prénom',
+        setField('nrm-nom', nom) && 'nom',
+        setField('nrm-tel', tel) && 'téléphone',
+        setField('nrm-email', firstStr(c.email)) && 'email',
+      ].filter(Boolean);
       if (typeof nrmGiftRefresh === 'function') nrmGiftRefresh();
+      if (filled.length) toast(`Contact repris : ${full || tel} (${filled.join(', ')})`);
+      else toast('Ce contact ne contient ni nom ni numéro lisible', 'error');
     } catch (err) {
-      if (err && err.name !== 'AbortError') toast('Contacts inaccessibles : ' + (err.message || err), 'error');
+      console.error('[Contacts] sélection', err);
+      if (!err || err.name !== 'AbortError') toast('Contacts inaccessibles : ' + ((err && (err.message || err.name)) || err), 'error');
     }
   }
 
   async function pickContactsForClients() {
     if (!CONTACT_PICKER_OK) return;
     try {
-      const picked = await navigator.contacts.select(['name', 'tel'], { multiple: true });
-      if (!picked || !picked.length) return;
-      matchContactsToClients(picked.map(c => ({ prenom: '', nom: '', complet: (c.name || [])[0] || '', tels: c.tel || [] })));
+      const props = await contactProps(['name', 'tel']);
+      const picked = await navigator.contacts.select(props, { multiple: true });
+      if (!picked || !picked.length) { toast('Aucun contact sélectionné', 'error'); return; }
+      matchContactsToClients(picked.map(c => ({
+        prenom: '', nom: '', complet: firstStr(c.name),
+        tels: (Array.isArray(c.tel) ? c.tel : [c.tel]).map(t => String(t || '').trim()).filter(Boolean),
+      })), true);
     } catch (err) {
-      if (err && err.name !== 'AbortError') toast('Contacts inaccessibles : ' + (err.message || err), 'error');
+      console.error('[Contacts] sélection multiple', err);
+      if (!err || err.name !== 'AbortError') toast('Contacts inaccessibles : ' + ((err && (err.message || err.name)) || err), 'error');
     }
   }
 
@@ -5743,9 +5792,11 @@ match /cartesCadeaux/{carteId} {
         <tbody>${CONTACT_MATCHES.map((m, i) => `
           <tr style="border-bottom:1px solid #f0f0f0;">
             <td style="padding:6px;"><input type="checkbox" class="contact-match-cb" data-i="${i}" ${m.choix >= 0 ? 'checked' : ''}></td>
-            <td style="padding:6px;"><strong>${pEsc(m.client.prenom)} ${pEsc((m.client.nom || '').toUpperCase())}</strong></td>
+            <td style="padding:6px;">${m.client
+              ? `<strong>${pEsc(m.client.prenom)} ${pEsc((m.client.nom || '').toUpperCase())}</strong>`
+              : `<span style="color:#1e8a4a;font-weight:700;">➕ Nouvelle fiche</span><br><strong>${pEsc(m.nouveau.prenom)} ${pEsc((m.nouveau.nom || '').toUpperCase())}</strong>`}</td>
             <td style="padding:6px;color:#555;">${pEsc(m.contactNom)}</td>
-            <td style="padding:6px;">${m.tels.length === 1 ? pEsc(m.tels[0])
+            <td style="padding:6px;">${m.tels.length === 0 ? '<span style="color:#bbb;">—</span>' : m.tels.length === 1 ? pEsc(m.tels[0])
               : `<select data-i="${i}" onchange="CONTACT_MATCHES[${i}].choix=parseInt(this.value);const cb=document.querySelector('.contact-match-cb[data-i=&quot;${i}&quot;]');if(cb)cb.checked=this.value>=0;" style="padding:4px;border:1px solid #ddd;border-radius:6px;">
                   <option value="-1">Choisir…</option>${m.tels.map((t, j) => `<option value="${j}">${pEsc(t)}</option>`).join('')}</select>`}</td>
           </tr>`).join('')}
@@ -5754,18 +5805,34 @@ match /cartesCadeaux/{carteId} {
       <button type="button" id="contacts-apply-btn" onclick="applyContactMatches(this)" style="margin-top:10px;padding:8px 16px;border:none;border-radius:8px;background:#1a4e8a;color:#fff;font-weight:700;font-size:0.84rem;cursor:pointer;">Enregistrer les numéros cochés</button>`;
   }
 
+  async function createClientFromContact(prenom, nom, tel) {
+    const key = clientKeyOf({ prenom, nom, tel });
+    if (!key) throw new Error('contact sans nom ni numéro');
+    const FV = firebase.firestore.FieldValue;
+    const ref = db.collection('clients').doc(key);
+    const snap = await ref.get();
+    const upd = { prenom: prenom || '', nom: nom || '', updatedAt: FV.serverTimestamp() };
+    if (tel) { upd.tel = String(tel).trim(); upd.telNormalise = normalizeClientTel(tel); }
+    if (!snap.exists) upd.createdAt = FV.serverTimestamp();
+    await ref.set(upd, { merge: true });
+  }
+
   async function applyContactMatches(btn) {
     const todo = [...document.querySelectorAll('.contact-match-cb:checked')]
       .map(cb => CONTACT_MATCHES[parseInt(cb.dataset.i)])
-      .filter(m => m && m.choix >= 0);
-    if (!todo.length) { toast('Aucun numéro coché (ou numéro à choisir)', 'error'); return; }
+      .filter(m => m && (m.choix >= 0 || (m.nouveau && !m.tels.length)));
+    if (!todo.length) { toast('Rien de coché (ou numéro à choisir)', 'error'); return; }
     btn.disabled = true; btn.textContent = 'Enregistrement…';
     let ok = 0, ko = 0;
     for (const m of todo) {
-      try { await mergeClientIntoTel(m.client.id, m.tels[m.choix]); ok++; }
-      catch (err) { console.error('[Contacts]', m.client.id, err); ko++; if (/permission/i.test(err.code || err.message)) { showClientsRulesHelp(err); break; } }
+      try {
+        if (m.client) await mergeClientIntoTel(m.client.id, m.tels[m.choix]);
+        else await createClientFromContact(m.nouveau.prenom, m.nouveau.nom, m.tels[m.choix]);
+        ok++;
+      }
+      catch (err) { console.error('[Contacts]', m.client ? m.client.id : m.contactNom, err); ko++; if (/permission/i.test(err.code || err.message)) { showClientsRulesHelp(err); break; } }
     }
-    toast(`${ok} numéro${ok > 1 ? 's' : ''} ajouté${ok > 1 ? 's' : ''}${ko ? ` · ${ko} échec${ko > 1 ? 's' : ''}` : ''}`, ko ? 'error' : 'success');
+    toast(`${ok} fiche${ok > 1 ? 's' : ''} client${ok > 1 ? 's' : ''} mise${ok > 1 ? 's' : ''} à jour${ko ? ` · ${ko} échec${ko > 1 ? 's' : ''}` : ''}`, ko ? 'error' : 'success');
     CONTACT_MATCHES = [];
     document.getElementById('contacts-box').style.display = 'none';
   }
