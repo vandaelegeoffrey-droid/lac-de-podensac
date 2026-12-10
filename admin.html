@@ -238,6 +238,66 @@
       transition: background 0.2s;
     }
     .btn-logout:hover { background: rgba(255,255,255,0.22); }
+    .admin-nav__right .btn-logout { white-space: nowrap; }
+
+    /* ── MOBILE : en-tête sur deux lignes, boutons qui passent à la ligne ── */
+    @media (max-width: 860px) {
+      .admin-nav {
+        position: static;
+        flex-wrap: wrap;
+        height: auto;
+        padding: 10px 12px;
+        gap: 10px;
+      }
+      .admin-nav__right {
+        width: 100%;
+        flex-wrap: wrap;
+        gap: 6px;
+      }
+      .admin-nav__right .btn-logout {
+        flex: 1 1 auto;
+        text-align: center;
+        padding: 8px 10px;
+        font-size: 0.8rem;
+      }
+      .admin-user { display: none !important; }
+    }
+    @media (max-width: 640px) {
+      /* Fenêtres Clients / Partenaires : plein écran ou presque */
+      #clients-modal, #partners-modal { padding: 8px; }
+      #clients-modal > div, #partners-modal > div {
+        width: 100% !important; padding: 18px 14px !important; max-height: 96vh !important;
+      }
+      #clients-search { min-width: 0 !important; }
+      /* Tableau clients en cartes empilées */
+      .clients-table thead { display: none; }
+      .clients-table, .clients-table tbody { display: block; }
+      .clients-table tr {
+        display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px;
+        padding: 10px 0;
+      }
+      .clients-table td { display: block; padding: 0 !important; text-align: left !important; }
+      .clients-table td:first-child, .clients-table td.ct-email { flex-basis: 100%; }
+      .clients-table td.ct-email { word-break: break-all; font-size: 0.8rem; }
+      .clients-table td.ct-nb::before { content: 'Réservations : '; color: #888; }
+      .clients-table td.ct-actions { margin-left: auto; }
+      #gift-panel, #gift-image-box, #contacts-box { padding: 12px 10px !important; }
+      #gift-image-box img, #gift-image-box canvas { max-width: 100%; height: auto; }
+      /* Calendrier mois : colonnes égales et compactes */
+      .cal-month-cell { min-height: 64px; padding: 4px 2px 3px; }
+      .cal-month-dow { font-size: 0.62rem; letter-spacing: 0; }
+      .cal-event-chip { font-size: 0.6rem; padding: 1px 3px; }
+      .section-header { flex-wrap: wrap; gap: 8px; }
+      .admin-content { padding: 16px 12px; }
+      .sort-bar__left { min-width: 0; flex: 1; }
+      .sort-select { min-width: 0; max-width: 100%; flex: 1; }
+      /* Fiche détail réservation */
+      .detail-modal-overlay { padding: 8px; }
+      .detail-modal { max-height: 94vh; }
+      .detail-modal__head, .detail-modal__body, .detail-modal__footer { padding-left: 14px; padding-right: 14px; }
+    }
+    /* Filet de sécurité : jamais de défilement horizontal de la page entière */
+    html, body { max-width: 100%; overflow-x: clip; }
 
     /* ── MAIN CONTENT ── */
     .admin-content { padding: 24px 20px; max-width: 1200px; margin: 0 auto; }
@@ -698,14 +758,14 @@
       box-shadow: var(--card-shadow); overflow: hidden;
     }
     .cal-month-dow-row {
-      display: grid; grid-template-columns: repeat(7, 1fr);
+      display: grid; grid-template-columns: repeat(7, minmax(0, 1fr));
       border-bottom: 2px solid var(--border);
     }
     .cal-month-dow {
       padding: 10px 0; text-align: center; font-size: 0.72rem;
       font-weight: 700; text-transform: uppercase; letter-spacing: 0.07em; color: var(--gray);
     }
-    .cal-month-days { display: grid; grid-template-columns: repeat(7, 1fr); }
+    .cal-month-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
     .cal-month-cell {
       min-height: 88px; padding: 7px 5px 5px;
       border-right: 1px solid var(--border); border-bottom: 1px solid var(--border);
@@ -1335,7 +1395,6 @@
                 <option value="nuit-7">168 h (1 semaine) — 170 €</option>
               </select>
             </div>
-          </div>
           </div>
           <div class="nrm-row">
             <div class="nrm-field">
@@ -4923,7 +4982,7 @@ match /cartesCadeaux/{carteId} {
 
     list.innerHTML = `
       <div style="overflow-x:auto;">
-      <table style="width:100%;border-collapse:collapse;font-size:0.85rem;">
+      <table class="clients-table" style="width:100%;border-collapse:collapse;font-size:0.85rem;">
         <thead><tr style="text-align:left;color:#666;border-bottom:2px solid #eee;">
           <th style="padding:8px 6px;">Client</th><th style="padding:8px 6px;">Téléphone</th><th style="padding:8px 6px;">Email</th>
           <th style="padding:8px 6px;text-align:center;">Réservations</th><th style="padding:8px 6px;">Cartes cadeaux</th><th style="padding:8px 6px;"></th>
@@ -4934,15 +4993,15 @@ match /cartesCadeaux/{carteId} {
           return `<tr style="border-bottom:1px solid #f0f0f0;">
             <td style="padding:9px 6px;"><strong>${pEsc(c.prenom)} ${pEsc((c.nom || '').toUpperCase())}</strong></td>
             <td style="padding:9px 6px;white-space:nowrap;">${c.tel ? `<a href="tel:${pEsc(c.telNormalise || c.tel)}">📞 ${pEsc(c.tel)}</a>` : '<span style="color:#bbb;">—</span>'}</td>
-            <td style="padding:9px 6px;">${c.email ? `<a href="mailto:${pEsc(c.email)}">${pEsc(c.email)}</a>` : '<span style="color:#bbb;">—</span>'}</td>
-            <td style="padding:9px 6px;text-align:center;">${rs.length}</td>
+            <td class="ct-email" style="padding:9px 6px;">${c.email ? `<a href="mailto:${pEsc(c.email)}">${pEsc(c.email)}</a>` : '<span style="color:#bbb;">—</span>'}</td>
+            <td class="ct-nb" style="padding:9px 6px;text-align:center;">${rs.length}</td>
             <td style="padding:9px 6px;">${(() => {
               const gs = typeof giftCardsOfClient === 'function' ? giftCardsOfClient(c) : [];
               const rest = gs.reduce((t, g) => t + giftRemaining(g), 0);
               const label = gs.length ? `🎁 ${rest} session${rest > 1 ? 's' : ''}` : '🎁 Créer';
               return `<button type="button" onclick="openGiftPanel('${pEsc(c.id)}')" style="padding:4px 9px;border:1px solid ${rest ? '#3d8a80' : '#ccc'};border-radius:7px;background:${rest ? '#f0faf9' : '#fff'};color:${rest ? '#3d8a80' : '#333'};cursor:pointer;font-size:0.75rem;white-space:nowrap;">${label}</button>`;
             })()}</td>
-            <td style="padding:9px 6px;white-space:nowrap;text-align:right;">
+            <td class="ct-actions" style="padding:9px 6px;white-space:nowrap;text-align:right;">
               <button type="button" data-q="${pEsc(c.nom || c.prenom || '')}" onclick="showClientReservations(this.dataset.q)" style="padding:4px 9px;border:1px solid #ccc;border-radius:7px;background:#fff;cursor:pointer;font-size:0.75rem;">Voir ses réservations</button>
             </td>
           </tr>`;
