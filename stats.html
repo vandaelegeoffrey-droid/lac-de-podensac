@@ -316,6 +316,9 @@
         <option value="especes">💵 Espèces</option>
         <option value="tpe">💳 TPE</option>
         <option value="lien">🔗 Lien</option>
+        <option value="virement">🏦 Virement</option>
+        <option value="site">🌐 Sur site (Rent a Lake…)</option>
+        <option value="mixte">🔀 Mixte</option>
         <option value="_none">Non renseigné</option>
       </select>
     </div>
@@ -858,7 +861,8 @@ window.applyAnalysis = function() {
     if (status && (r.status || 'pending') !== status) return false;
     if (!activeTypes.has(resCategory(r))) return false;
     if (moyen === '_none' && r.moyenPaiement) return false;
-    if (moyen && moyen !== '_none' && r.moyenPaiement !== moyen) return false;
+    if (moyen && moyen !== '_none' && r.moyenPaiement !== moyen
+        && !(Array.isArray(r.paiements) && r.paiements.some(p => p.moyen === moyen))) return false;
     return true;
   });
 
@@ -948,8 +952,11 @@ function renderAnalysis() {
       const stBadge = st === 'confirmed' ? '<span class="badge confirmed">✓ Confirmé</span>'
                     : st === 'cancelled' ? '<span class="badge" style="background:#f8d7da;color:#721c24">✗ Annulé</span>'
                     : '<span class="badge pending">⏳ En attente</span>';
-      const moyenIcons = { especes: '💵', tpe: '💳', lien: '🔗' };
-      const moyenTag = r.moyenPaiement ? `<span title="${r.moyenPaiement}">${moyenIcons[r.moyenPaiement]||r.moyenPaiement}</span>` : '<span style="color:#ccc">—</span>';
+      const moyenIcons = { especes: '💵', tpe: '💳', lien: '🔗', virement: '🏦', site: '🌐', mixte: '🔀' };
+      const pays = Array.isArray(r.paiements) ? r.paiements.filter(p => p.montant > 0) : [];
+      const moyenTag = pays.length > 1
+        ? `<span title="${pays.map(p => `${p.moyen || '?'} ${p.montant} €`).join(' + ')}">${pays.map(p => `${moyenIcons[p.moyen] || '?'} ${p.montant}€`).join(' + ')}</span>`
+        : r.moyenPaiement ? `<span title="${r.moyenPaiement}">${moyenIcons[r.moyenPaiement]||r.moyenPaiement}</span>` : '<span style="color:#ccc">—</span>';
       return `<tr>
         <td><strong>${name}</strong></td>
         <td>${fmtDate(d)}</td>
