@@ -1179,7 +1179,7 @@
       </div>
       <div class="admin-nav__right">
         <span class="admin-user" id="admin-user-email"></span>
-        <span id="admin-version" title="Version de l'admin chargée" style="font-size:0.68rem;opacity:0.6;white-space:nowrap;">v 2026-12-10 · 22h45</span>
+        <span id="admin-version" title="Version de l'admin chargée" style="font-size:0.68rem;opacity:0.6;white-space:nowrap;">v 2026-12-10 · 22h55</span>
         <button class="btn-logout" id="clients-btn" onclick="openClientsModal()">👤 Clients</button>
         <button class="btn-logout" id="partners-btn" onclick="openPartnersModal()">🤝 Partenaires</button>
         <a href="chantiers.html" class="btn-logout" style="text-decoration:none;">🏗️ Chantiers</a>
@@ -1593,7 +1593,7 @@
         <div class="nrm-row">
           <div class="nrm-field">
             <label class="nrm-label">Prénom *</label>
-            <input type="text" class="nrm-input" id="nrm-prenom" placeholder="Prénom">
+            <input type="text" class="nrm-input" id="nrm-prenom" placeholder="Prénom (ou collez un contact)">
           </div>
           <div class="nrm-field">
             <label class="nrm-label">Nom *</label>
@@ -5716,12 +5716,12 @@ match /cartesCadeaux/{carteId} {
 
   async function nrmPickContact() {
     if (!CONTACT_PICKER_OK) { nrmContactStatus('Ce navigateur ne donne pas accès aux contacts (il faut Chrome sur Android).', 'error'); return; }
-    nrmContactStatus('Ouverture de vos contacts… Touchez un contact, puis le bouton « Sélectionner » / « Terminé » du sélecteur.');
+    nrmContactStatus('Ouverture de vos contacts… Touchez d’abord le contact (une coche ✓ apparaît sur sa pastille), puis OK.');
     let answered = false;
     // Si le téléphone revient sans rien répondre, on le dit au lieu de rester muet
     const onVisible = () => {
       if (document.visibilityState !== 'visible') return;
-      setTimeout(() => { if (!answered) nrmContactStatus('Le téléphone n’a renvoyé aucune réponse. Réessayez en touchant le contact puis « Sélectionner ».', 'error'); }, 1500);
+      setTimeout(() => { if (!answered) nrmContactStatus('Le téléphone n’a renvoyé aucune réponse. Réessayez en touchant le contact (✓) puis OK.', 'error'); }, 1500);
     };
     document.addEventListener('visibilitychange', onVisible);
     try {
@@ -5731,7 +5731,7 @@ match /cartesCadeaux/{carteId} {
       const brut = JSON.stringify(res);
       const c = res && res[0];
       if (!c) {
-        nrmContactStatus(`Aucun contact reçu (réponse : ${brut}). Dans la liste, touchez le contact puis le bouton « Sélectionner » ; la flèche retour annule.`, 'error');
+        nrmContactStatus(`Aucun contact reçu (réponse : ${brut}). Dans « Partager un contact », il faut toucher le nom du contact pour le cocher (✓ sur sa pastille) avant d’appuyer sur OK. Autre solution : copiez le contact et collez-le dans le champ Prénom.`, 'error');
         return;
       }
       const full = firstStr(c.name);
@@ -5755,6 +5755,37 @@ match /cartesCadeaux/{carteId} {
       document.removeEventListener('visibilitychange', onVisible);
     }
   }
+
+
+  // Coller un contact (« Anthony Arnaud +33 6 27 42 62 68 », sur une ou plusieurs lignes)
+  // dans Prénom ou Nom : on reconnaît le nom, le numéro et l'email.
+  function parsePastedContact(text) {
+    const t = String(text || '');
+    const telM = t.match(/(?:\+|00)?\d[\d .\-()]{7,}\d/);
+    const mailM = t.match(/[^\s<>()]+@[^\s<>()]+\.[a-z]{2,}/i);
+    if (!telM && !mailM) return null;
+    let reste = t;
+    if (telM) reste = reste.replace(telM[0], ' ');
+    if (mailM) reste = reste.replace(mailM[0], ' ');
+    const nomComplet = reste.split(/[\n\r]+/).map(l => l.replace(/^(nom|name|tél[ée]phone|tel|mobile|portable|email|e-mail)\s*:?\s*/i, '').trim())
+      .filter(l => l && /\p{L}/u.test(l))[0] || '';
+    return { nomComplet: nomComplet.replace(/\s+/g, ' ').trim(), tel: telM ? telM[0].trim() : '', email: mailM ? mailM[0] : '' };
+  }
+  ['nrm-prenom', 'nrm-nom'].forEach(id => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.addEventListener('paste', e => {
+      const text = (e.clipboardData || window.clipboardData)?.getData('text') || '';
+      const c = parsePastedContact(text);
+      if (!c) return;
+      e.preventDefault();
+      const { prenom, nom } = splitContactName(c.nomComplet);
+      setField('nrm-prenom', prenom); setField('nrm-nom', nom);
+      setField('nrm-tel', c.tel); setField('nrm-email', c.email);
+      if (typeof nrmGiftRefresh === 'function') nrmGiftRefresh();
+      nrmContactStatus(`✓ Contact collé : ${c.nomComplet || c.tel}`, 'ok');
+    });
+  });
 
   async function pickContactsForClients() {
     if (!CONTACT_PICKER_OK) return;
