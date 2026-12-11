@@ -1181,7 +1181,7 @@
       </div>
       <div class="admin-nav__right">
         <span class="admin-user" id="admin-user-email"></span>
-        <span id="admin-version" title="Version de l'admin chargée" style="font-size:0.68rem;opacity:0.6;white-space:nowrap;">v 2026-12-11 · partage</span>
+        <span id="admin-version" title="Version de l'admin chargée" style="font-size:0.68rem;opacity:0.6;white-space:nowrap;">v 2026-12-11 · 07h20</span>
         <button class="btn-logout" id="clients-btn" onclick="openClientsModal()">👤 Clients</button>
         <button class="btn-logout" id="partners-btn" onclick="openPartnersModal()">🤝 Partenaires</button>
         <a href="chantiers.html" class="btn-logout" style="text-decoration:none;">🏗️ Chantiers</a>
@@ -5724,7 +5724,7 @@ match /cartesCadeaux/{carteId} {
 
   async function nrmPickContact() {
     if (!CONTACT_PICKER_OK) { nrmContactStatus('Ce navigateur ne donne pas accès aux contacts (il faut Chrome sur Android).', 'error'); return; }
-    nrmContactStatus('Ouverture de vos contacts… Cochez le contact, puis OK.');
+    nrmContactStatus('Ouverture de vos contacts… Attendez que la liste soit complète, cochez le contact, puis OK.');
     let answered = false;
     // Si le téléphone revient sans rien répondre, on le dit au lieu de rester muet
     const onVisible = () => {
@@ -5734,9 +5734,9 @@ match /cartesCadeaux/{carteId} {
     document.addEventListener('visibilitychange', onVisible);
     try {
       // Appel immédiat (dans le geste) ; mode « multiple » = cases à cocher, plus fiable sur certains Samsung
-      let res;
-      try { res = await navigator.contacts.select(['name', 'tel', 'email'], { multiple: true }); }
-      catch (e) { if (e && e.name === 'TypeError') res = await navigator.contacts.select(['name', 'tel'], { multiple: true }); else throw e; }
+      // Nom + téléphone seulement : avec ~1 000 contacts, demander aussi les emails
+      // alourdit la liste et peut la figer sur certains Samsung.
+      const res = await navigator.contacts.select(['name', 'tel'], { multiple: true });
       answered = true;
       const brut = JSON.stringify(res);
       const c = res && res[0];
