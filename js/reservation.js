@@ -99,6 +99,11 @@ document.addEventListener('DOMContentLoaded', function () {
 
     if (cfg.poste) {
       updatePosteOptions(cfg.posteFilter || null, cfg.zones || null);
+      // Poste choisi depuis sa fiche (« Réserver ce poste »)
+      if (window.__preselectPoste && el('f-poste')?.querySelector(`option[value="${window.__preselectPoste}"]`)) {
+        el('f-poste').value = window.__preselectPoste;
+        window.__preselectPoste = null;
+      }
       const lbl = el('sec-poste-label');
       if (lbl) lbl.textContent = cfg.zones ? 'Zone de pêche *' : 'Poste de pêche *';
     }
@@ -345,7 +350,7 @@ document.addEventListener('DOMContentLoaded', function () {
       }
       const canne4Line = el('sum-4canne-line');
       if (canne4Line) {
-        canne4Line.style.display = (has4canne && formule !== 'demi') ? 'flex' : 'none';
+        canne4Line.style.display = (has4canne && fType !== 'demi') ? 'flex' : 'none';
         if (el('sum-4canne')) el('sum-4canne').textContent = `+${opts.canne4Price} €`;
       }
       const matLine = el('sum-materiel-line');
@@ -514,14 +519,14 @@ document.addEventListener('DOMContentLoaded', function () {
   // Date minimum = aujourd'hui
   const dateInput = el('f-date-debut');
   if (dateInput) {
-    const today = new Date().toISOString().split('T')[0];
+    const today = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().split('T')[0];
     dateInput.min   = today;
     dateInput.value = today;
   }
   const bateauDateInput = el('f-bateau-date');
-  if (bateauDateInput) bateauDateInput.min = new Date().toISOString().split('T')[0];
+  if (bateauDateInput) bateauDateInput.min = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().split('T')[0];
   const emplDateInput = el('f-empl-date');
-  if (emplDateInput) emplDateInput.min = new Date().toISOString().split('T')[0];
+  if (emplDateInput) emplDateInput.min = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().split('T')[0];
 
   // ── Calendrier — données réservées (Firebase temps réel) ──────
   let _bookedDates = [];
@@ -566,7 +571,7 @@ document.addEventListener('DOMContentLoaded', function () {
     let startDow = firstDay.getDay() - 1;
     if (startDow < 0) startDow = 6;
 
-    const today          = new Date().toISOString().split('T')[0];
+    const today          = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().split('T')[0];
     const confirmedDates = Array.isArray(_bookedDates) ? _bookedDates : (_bookedDates.confirmed || []);
     const pendingDates   = Array.isArray(_bookedDates) ? [] : (_bookedDates.pending || []);
     const selectedDate = el('f-date-debut')?.value;
@@ -674,7 +679,7 @@ document.addEventListener('DOMContentLoaded', function () {
           materielPrice,
           totalPrice: total,
         });
-        toastMsg = `🔥 Réservation enregistrée ! ${BLABELS[formule]} — ${total} € (${nb} pers.). Confirmation à ${email}.`;
+        toastMsg = `🔥 Réservation enregistrée ! ${BLABELS[formule]} — ${total} € (${nb} pers.). Nous vous recontactons rapidement pour confirmer.`;
 
       } else if (cfg.emplacementBBQ) {
         const date    = el('f-bbq-date')?.value;
@@ -701,7 +706,7 @@ document.addEventListener('DOMContentLoaded', function () {
           optionsPrice: optsPrice,
           totalPrice: total,
         });
-        toastMsg = `🔥 Réservation enregistrée ! Emplacement BBQ — ${creneau}, ${nb} pers. — ${total} €. Confirmation à ${email}.`;
+        toastMsg = `🔥 Réservation enregistrée ! Emplacement BBQ — ${creneau}, ${nb} pers. — ${total} €. Nous vous recontactons rapidement pour confirmer.`;
 
       } else if (cfg.emplacement) {
         const date    = el('f-empl-date')?.value;
@@ -730,7 +735,7 @@ document.addEventListener('DOMContentLoaded', function () {
           materielPrice,
           totalPrice: total,
         });
-        toastMsg = `⛺ Réservation enregistrée ! ${ACTIVITY_LABELS[activity]} — ${duree} nuit${duree>1?'s':''}, ${unites} unité${unites>1?'s':''}, ${nb} pers. — ${total} €. Confirmation à ${email}.`;
+        toastMsg = `⛺ Réservation enregistrée ! ${ACTIVITY_LABELS[activity]} — ${duree} nuit${duree>1?'s':''}, ${unites} unité${unites>1?'s':''}, ${nb} pers. — ${total} €. Nous vous recontactons rapidement pour confirmer.`;
 
       } else {
         // Pêche + location nautique
@@ -763,6 +768,11 @@ document.addEventListener('DOMContentLoaded', function () {
         if (cfg.poste) {
           const posteRaw  = el('f-poste')?.value || '';
           const posteId   = parseInt(posteRaw) || null;
+          const dejaPris = posteId ? dates.filter(x => (_bookedDates.confirmed || []).includes(x)) : [];
+          if (dejaPris.length) {
+            showToast(`Ce poste est déjà réservé le ${dejaPris.map(formatDateFR).join(', ')}. Choisissez une autre date ou un autre poste.`, 'error', '⚠️');
+            return;
+          }
           const zoneLabel = posteId ? null : el('f-poste')?.options[el('f-poste').selectedIndex]?.text || posteRaw;
           const nb        = parseInt(el('f-nb')?.value || 1);
           const nbAccomp  = parseInt(el('f-accompagnant')?.value || 0);
@@ -781,7 +791,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
           const poste = posteId && typeof POSTES !== 'undefined' ? POSTES.find(p => p.id === posteId) : null;
           const posteLabel = poste ? `Poste #${posteId} — ${poste.nom}` : (zoneLabel || posteRaw);
-          toastMsg = `🎣 Réservation enregistrée ! ${posteLabel} — ${total} €. Confirmation à ${email}.`;
+          toastMsg = `🎣 Réservation enregistrée ! ${posteLabel} — ${total} €. Nous vous recontactons rapidement pour confirmer.`;
         } else {
           total = unitPrice + materielPrice;
           Object.assign(booking, {
@@ -789,7 +799,7 @@ document.addEventListener('DOMContentLoaded', function () {
             materiel: selectedMateriel, materielPrice,
             totalPrice: total,
           });
-          toastMsg = `✓ Réservation enregistrée ! ${ACTIVITY_LABELS[activity]} — ${formuleLabel} — ${total} €. Confirmation à ${email}.`;
+          toastMsg = `✓ Réservation enregistrée ! ${ACTIVITY_LABELS[activity]} — ${formuleLabel} — ${total} €. Nous vous recontactons rapidement pour confirmer.`;
         }
       }
 
@@ -810,7 +820,7 @@ document.addEventListener('DOMContentLoaded', function () {
         });
         if (el('sum-activite')) el('sum-activite').textContent = '—';
         if (el('sum-total'))    el('sum-total').textContent    = '—';
-        if (dateInput) dateInput.value = new Date().toISOString().split('T')[0];
+        if (dateInput) dateInput.value = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().split('T')[0];
         updateSummary();
       } catch (err) {
         console.error('[Réservation]', err);
@@ -824,7 +834,7 @@ document.addEventListener('DOMContentLoaded', function () {
   // Ouverture des bateaux barbecue : pré-réservations à partir de cette date (à ajuster)
   const BOAT_OPENING_DATE = '2027-04-01';
   function BOAT_OPENING_DATE_MIN() {
-    const today = new Date().toISOString().split('T')[0];
+    const today = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().split('T')[0];
     return today > BOAT_OPENING_DATE ? today : BOAT_OPENING_DATE;
   }
 
@@ -889,6 +899,8 @@ document.addEventListener('DOMContentLoaded', function () {
     const bdateInput = el('bf-date');
     if (bdateInput) bdateInput.min = BOAT_OPENING_DATE_MIN();
   }
+  // Formulaire général (peche.html) : le barbecue-boat suit la même date d'ouverture
+  if (bateauDateInput) bateauDateInput.min = BOAT_OPENING_DATE_MIN();
 
   // Mise à jour récapitulatif bateau (bateau.html)
   function updateBoatSummary() {

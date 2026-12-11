@@ -5,11 +5,24 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Postes de Pêche — Pêche au lac de Podensac | Carte interactive & Réservation</title>
   <meta name="description" content="Découvrez les 6 postes de pêche du Lac de Podensac sur notre carte interactive. Disponibilité en temps réel, informations détaillées, réservation en ligne.">
+  <link rel="canonical" href="https://vandaelegeoffrey-droid.github.io/lac-de-podensac/peche.html">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Pêche au lac de Podensac">
+  <meta property="og:locale" content="fr_FR">
+  <meta property="og:title" content="Postes de Pêche — Pêche au lac de Podensac | Carte interactive &amp; Réservation">
+  <meta property="og:description" content="Découvrez les 6 postes de pêche du Lac de Podensac sur notre carte interactive. Disponibilité en temps réel, informations détaillées, réservation en ligne.">
+  <meta property="og:url" content="https://vandaelegeoffrey-droid.github.io/lac-de-podensac/peche.html">
+  <meta property="og:image" content="https://vandaelegeoffrey-droid.github.io/lac-de-podensac/images/og-image.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="theme-color" content="#2a6059">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800;900&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/style.css?v=20261212">
   <script src="js/darkmode.js"></script>
-  <link rel="icon" href="images/Logo lac de podensac.png" type="image/png">
+  <link rel="icon" href="images/favicon.png" type="image/png">
+  <link rel="apple-touch-icon" href="images/apple-touch-icon.png">
   <style>
     @media (max-width: 600px) {
       .tarif-table { font-size: 0.82rem; width: 100%; }
@@ -90,10 +103,10 @@
       </div>
       <div style="text-align:center;">
         <img id="bathy-thumb"
-          src="images/bathymetrie-lac.jpg"
+          src="images/web/bathymetrie-lac.jpg" loading="lazy" width="974" height="1100"
           alt="Carte bathymétrique du lac de Podensac"
-          style="max-width:100%;border-radius:14px;box-shadow:0 4px 24px rgba(0,0,0,0.14);cursor:zoom-in;"
-          onclick="document.getElementById('bathy-modal').classList.add('open')">
+          style="max-width:100%;height:auto;border-radius:14px;box-shadow:0 4px 24px rgba(0,0,0,0.14);cursor:zoom-in;"
+          onclick="var m=document.getElementById('bathy-modal'),i=document.getElementById('bathy-full');if(!i.src)i.src=i.dataset.src;m.classList.add('open')">
       </div>
     </div>
   </section>
@@ -101,9 +114,9 @@
   <!-- Modal plein écran bathymétrie -->
   <div id="bathy-modal" style="display:none;position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,0.92);align-items:center;justify-content:center;padding:16px;"
        onclick="this.classList.remove('open')">
-    <img src="images/bathymetrie-lac.jpg" alt="Bathymétrie"
+    <img id="bathy-full" data-src="images/bathymetrie-lac.jpg" alt="Bathymétrie"
          style="max-width:100%;max-height:100%;border-radius:10px;object-fit:contain;">
-    <button onclick="document.getElementById('bathy-modal').classList.remove('open')"
+    <button aria-label="Fermer" onclick="document.getElementById('bathy-modal').classList.remove('open')"
             style="position:absolute;top:16px;right:20px;background:rgba(255,255,255,0.15);border:none;color:#fff;font-size:1.8rem;width:44px;height:44px;border-radius:50%;cursor:pointer;line-height:1;">✕</button>
   </div>
   <style>
@@ -389,7 +402,7 @@
         </div>
       </div>
       <p style="font-size:0.82rem;color:var(--gray);margin-top:28px;text-align:center;">
-        🛒 Sélectionnez le matériel souhaité directement dans le formulaire de réservation. Disponibilité confirmée par email.
+        🛒 Sélectionnez le matériel souhaité directement dans le formulaire de réservation. Disponibilité confirmée avec votre réservation.
       </p>
     </div>
   </section>
@@ -422,7 +435,7 @@
       <div class="section-header text-center">
         <span class="section-label">Réservation en ligne</span>
         <h2 class="section-title">Réservez votre activité</h2>
-        <p class="section-subtitle">Choisissez votre activité, remplissez le formulaire. Confirmation immédiate par email.</p>
+        <p class="section-subtitle">Choisissez votre activité et envoyez votre demande : nous vous la confirmons rapidement par téléphone ou email.</p>
       </div>
       <div class="booking-layout">
         <div class="booking-form-card">
@@ -646,9 +659,9 @@
               </div>
               <div class="calendar-widget" style="margin-top:12px;">
                 <div class="calendar-header">
-                  <button type="button" class="calendar-nav" id="cal-prev">‹</button>
+                  <button type="button" class="calendar-nav" id="cal-prev" aria-label="Mois précédent">‹</button>
                   <span class="calendar-month" id="cal-month-label"></span>
-                  <button type="button" class="calendar-nav" id="cal-next">›</button>
+                  <button type="button" class="calendar-nav" id="cal-next" aria-label="Mois suivant">›</button>
                 </div>
                 <div class="calendar-grid" id="cal-grid"></div>
                 <p style="font-size:0.75rem;color:var(--gray);margin-top:10px;display:flex;gap:12px;flex-wrap:wrap;justify-content:center;">
@@ -940,9 +953,9 @@
                   </div>
                   <div class="option-card__controls">
                     <div class="option-stepper">
-                      <button type="button" class="option-stepper__btn" id="accomp-minus">−</button>
+                      <button type="button" class="option-stepper__btn" id="accomp-minus" aria-label="Un accompagnant de moins">−</button>
                       <span class="option-stepper__val" id="accomp-val">0</span>
-                      <button type="button" class="option-stepper__btn" id="accomp-plus">+</button>
+                      <button type="button" class="option-stepper__btn" id="accomp-plus" aria-label="Un accompagnant de plus">+</button>
                     </div>
                     <select class="option-select-hidden" id="f-accompagnant" aria-hidden="true" tabindex="-1">
                       <option value="0">0</option>
@@ -1070,7 +1083,7 @@
               ✓ Confirmer la réservation
             </button>
             <p style="font-size:0.78rem;color:var(--gray);text-align:center;margin-top:12px;">
-              Paiement sécurisé · Annulation gratuite 48h avant · Confirmation par email
+              Demande confirmée par téléphone ou email · Annulation gratuite 48h avant
             </p>
           </form>
         </div>
@@ -1102,7 +1115,7 @@
               <div class="summary-included__title">Inclus dans la réservation</div>
               <div class="summary-included__item">Accès au site aménagé</div>
               <div class="summary-included__item">Parking sur site</div>
-              <div class="summary-included__item">Confirmation email</div>
+              <div class="summary-included__item">Confirmation par téléphone ou email</div>
             </div>
           </div>
         </div>
@@ -1114,7 +1127,7 @@
   <div class="modal-overlay" id="modal-overlay">
     <div class="modal" id="spot-modal">
       <div class="modal__header" id="modal-header">
-        <button class="modal__close" id="modal-close">✕</button>
+        <button class="modal__close" id="modal-close" aria-label="Fermer">✕</button>
         <div class="modal__header-content">
           <span class="modal__badge" id="modal-badge"></span>
           <h2 class="modal__title" id="modal-title"></h2>
@@ -1131,10 +1144,10 @@
         <div class="footer__brand">
           <div class="nav__logo" style="margin-bottom:16px;"><div class="nav__logo-icon"><img src="images/Logo lac de podensac.png" alt="Logo Pêche au lac de Podensac"></div><div class="nav__logo-text"><strong>Pêche au lac de Podensac</strong><span>Pêche & Loisirs</span></div></div>
           <p class="footer__tagline">Pêche, détente et expériences uniques à 30km au sud de Bordeaux.</p>
-          <div class="footer__social"><a href="https://www.facebook.com/profile.php?id=61556716980611" target="_blank" rel="noopener" class="footer__social-link">📘</a><a href="#" class="footer__social-link">📸</a><a href="#" class="footer__social-link">📺</a></div>
+          <div class="footer__social"><a href="https://www.facebook.com/profile.php?id=61556716980611" target="_blank" rel="noopener" class="footer__social-link" aria-label="Facebook">📘</a><a href="https://www.instagram.com/peche.au.lac.de.podensac/" target="_blank" rel="noopener" class="footer__social-link" aria-label="Instagram">📸</a><a href="https://www.tiktok.com/@lacdepodensac" target="_blank" rel="noopener" class="footer__social-link" aria-label="TikTok">🎵</a></div>
         </div>
         <div><div class="footer__col-title">Navigation</div><div class="footer__links"><a href="index.html" class="footer__link">Accueil</a><a href="peche.html" class="footer__link">Postes de pêche</a><a href="bateau.html" class="footer__link">Bateaux barbecue</a><a href="galerie.html" class="footer__link">Galerie</a><a href="contact.html" class="footer__link">Contact</a><a href="reglement.html" class="footer__link">Règlement</a></div></div>
-        <div><div class="footer__col-title">Espèces</div><div class="footer__links"><a href="#" class="footer__link">Carpe commune</a><a href="#" class="footer__link">Brochet</a><a href="#" class="footer__link">Sandre</a><a href="#" class="footer__link">Perche</a><a href="#" class="footer__link">Anguille</a></div></div>
+        <div><div class="footer__col-title">Espèces</div><div class="footer__links"><span class="footer__link">Carpe commune</span><span class="footer__link">Brochet</span><span class="footer__link">Sandre</span><span class="footer__link">Perche</span><span class="footer__link">Anguille</span></div></div>
         <div><div class="footer__col-title">Contact</div><div class="footer__contact-item"><span class="footer__contact-icon">📍</span><span>33720 Podensac, Gironde</span></div><div class="footer__contact-item"><span class="footer__contact-icon">📞</span><span>06 72 51 47 14</span></div><div class="footer__contact-item"><span class="footer__contact-icon">✉️</span><span>contact@escalesflottantes.fr</span></div></div>
       </div>
       <div class="footer__bottom"><span>© 2026 Lac de Podensac. Tous droits réservés.</span><div style="display:flex;gap:20px;align-items:center;"><a href="mentions-legales.html">Mentions légales</a><a href="confidentialite.html">Confidentialité</a><a href="cgv.html">CGV</a><a href="admin.html" style="opacity:0.35;font-size:0.78rem;" title="Administration">🔒</a></div></div>
@@ -1142,15 +1155,15 @@
   </footer>
 
   <div class="toast-container" id="toast-container"></div>
-  <a href="admin.html" class="admin-fab" title="Espace administration">🔒 Admin</a>
 
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-  <script src="js/firebase-config.js"></script>
-  <script src="js/postes.js"></script>
-  <script src="js/main.js"></script>
-  <script src="js/social.js"></script>
-  <script src="js/reservation.js"></script>
+  <script src="js/firebase-config.js?v=20261212"></script>
+  <script src="js/postes.js?v=20261212"></script>
+  <script src="js/main.js?v=20261212"></script>
+  <script src="js/social.js?v=20261212"></script>
+  <script src="js/reservation.js?v=20261212"></script>
+  <script src="js/postes-liste.js?v=20261212"></script>
   <script>
     function emplSyncDuree() {
       const d1 = document.getElementById('f-empl-date')?.value;

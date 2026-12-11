@@ -1,0 +1,46 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Connecté à l'admin. Pensez aussi à désactiver la création de comptes :
+    // console Firebase → Authentication → Paramètres → Actions des utilisateurs
+    // → décocher « Activer la création (inscription) ».
+    function isAdmin() {
+      return request.auth != null;
+    }
+
+    // Réservations : le public peut seulement ENVOYER une demande « en attente ».
+    // Il ne peut plus lire la liste (noms, téléphones, notes internes).
+    match /reservations/{id} {
+      allow create: if request.resource.data.status == 'pending'
+                    && request.resource.data.size() < 60;
+      allow read, update, delete: if isAdmin();
+    }
+
+    // Disponibilités publiques (dates occupées par poste, sans aucun nom),
+    // recalculées et publiées automatiquement par l'admin.
+    match /public/{docId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // Formulaire de contact du site : le public peut seulement envoyer un message.
+    match /messages/{id} {
+      allow create: if request.resource.data.message is string
+                    && request.resource.data.message.size() < 5000
+                    && request.resource.data.size() < 15;
+      allow read, update, delete: if isAdmin();
+    }
+
+    // Codes partenaires : le site vérifie UN code précis, l'admin gère la liste.
+    match /partenaires/{code} {
+      allow get: if true;
+      allow list, create, update, delete: if isAdmin();
+    }
+
+    // Tout le reste (fiches clients, cartes cadeaux…) : admin uniquement.
+    match /{document=**} {
+      allow read, write: if isAdmin();
+    }
+  }
+}
