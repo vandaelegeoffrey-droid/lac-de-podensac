@@ -866,7 +866,7 @@
     .adm-pin-wrap { background:none; border:0; }
     .adm-pin { position:absolute; transform:translate(-50%,-50%); min-width:28px; height:28px; padding:0 5px; border-radius:14px; background:var(--c); color:#fff; border:2px solid #fff; box-shadow:0 1px 5px rgba(0,0,0,.45); display:flex; align-items:center; justify-content:center; font-weight:800; font-size:0.85rem; white-space:nowrap; cursor:pointer; }
     .adm-pin-campingcar, .adm-pin-tente { min-width:0; height:20px; font-size:0.66rem; padding:0 4px; border-radius:5px; }
-    .adm-pin-eau { background:#fff; border:3px solid var(--c); font-size:0.95rem; }
+    .adm-pin-eau { background:#fff; border:3px solid var(--c); font-size:0.8rem; color:var(--c); }
     .adm-pin-dash { background:#fff; color:var(--c); border:2px dashed var(--c); }
     .adm-pin-name { position:absolute; left:0; top:15px; transform:translateX(-50%); background:rgba(0,0,0,.72); color:#fff; font-size:0.62rem; font-weight:700; padding:1px 5px; border-radius:6px; white-space:nowrap; max-width:84px; overflow:hidden; text-overflow:ellipsis; pointer-events:none; }
     .adm-map-detail { position:relative; border:2px solid var(--primary); border-radius:12px; padding:12px 38px 12px 12px; margin:8px 0 6px; background:#f6fbf9; }
@@ -1237,7 +1237,7 @@
       <div class="admin-nav__right">
         <span class="admin-user" id="admin-user-email"></span>
         <button type="button" id="admin-install-btn" onclick="installAdminApp()" style="display:none;font-size:0.75rem;padding:4px 8px;border-radius:6px;border:1px solid #3d8a80;background:#3d8a80;color:#fff;cursor:pointer;white-space:nowrap;">📲 Installer l'appli</button>
-        <span id="admin-version" title="Version de l'admin chargée" style="font-size:0.68rem;opacity:0.6;white-space:nowrap;">v 2026-12-11 · 15h40 · carte</span>
+        <span id="admin-version" title="Version de l'admin chargée" style="font-size:0.68rem;opacity:0.6;white-space:nowrap;">v 2026-12-11 · 15h50 · carte</span>
         <button class="btn-logout" id="clients-btn" onclick="openClientsModal()">👤 Clients</button>
         <button class="btn-logout" id="partners-btn" onclick="openPartnersModal()">🤝 Partenaires</button>
         <a href="chantiers.html" class="btn-logout" style="text-decoration:none;">🏗️ Chantiers</a>
@@ -3132,8 +3132,9 @@
     10:[44.6538031,-0.3524053],
   };
   const ADM_MAP_TENTE = {
-    1:[44.654266,-0.3528468], 2:[44.6538658,-0.3523151], 3:[44.6534882,-0.3519702], 4:[44.6533151,-0.3522486],
+    1:[44.654266,-0.3528468], 2:[44.6538658,-0.3523151], 3:[44.6534882,-0.3519702], 4:[44.6533151,-0.3522486], 5:[44.6530298,-0.3510734],
   };
+  const ADM_MAP_BATEAUX = { 'Martin Pêcheur':[44.6536274,-0.3513789], 'Pic Vert':[44.6537893,-0.3516407] };
   const ADM_MAP_BARQUES = [44.6534036,-0.3512225];
   const ADM_MAP_COLORS = { free:'#2e9d5b', depart:'#2e9d5b', busy:'#d64541', pending:'#e0a100' };
   let admMap = null, admMapLayer = null, admMapFitted = false, admLeafletPromise = null;
@@ -3230,7 +3231,7 @@
     spots.push({ group:'eau', key:'carn', badge:'🐟', label:`Zone carnassier (${carn.here.length}/5)`, latlng:null, polygon:true,
       newRes:[ds, 'zone-carnassier', 'carnassier'], ...carn, state: carn.here.length >= 5 ? 'busy' : (carn.here.length ? 'pending' : 'free'), partial: carn.here.length > 0 && carn.here.length < 5 });
     ['Martin Pêcheur','Pic Vert'].forEach(b => {
-      spots.push({ group:'eau', key:`bateau-${b}`, badge:'🔥', label:`Bateau ${b}`, latlng:null, newRes:[ds, null, b],
+      spots.push({ group:'eau', key:`bateau-${b}`, badge: b === 'Pic Vert' ? '🔥PV' : '🔥MP', label:`Bateau ${b}`, latlng:ADM_MAP_BATEAUX[b] || null, newRes:[ds, null, b],
         ...admSpot(present, departs, r => r.type === 'bateau' && (r.bateau||'').trim() === b) });
     });
     const can = admSpot(present, departs, r => r.type === 'canoe');
@@ -3363,7 +3364,7 @@
         s.marker = L.marker(s.latlng, { icon, riseOnHover: true }).on('click', () => admMapOpenSpot(s.key)).addTo(admMapLayer);
       });
       // Barques / canoës / bateaux : un repère commun
-      const eau = cur.filter(s => s.group === 'eau' && s.key !== 'carn');
+      const eau = cur.filter(s => s.key === 'canoe');
       const eauBusy = eau.filter(s => s.here.length).length;
       const eauIcon = L.divIcon({ className: 'adm-pin-wrap', iconSize: [0,0],
         html: `<div class="adm-pin adm-pin-eau" style="--c:${eauBusy ? ADM_MAP_COLORS.pending : ADM_MAP_COLORS.free}">🛶</div>` });
