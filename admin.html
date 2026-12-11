@@ -1181,7 +1181,8 @@
       </div>
       <div class="admin-nav__right">
         <span class="admin-user" id="admin-user-email"></span>
-        <span id="admin-version" title="Version de l'admin chargée" style="font-size:0.68rem;opacity:0.6;white-space:nowrap;">v 2026-12-11 · 07h20</span>
+        <button type="button" id="admin-install-btn" onclick="installAdminApp()" style="display:none;font-size:0.75rem;padding:4px 8px;border-radius:6px;border:1px solid #3d8a80;background:#3d8a80;color:#fff;cursor:pointer;white-space:nowrap;">📲 Installer l'appli</button>
+        <span id="admin-version" title="Version de l'admin chargée" style="font-size:0.68rem;opacity:0.6;white-space:nowrap;">v 2026-12-11 · 08h05</span>
         <button class="btn-logout" id="clients-btn" onclick="openClientsModal()">👤 Clients</button>
         <button class="btn-logout" id="partners-btn" onclick="openPartnersModal()">🤝 Partenaires</button>
         <a href="chantiers.html" class="btn-logout" style="text-decoration:none;">🏗️ Chantiers</a>
@@ -5951,6 +5952,34 @@ match /cartesCadeaux/{carteId} {
 
   // ── Contact partagé depuis l'appli Contacts (admin installée sur l'écran d'accueil) ──
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw-admin.js').catch(e => console.warn('[SW]', e));
+
+  // Vraie installation (WebAPK) : nécessaire pour apparaître dans le menu Partager d'Android.
+  // Un simple « raccourci » sur l'écran d'accueil n'y apparaît pas.
+  let ADMIN_INSTALL_PROMPT = null;
+  const adminIsInstalled = () => window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  window.addEventListener('beforeinstallprompt', e => {
+    e.preventDefault();
+    ADMIN_INSTALL_PROMPT = e;
+    const b = document.getElementById('admin-install-btn');
+    if (b) b.style.display = '';
+  });
+  window.addEventListener('appinstalled', () => {
+    ADMIN_INSTALL_PROMPT = null;
+    const b = document.getElementById('admin-install-btn');
+    if (b) b.style.display = 'none';
+    toast('Appli installée ✔ Dans Contacts → Partager, choisissez « Admin Lac ».', 'success');
+  });
+  async function installAdminApp() {
+    if (!ADMIN_INSTALL_PROMPT) { toast('Installation indisponible : utilisez Chrome ⋮ → « Ajouter à l\'écran d\'accueil » → « Installer ».', 'error'); return; }
+    ADMIN_INSTALL_PROMPT.prompt();
+    try { await ADMIN_INSTALL_PROMPT.userChoice; } catch (e) {}
+    ADMIN_INSTALL_PROMPT = null;
+    document.getElementById('admin-install-btn').style.display = 'none';
+  }
+  (function markInstalled() {
+    const v = document.getElementById('admin-version');
+    if (v && adminIsInstalled()) v.textContent += ' · appli';
+  })();
 
   async function handleSharedContact() {
     if (!new URLSearchParams(location.search).has('partage')) return;
