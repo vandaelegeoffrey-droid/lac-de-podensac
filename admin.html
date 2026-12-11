@@ -849,6 +849,51 @@
     .cal-week-event-sub { font-size: 0.6rem; margin-top: 1px; opacity: 0.75; }
 
     /* ── DAY VIEW ── */
+
+    /* ── CARTE D'OCCUPATION ── */
+    .adm-map-wrap { background: var(--white); border-radius: 14px; box-shadow: var(--card-shadow); padding: 14px; }
+    .adm-map-toolbar { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px 12px; margin-bottom:10px; }
+    .adm-map-toolbar input[type=date] { padding:7px 10px; border:2px solid var(--border); border-radius:8px; font:inherit; font-size:0.9rem; }
+    .adm-map-summary { display:flex; gap:10px; flex-wrap:wrap; font-size:0.82rem; font-weight:700; color:var(--primary-dark); }
+    .adm-lac-map { height: 460px; border-radius: 12px; overflow: hidden; background:#cfe3dc; position:relative; z-index:0; }
+    .adm-map-zoombtns { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:8px; }
+    .adm-map-zoombtns button { padding:6px 10px; border:2px solid var(--border); border-radius:8px; background:none; font:inherit; font-size:0.76rem; font-weight:600; color:var(--primary-dark); cursor:pointer; }
+    .adm-zoom-far .adm-pin-campingcar, .adm-zoom-far .adm-pin-tente { min-width:13px; width:13px; height:13px; padding:0; font-size:0; border-width:1.5px; }
+    .adm-zoom-far .adm-pin-campingcar + .adm-pin-name, .adm-zoom-far .adm-pin-tente + .adm-pin-name { display:none; }
+    .adm-map-loading { display:flex; align-items:center; justify-content:center; height:100%; color:#456; font-size:0.85rem; padding:20px; text-align:center; }
+    .adm-map-legend { display:flex; flex-wrap:wrap; gap:6px 14px; font-size:0.74rem; color:var(--gray); margin:8px 2px 4px; }
+    .adm-map-legend i { display:inline-block; width:11px; height:11px; border-radius:50%; margin-right:5px; vertical-align:-1px; }
+    .adm-pin-wrap { background:none; border:0; }
+    .adm-pin { position:absolute; transform:translate(-50%,-50%); min-width:28px; height:28px; padding:0 5px; border-radius:14px; background:var(--c); color:#fff; border:2px solid #fff; box-shadow:0 1px 5px rgba(0,0,0,.45); display:flex; align-items:center; justify-content:center; font-weight:800; font-size:0.85rem; white-space:nowrap; cursor:pointer; }
+    .adm-pin-campingcar, .adm-pin-tente { min-width:0; height:20px; font-size:0.66rem; padding:0 4px; border-radius:5px; }
+    .adm-pin-eau { background:#fff; border:3px solid var(--c); font-size:0.95rem; }
+    .adm-pin-dash { background:#fff; color:var(--c); border:2px dashed var(--c); }
+    .adm-pin-name { position:absolute; left:0; top:15px; transform:translateX(-50%); background:rgba(0,0,0,.72); color:#fff; font-size:0.62rem; font-weight:700; padding:1px 5px; border-radius:6px; white-space:nowrap; max-width:84px; overflow:hidden; text-overflow:ellipsis; pointer-events:none; }
+    .adm-map-detail { position:relative; border:2px solid var(--primary); border-radius:12px; padding:12px 38px 12px 12px; margin:8px 0 6px; background:#f6fbf9; }
+    .adm-map-detail hr { border:0; border-top:1px solid var(--border); margin:10px 0; }
+    .adm-map-detail-close { position:absolute; top:6px; right:6px; width:30px; height:30px; border-radius:50%; border:0; background:#e3ecea; cursor:pointer; font-size:0.9rem; }
+    .adm-map-pop-title { font-family:var(--font-head); font-weight:800; color:var(--primary-dark); font-size:0.98rem; }
+    .adm-map-pop-state { font-size:0.82rem; margin:2px 0 6px; }
+    .adm-map-pop-dep { font-size:0.76rem; color:var(--gray); margin-top:6px; }
+    .adm-map-res { padding:6px 0; border-top:1px solid #e6eeec; }
+    .adm-map-res-name { border:0; background:none; padding:0; font:inherit; font-weight:700; color:var(--primary); cursor:pointer; font-size:0.92rem; text-align:left; }
+    .adm-map-res-sub { font-size:0.76rem; color:#555; }
+    .adm-map-res-tel { font-size:0.8rem; color:var(--primary-dark); text-decoration:none; display:inline-block; margin-top:2px; }
+    .adm-map-pop-add { margin-top:8px; padding:8px 14px; border:0; border-radius:8px; background:var(--primary); color:#fff; font-weight:700; cursor:pointer; font-size:0.85rem; }
+    .adm-map-group { margin-top:12px; }
+    .adm-map-group-title { font-weight:800; font-size:0.85rem; color:var(--primary-dark); margin-bottom:4px; }
+    .adm-map-row { display:flex; align-items:center; gap:10px; width:100%; padding:9px 4px; border:0; border-bottom:1px solid #eef1f2; background:none; cursor:pointer; font:inherit; text-align:left; }
+    .adm-dot { width:12px; height:12px; border-radius:50%; background:var(--c); flex:0 0 12px; }
+    .adm-dot-dash { background:#fff; border:2px dashed var(--c); }
+    .adm-map-row-label { flex:0 0 auto; font-size:0.85rem; font-weight:600; min-width:0; }
+    .adm-map-row-who { flex:1; text-align:right; font-size:0.8rem; color:#2e9d5b; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .adm-map-row-who.is-busy { color:#333; font-weight:600; }
+    @media (max-width: 640px) {
+      .adm-map-wrap { padding:10px 8px; border-radius:12px; }
+      .adm-lac-map { height: 50vh; min-height: 300px; }
+      .cal-view-tabs { flex-wrap: wrap; }
+      .cal-view-tab { padding: 6px 9px; }
+    }
     .cal-day-view { background: var(--white); border-radius: 14px; box-shadow: var(--card-shadow); padding: 20px; }
     .cal-day-event {
       display: flex; align-items: center; gap: 14px;
@@ -1192,7 +1237,7 @@
       <div class="admin-nav__right">
         <span class="admin-user" id="admin-user-email"></span>
         <button type="button" id="admin-install-btn" onclick="installAdminApp()" style="display:none;font-size:0.75rem;padding:4px 8px;border-radius:6px;border:1px solid #3d8a80;background:#3d8a80;color:#fff;cursor:pointer;white-space:nowrap;">📲 Installer l'appli</button>
-        <span id="admin-version" title="Version de l'admin chargée" style="font-size:0.68rem;opacity:0.6;white-space:nowrap;">v 2026-12-11 · 10h10</span>
+        <span id="admin-version" title="Version de l'admin chargée" style="font-size:0.68rem;opacity:0.6;white-space:nowrap;">v 2026-12-11 · 15h30 · carte</span>
         <button class="btn-logout" id="clients-btn" onclick="openClientsModal()">👤 Clients</button>
         <button class="btn-logout" id="partners-btn" onclick="openPartnersModal()">🤝 Partenaires</button>
         <a href="chantiers.html" class="btn-logout" style="text-decoration:none;">🏗️ Chantiers</a>
@@ -1326,6 +1371,7 @@
             <button class="cal-view-tab" data-view="week">Semaine</button>
             <button class="cal-view-tab" data-view="day">Jour</button>
             <button class="cal-view-tab active" data-view="planning">Planning</button>
+            <button class="cal-view-tab" data-view="map">🗺️ Carte</button>
           </div>
         </div>
         <div id="cal-container"></div>
@@ -2595,6 +2641,7 @@
     if (calView === 'month') renderMonthView(c);
     else if (calView === 'week') renderWeekView(c);
     else if (calView === 'planning') renderPlanningView(c);
+    else if (calView === 'map') renderMapView(c);
     else renderDayView(c);
   }
 
@@ -3074,6 +3121,265 @@
     calDate = new Date(ds + 'T12:00:00');
     renderCalendarView();
   };
+
+  // ── CARTE D'OCCUPATION ────────────────────────────────────────
+  // Positions des emplacements relevées sur la carte Google My Maps du lac
+  // (les postes de pêche ont leurs coordonnées dans js/postes.js).
+  const ADM_MAP_CC = {
+    1:[44.6525162,-0.3494196], 2:[44.6525821,-0.3498521], 3:[44.6535696,-0.3520998],
+    4:[44.6537232,-0.3523278], 5:[44.6538033,-0.3524055], 6:[44.6531589,-0.3515516],
+    7:[44.6532648,-0.3520907], 8:[44.653366,-0.3517139],  9:[44.6526644,-0.3500796],
+  };
+  const ADM_MAP_TENTE = { 1:[44.654266,-0.3528468] };
+  const ADM_MAP_BARQUES = [44.6534036,-0.3512225];
+  const ADM_MAP_COLORS = { free:'#2e9d5b', depart:'#2e9d5b', busy:'#d64541', pending:'#e0a100' };
+  let admMap = null, admMapLayer = null, admMapFitted = false, admLeafletPromise = null;
+
+  function admLoadLeaflet() {
+    if (window.L && window.ZONES_COORDS_READY) return Promise.resolve();
+    if (admLeafletPromise) return admLeafletPromise;
+    const add = (tag, attrs) => new Promise((res, rej) => {
+      const el = document.createElement(tag);
+      Object.assign(el, attrs); el.onload = res; el.onerror = rej;
+      document.head.appendChild(el);
+    });
+    admLeafletPromise = Promise.all([
+      add('link', { rel:'stylesheet', href:'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css', integrity:'sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=', crossOrigin:'' }),
+      add('script', { src:'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js', integrity:'sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=', crossOrigin:'' })
+        .then(() => add('script', { src:'js/carte.js' })),
+    ]).then(() => { window.ZONES_COORDS_READY = true; })
+      .catch(e => { admLeafletPromise = null; throw e; });
+    return admLeafletPromise;
+  }
+
+  function admEsc(t) { return String(t == null ? '' : t).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+  function admShortDate(ds) { if (!ds) return ''; const [y,m,d] = ds.split('-'); return `${d}/${m}`; }
+  function admResName(r) { return `${r.prenom||''} ${(r.nom||'').toUpperCase()}`.trim() || 'Sans nom'; }
+  function admIsCarn(r) { return r.type === 'peche' && (r.posteId === 'zone-carnassier' || (r.activity && r.activity.startsWith('carnassier'))); }
+
+  // Occupation d'une date : réservations présentes (nuit/journée) et départs du jour (libre dès midi)
+  function admOccupation(ds) {
+    const active = allReservations.filter(r => (r.status || 'pending') !== 'cancelled');
+    const present = active.filter(r => getResDates(r).includes(ds));
+    const departs = active.filter(r => r.dateFin === ds && r.dateDebut !== ds && !getResDates(r).includes(ds));
+    return { present, departs };
+  }
+
+  function admSpot(present, departs, test) {
+    const here = present.filter(test), dep = departs.filter(test);
+    let state = 'free';
+    if (here.length) state = here.every(r => (r.status || 'pending') === 'pending') ? 'pending' : 'busy';
+    else if (dep.length) state = 'depart';
+    return { state, here, dep };
+  }
+
+  function admStateLabel(sp) {
+    if (sp.state === 'busy') return '🔴 Occupé';
+    if (sp.state === 'pending') return '🟠 Réservé (en attente)';
+    if (sp.state === 'depart') return '🟢 Libre dès midi (départ ce jour)';
+    return '🟢 Libre';
+  }
+
+  function admResLines(list, ds) {
+    return list.map(r => {
+      const dates = getResDates(r);
+      const deb = r.dateDebut || r.date || dates[0];
+      const fin = r.dateFin && r.dateFin !== deb ? r.dateFin : null;
+      const when = fin ? `du ${admShortDate(deb)} au ${admShortDate(fin)}` : `le ${admShortDate(deb)}`;
+      const tags = [];
+      if (deb === ds && fin) tags.push('arrive ce jour');
+      if (fin && dates[dates.length-1] === ds) tags.push('part demain midi');
+      if ((r.status || 'pending') === 'pending') tags.push('en attente');
+      const nb = r.nb ? ` · ${r.nb} pers.` : '';
+      const tel = r.tel || r.telephone;
+      return `<div class="adm-map-res">
+        <button type="button" class="adm-map-res-name" onclick="openResDetail('${r.id}')">${admEsc(admResName(r))} ›</button>
+        <div class="adm-map-res-sub">${when}${nb}${tags.length ? ' · ' + tags.join(' · ') : ''}</div>
+        ${tel ? `<a class="adm-map-res-tel" href="tel:${admEsc(tel)}">📞 ${admEsc(tel)}</a>` : ''}
+      </div>`;
+    }).join('');
+  }
+
+  // Liste de tous les emplacements (avec ou sans position sur la carte)
+  function admMapSpots(ds) {
+    const { present, departs } = admOccupation(ds);
+    const spots = [];
+    (typeof POSTES !== 'undefined' ? POSTES : []).forEach(p => {
+      spots.push({ group:'peche', key:`poste-${p.id}`, badge:String(p.id), label:p.nom, latlng:[p.lat,p.lng],
+        newRes:[ds, p.id, null],
+        ...admSpot(present, departs, r => r.type === 'peche' && r.posteId === p.id && !admIsCarn(r)) });
+    });
+    for (let i = 1; i <= 10; i++) {
+      spots.push({ group:'campingcar', key:`cc-${i}`, badge:'C'+i, label:`Camping-car ${i}`, latlng:ADM_MAP_CC[i] || null,
+        newRes:[ds, null, `campingcar-${i}`],
+        ...admSpot(present, departs, r => r.type === 'campingcar' && String(r.emplacement) === String(i)) });
+    }
+    for (let i = 1; i <= 5; i++) {
+      spots.push({ group:'tente', key:`tente-${i}`, badge:'T'+i, label:`Tente ${i}`, latlng:ADM_MAP_TENTE[i] || null,
+        newRes:[ds, null, `tente-${i}`],
+        ...admSpot(present, departs, r => r.type === 'tente' && String(r.emplacement) === String(i)) });
+    }
+    const unCC = admSpot(present, departs, r => r.type === 'campingcar' && !(+r.emplacement >= 1 && +r.emplacement <= 10));
+    if (unCC.here.length) spots.push({ group:'campingcar', key:'cc-x', badge:'🚐?', label:'Camping-car sans place', latlng:null, ...unCC });
+    const unT = admSpot(present, departs, r => r.type === 'tente' && !(+r.emplacement >= 1 && +r.emplacement <= 5));
+    if (unT.here.length) spots.push({ group:'tente', key:'tente-x', badge:'⛺?', label:'Tente sans emplacement', latlng:null, ...unT });
+    const carn = admSpot(present, departs, admIsCarn);
+    spots.push({ group:'eau', key:'carn', badge:'🐟', label:`Zone carnassier (${carn.here.length}/5)`, latlng:null, polygon:true,
+      newRes:[ds, 'zone-carnassier', 'carnassier'], ...carn, state: carn.here.length >= 5 ? 'busy' : (carn.here.length ? 'pending' : 'free'), partial: carn.here.length > 0 && carn.here.length < 5 });
+    ['Martin Pêcheur','Pic Vert'].forEach(b => {
+      spots.push({ group:'eau', key:`bateau-${b}`, badge:'🔥', label:`Bateau ${b}`, latlng:null, newRes:[ds, null, b],
+        ...admSpot(present, departs, r => r.type === 'bateau' && (r.bateau||'').trim() === b) });
+    });
+    const can = admSpot(present, departs, r => r.type === 'canoe');
+    const nbCan = can.here.reduce((s, r) => s + (parseInt(r.nb) || 1), 0);
+    spots.push({ group:'eau', key:'canoe', badge:'🛶', label:`Canoës (${Math.min(nbCan,2)}/2)`, latlng:null, newRes:[ds, null, 'canoe'],
+      ...can, state: nbCan >= 2 ? 'busy' : (can.here.length ? 'pending' : 'free'), partial: nbCan === 1 });
+    return spots;
+  }
+
+  function admSpotPopup(sp, ds) {
+    const label = sp.partial ? '🟠 Partiellement occupé' : admStateLabel(sp);
+    let html = `<div class="adm-map-pop"><div class="adm-map-pop-title">${admEsc(sp.label)}</div><div class="adm-map-pop-state">${label}</div>`;
+    if (sp.here.length) html += admResLines(sp.here, ds);
+    if (sp.dep.length) html += `<div class="adm-map-pop-dep">Part ce jour à midi :</div>` + admResLines(sp.dep, ds);
+    if (sp.newRes && (sp.state === 'free' || sp.state === 'depart' || sp.partial))
+      html += `<button type="button" class="adm-map-pop-add" onclick='openNewResModal(${JSON.stringify(sp.newRes[0])}, ${JSON.stringify(sp.newRes[1])}, ${JSON.stringify(sp.newRes[2])})'>＋ Réserver</button>`;
+    return html + '</div>';
+  }
+
+  window.admMapOpenSpot = function(key) {
+    const sp = (window._admMapSpots || []).find(s => s.key === key);
+    if (!sp) return;
+    const box = document.getElementById('adm-map-detail');
+    box.innerHTML = admSpotPopup(sp, toDateStr(calDate)) + `<button type="button" class="adm-map-detail-close" onclick="this.parentNode.style.display='none'">✕</button>`;
+    box.style.display = '';
+    box.scrollIntoView({ behavior:'smooth', block:'nearest' });
+  };
+
+  window.admMapZoom = function(which) {
+    if (!admMap) return;
+    const sp = (window._admMapSpots || []).filter(s => s.latlng && (which === 'all' || s.group !== 'peche' || +s.badge >= 7));
+    if (which === 'accueil') sp.push({ latlng: ADM_MAP_BARQUES });
+    admMap.fitBounds(L.latLngBounds(sp.map(s => s.latlng)), { padding: [24, 24] });
+  };
+
+  window.admMapGoDate = function(v) { if (!v) return; calDate = new Date(v + 'T12:00:00'); renderCalendarView(); };
+
+  function admMapRefresh() {
+    if (calView !== 'map' || currentViewMode !== 'calendar') return;
+    const c = document.getElementById('cal-container');
+    if (c && document.getElementById('adm-lac-map')) renderMapView(c);
+  }
+  window.admMapRefresh = admMapRefresh;
+
+  function renderMapView(c) {
+    const ds = toDateStr(calDate);
+    if (!document.getElementById('adm-lac-map')) {
+      if (admMap) { try { admMap.remove(); } catch (_) {} admMap = null; admMapLayer = null; admMapFitted = false; }
+      c.innerHTML = `<div class="adm-map-wrap">
+        <div class="adm-map-toolbar">
+          <label>📅 <input type="date" id="adm-map-date" onchange="admMapGoDate(this.value)"></label>
+          <div id="adm-map-summary" class="adm-map-summary"></div>
+        </div>
+        <div class="adm-map-zoombtns">
+          <button type="button" onclick="admMapZoom('all')">🗺️ Tout le lac</button>
+          <button type="button" onclick="admMapZoom('accueil')">🔍 Zone accueil</button>
+        </div>
+        <div id="adm-lac-map" class="adm-lac-map"><div class="adm-map-loading">Chargement de la carte…</div></div>
+        <div class="adm-map-legend">
+          <span><i style="background:${ADM_MAP_COLORS.free}"></i>Libre</span>
+          <span><i style="background:${ADM_MAP_COLORS.pending}"></i>En attente / partiel</span>
+          <span><i style="background:${ADM_MAP_COLORS.busy}"></i>Occupé</span>
+          <span><i style="background:#fff;border:2px dashed ${ADM_MAP_COLORS.free}"></i>Libre dès midi</span>
+          <span>● = poste · ■ C = camping-car · ■ T = tente</span>
+        </div>
+        <div id="adm-map-detail" class="adm-map-detail" style="display:none"></div>
+        <div id="adm-map-list"></div>
+      </div>`;
+    }
+    document.getElementById('adm-map-date').value = ds;
+    const spots = admMapSpots(ds);
+    window._admMapSpots = spots;
+
+    // Résumé
+    const cnt = g => { const s = spots.filter(x => x.group === g && !x.key.endsWith('-x')); return `${s.filter(x => x.state !== 'free' && x.state !== 'depart').length}/${s.length}`; };
+    document.getElementById('adm-map-summary').innerHTML =
+      `<span>🎣 ${cnt('peche')} postes</span><span>🚐 ${cnt('campingcar')}</span><span>⛺ ${cnt('tente')}</span>`;
+
+    // Liste sous la carte
+    const groups = [['peche','🎣 Postes de pêche'],['campingcar','🚐 Camping-cars'],['tente','⛺ Tentes'],['eau','🛶 Sur l\'eau']];
+    document.getElementById('adm-map-list').innerHTML = groups.map(([g, title]) => {
+      const rows = spots.filter(s => s.group === g).map(s => {
+        const who = s.here.length ? s.here.map(r => admEsc(admResName(r))).join(', ')
+          : s.dep.length ? 'Libre dès midi' : 'Libre';
+        const dash = s.state === 'depart' ? ' adm-dot-dash' : '';
+        const col = s.partial ? ADM_MAP_COLORS.pending : ADM_MAP_COLORS[s.state];
+        return `<button type="button" class="adm-map-row" onclick="admMapOpenSpot('${s.key}')">
+          <span class="adm-dot${dash}" style="--c:${col}"></span>
+          <span class="adm-map-row-label">${admEsc(s.label)}${s.latlng || s.polygon ? '' : ' <small style="color:#999;font-weight:400">(pas sur la carte)</small>'}</span>
+          <span class="adm-map-row-who ${s.here.length ? 'is-busy' : ''}">${who}</span>
+        </button>`;
+      }).join('');
+      return `<div class="adm-map-group"><div class="adm-map-group-title">${title}</div>${rows}</div>`;
+    }).join('');
+
+    // Carte Leaflet
+    admLoadLeaflet().then(() => {
+      if (calView !== 'map' || !document.getElementById('adm-lac-map')) return;
+      if (!admMap) {
+        const el = document.getElementById('adm-lac-map'); el.innerHTML = '';
+        admMap = L.map(el, { zoomControl: true, scrollWheelZoom: false, attributionControl: true, zoomSnap: 0.5 });
+        L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+          { attribution: 'Esri', maxZoom: 20, maxNativeZoom: 19 }).addTo(admMap);
+        admMapLayer = L.layerGroup().addTo(admMap);
+        const zc = () => el.classList.toggle('adm-zoom-far', admMap.getZoom() < 16.5);
+        admMap.on('zoomend', zc); admMap.whenReady(zc);
+      }
+      admMapLayer.clearLayers();
+      const cur = window._admMapSpots || [];
+      // Zones de pêche (polygones)
+      if (typeof ZONES_COORDS !== 'undefined') {
+        Object.entries(ZONES_COORDS).forEach(([id, coords]) => {
+          const sp = cur.find(s => s.key === `poste-${id}`); if (!sp) return;
+          L.polygon(coords, { color: ADM_MAP_COLORS[sp.state], weight: 1.5, fillOpacity: sp.state === 'free' || sp.state === 'depart' ? 0.12 : 0.3, interactive: true })
+            .on('click', () => admMapOpenSpot(sp.key)).addTo(admMapLayer);
+        });
+      }
+      if (typeof ZONE_TOUTES_PECHES !== 'undefined') {
+        const sp = cur.find(s => s.key === 'carn');
+        const col = sp && sp.here.length ? (sp.state === 'busy' ? ADM_MAP_COLORS.busy : ADM_MAP_COLORS.pending) : ADM_MAP_COLORS.free;
+        L.polygon(ZONE_TOUTES_PECHES, { color: col, weight: 1.5, dashArray: '6 4', fillOpacity: sp && sp.here.length ? 0.22 : 0.08 })
+          .on('click', () => admMapOpenSpot('carn')).addTo(admMapLayer);
+      }
+      // Marqueurs
+      cur.filter(s => s.latlng).forEach(s => {
+        const col = ADM_MAP_COLORS[s.state];
+        const name = s.here.length ? admEsc((s.here[0].nom || s.here[0].prenom || '').toUpperCase()) + (s.here.length > 1 ? ` +${s.here.length-1}` : '') : '';
+        const icon = L.divIcon({ className: 'adm-pin-wrap', iconSize: [0,0],
+          html: `<div class="adm-pin adm-pin-${s.group}${s.state === 'depart' ? ' adm-pin-dash' : ''}" style="--c:${col}">${s.badge}</div>${name ? `<div class="adm-pin-name">${name}</div>` : ''}` });
+        s.marker = L.marker(s.latlng, { icon, riseOnHover: true }).on('click', () => admMapOpenSpot(s.key)).addTo(admMapLayer);
+      });
+      // Barques / canoës / bateaux : un repère commun
+      const eau = cur.filter(s => s.group === 'eau' && s.key !== 'carn');
+      const eauBusy = eau.filter(s => s.here.length).length;
+      const eauIcon = L.divIcon({ className: 'adm-pin-wrap', iconSize: [0,0],
+        html: `<div class="adm-pin adm-pin-eau" style="--c:${eauBusy ? ADM_MAP_COLORS.pending : ADM_MAP_COLORS.free}">🛶</div>` });
+      L.marker(ADM_MAP_BARQUES, { icon: eauIcon }).on('click', () => {
+        const box = document.getElementById('adm-map-detail');
+        box.innerHTML = eau.map(s => admSpotPopup(s, ds)).join('<hr>') + `<button type="button" class="adm-map-detail-close" onclick="this.parentNode.style.display='none'">✕</button>`;
+        box.style.display = ''; box.scrollIntoView({ behavior:'smooth', block:'nearest' });
+      }).addTo(admMapLayer);
+      if (!admMapFitted) {
+        const pts = cur.filter(s => s.latlng).map(s => s.latlng);
+        admMap.fitBounds(L.latLngBounds(pts), { padding: [18, 18] });
+        admMapFitted = true;
+      }
+      setTimeout(() => admMap && admMap.invalidateSize(), 50);
+    }).catch(() => {
+      const el = document.getElementById('adm-lac-map');
+      if (el) el.innerHTML = '<div class="adm-map-loading">⚠️ Carte indisponible (pas de connexion ?). La liste ci-dessous reste à jour.</div>';
+    });
+  }
 
   // ── DETAIL MODAL ──────────────────────────────────────────────
   window.openResDetail = function(id) {
@@ -3862,7 +4168,7 @@
 
     container.addEventListener('mousedown', e => {
       if (e.button !== 0) return;
-      if (calView === 'planning') return;
+      if (calView === 'planning' || calView === 'map') return;
       if (e.target.closest('.cal-planning-block, .cal-week-event, .cal-event-chip, .cal-day-event, button')) return;
       dragStartX = e.clientX;
       isDragging = false;
@@ -3889,7 +4195,7 @@
     let touchStartX = null;
     let touchStartY = null;
     container.addEventListener('touchstart', e => {
-      if (calView === 'planning') return;
+      if (calView === 'planning' || calView === 'map') return;
       touchStartX = e.touches[0].clientX;
       touchStartY = e.touches[0].clientY;
     }, { passive: true });
