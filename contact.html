@@ -5,11 +5,24 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Contact — Pêche au lac de Podensac | Accès, Horaires & Informations</title>
   <meta name="description" content="Contactez le Lac de Podensac. Adresse, horaires d'ouverture, itinéraire depuis Bordeaux. Formulaire de contact pour toute demande.">
+  <link rel="canonical" href="https://vandaelegeoffrey-droid.github.io/lac-de-podensac/contact.html">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Pêche au lac de Podensac">
+  <meta property="og:locale" content="fr_FR">
+  <meta property="og:title" content="Contact — Pêche au lac de Podensac | Accès, Horaires &amp; Informations">
+  <meta property="og:description" content="Contactez le Lac de Podensac. Adresse, horaires d&#x27;ouverture, itinéraire depuis Bordeaux. Formulaire de contact pour toute demande.">
+  <meta property="og:url" content="https://vandaelegeoffrey-droid.github.io/lac-de-podensac/contact.html">
+  <meta property="og:image" content="https://vandaelegeoffrey-droid.github.io/lac-de-podensac/images/og-image.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="theme-color" content="#2a6059">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800;900&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/style.css?v=20261212">
   <script src="js/darkmode.js"></script>
-  <link rel="icon" href="images/Logo lac de podensac.png" type="image/png">
+  <link rel="icon" href="images/favicon.png" type="image/png">
+  <link rel="apple-touch-icon" href="images/apple-touch-icon.png">
 </head>
 <body>
 
@@ -201,7 +214,7 @@
         <div class="footer__brand">
           <div class="nav__logo" style="margin-bottom:16px;"><div class="nav__logo-icon"><img src="images/Logo lac de podensac.png" alt="Logo Pêche au lac de Podensac"></div><div class="nav__logo-text"><strong>Pêche au lac de Podensac</strong><span>Pêche & Loisirs</span></div></div>
           <p class="footer__tagline">Pêche, détente et expériences uniques à 30km au sud de Bordeaux.</p>
-          <div class="footer__social"><a href="#" class="footer__social-link">📘</a><a href="#" class="footer__social-link">📸</a><a href="#" class="footer__social-link">📺</a></div>
+          <div class="footer__social"><a href="https://www.facebook.com/profile.php?id=61556716980611" target="_blank" rel="noopener" class="footer__social-link" aria-label="Facebook">📘</a><a href="https://www.instagram.com/peche.au.lac.de.podensac/" target="_blank" rel="noopener" class="footer__social-link" aria-label="Instagram">📸</a><a href="https://www.tiktok.com/@lacdepodensac" target="_blank" rel="noopener" class="footer__social-link" aria-label="TikTok">🎵</a></div>
         </div>
         <div><div class="footer__col-title">Navigation</div><div class="footer__links"><a href="index.html" class="footer__link">Accueil</a><a href="peche.html" class="footer__link">Postes de pêche</a><a href="bateau.html" class="footer__link">Bateaux barbecue</a><a href="galerie.html" class="footer__link">Galerie</a><a href="contact.html" class="footer__link">Contact</a><a href="reglement.html" class="footer__link">Règlement</a></div></div>
         <div><div class="footer__col-title">Légal</div><div class="footer__links"><a href="mentions-legales.html" class="footer__link">Mentions légales</a><a href="cgv.html" class="footer__link">CGV</a><a href="confidentialite.html" class="footer__link">Politique de confidentialité</a><a href="confidentialite.html#cookies" class="footer__link">Cookies</a></div></div>
@@ -212,18 +225,43 @@
   </footer>
 
   <div class="toast-container" id="toast-container"></div>
-  <a href="admin.html" class="admin-fab" title="Espace administration">🔒 Admin</a>
 
-  <script src="js/main.js"></script>
-  <script src="js/social.js"></script>
+  <script src="js/main.js?v=20261212"></script>
+  <script src="js/social.js?v=20261212"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+  <script src="js/firebase-config.js?v=20261212"></script>
   <script>
-    // Contact form
-    document.getElementById('contact-form').addEventListener('submit', function(e) {
+    // Formulaire de contact : le message est enregistré et apparaît dans l'admin (bouton « Messages »).
+    // Si l'enregistrement échoue, l'application mail du visiteur s'ouvre avec le message prérempli.
+    document.getElementById('contact-form').addEventListener('submit', async function(e) {
       e.preventDefault();
-      const sujet = document.getElementById('c-sujet').value;
-      const prenom = document.getElementById('c-prenom').value;
-      showToast(`✓ Message envoyé ! Merci ${prenom}, nous vous répondrons sous 24h.`, 'success', '📨');
-      this.reset();
+      const v = id => document.getElementById(id).value.trim();
+      const sujetEl = document.getElementById('c-sujet');
+      const data = {
+        prenom: v('c-prenom'), nom: v('c-nom'), email: v('c-email'), tel: v('c-tel'),
+        sujet: sujetEl.options[sujetEl.selectedIndex]?.text || v('c-sujet'),
+        message: v('c-message'), lu: false, page: 'contact',
+      };
+      const btn = this.querySelector('[type="submit"]');
+      const orig = btn.innerHTML;
+      btn.disabled = true; btn.innerHTML = 'Envoi en cours…';
+      try {
+        if (typeof db === 'undefined') throw new Error('Firebase indisponible');
+        await db.collection('messages').add({ ...data, createdAt: firebase.firestore.FieldValue.serverTimestamp() });
+        const p = data.prenom.replace(/[<>&"]/g, '');
+        showToast(`✓ Message envoyé ! Merci ${p}, nous vous répondons rapidement.`, 'success', '📨');
+        this.reset();
+      } catch (err) {
+        console.error('[Contact]', err);
+        const body = `${data.message}\n\n— ${data.prenom} ${data.nom}\n${data.email}${data.tel ? '\n' + data.tel : ''}`;
+        showToast('L\'envoi direct a échoué : votre application mail va s\'ouvrir avec votre message, il suffit de l\'envoyer.', 'error', '✉️');
+        setTimeout(() => {
+          location.href = 'mailto:contact@escalesflottantes.fr?subject=' + encodeURIComponent(data.sujet) + '&body=' + encodeURIComponent(body);
+        }, 1500);
+      } finally {
+        btn.disabled = false; btn.innerHTML = orig;
+      }
     });
   </script>
 </body>

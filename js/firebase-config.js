@@ -1,23 +1,10 @@
 // ================================================================
 // Firebase Firestore — Base de données réservations
 //
-// Règles Firestore à configurer dans la console Firebase :
-// rules_version = '2';
-// service cloud.firestore {
-//   match /databases/{database}/documents {
-//     match /reservations/{id} {
-//       allow create: if true;
-//       allow read: if true;
-//       allow update, delete: if request.auth != null;
-//     }
-//     // Offre partenaires (voir js/partenaires.js) : le site vérifie UN code précis,
-//     // seul l'admin connecté peut lister / créer / modifier / supprimer.
-//     match /partenaires/{code} {
-//       allow get: if true;
-//       allow list, create, update, delete: if request.auth != null;
-//     }
-//   }
-// }
+// Le site public ne lit JAMAIS la collection « reservations » (données
+// clients). Il lit un seul petit document, public/occupation, que l'admin
+// recalcule et publie automatiquement (dates occupées par poste, sans nom).
+// Règles Firestore complètes : voir firestore.rules à la racine du dépôt.
 // ================================================================
 
 const firebaseConfig = {
@@ -41,31 +28,77 @@ const LacDB = {
     return ref.id;
   },
 
-  // Écouter en temps réel les dates réservées pour un poste donné
-  watchPosteBookedDates(posteId, callback) {
-    return db.collection('reservations')
-      .where('posteId', '==', posteId)
-      .onSnapshot(snap => {
-        const confirmed = snap.docs
-          .filter(d => d.data().status === 'confirmed')
-          .flatMap(d => d.data().dates || []);
-        const pending = snap.docs
-          .filter(d => !d.data().status || d.data().status === 'pending')
-          .flatMap(d => d.data().dates || []);
-        callback({ confirmed, pending });
-      }, err => {
-        console.warn('[LacDB] Erreur lecture poste:', err.message);
-        callback({ confirmed: [], pending: [] });
-      });
+  // Calcule l'occupation publique (sans aucune donnée client) à partir des réservations.
+  // Utilisé par l'admin pour publier public/occupation. Dates conservées : à partir d'hier.
+  computeOccupation(reservations) {
+    const d = new Date(); d.setDate(d.getDate() - 1);
+    const from = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+    const postes = {};
+    reservations.forEach(r => {
+      if (!r || r.type !== 'peche' || !r.posteId || !Array.isArray(r.dates)) return;
+      if (r.status === 'cancelled') return;
+      const key = r.status === 'confirmed' ? 'c' : 'p';
+      const id = String(r.posteId);
+      if (!postes[id]) postes[id] = { c: [], p: [] };
+      r.dates.forEach(x => { if (typeof x === 'string' && x >= from && !postes[id][key].includes(x)) postes[id][key].push(x); });
+    });
+    Object.values(postes).forEach(p => {
+      p.c.sort();
+      p.p = p.p.filter(x => !p.c.includes(x)).sort();
+    });
+    Object.keys(postes).forEach(id => { if (!postes[id].c.length && !postes[id].p.length) delete postes[id]; });
+    return postes;
   },
 
-  // Écouter toutes les réservations (pour la carte et la page d'accueil)
-  watchAllReservations(callback) {
-    return db.collection('reservations').onSnapshot(snap => {
-      callback(snap.docs.map(doc => ({ id: doc.id, ...doc.data() })));
+  // Occupation publique : un seul document (1 lecture) partagé par tous les écouteurs.
+  // Format : { postes: { "<posteId>": { c: [dates confirmées], p: [dates en attente] } } }
+  _occListeners: [],
+  _occData: null,
+  _occStarted: false,
+  _startOccupation() {
+    if (this._occStarted) return;
+    this._occStarted = true;
+    const emit = data => { this._occData = data; this._occListeners.forEach(cb => cb(data)); };
+    let fallbackDone = false;
+    // Transition : tant que l'admin n'a pas encore publié le document, calcul à l'ancienne
+    // (ne fonctionne que tant que les règles autorisent la lecture publique des réservations).
+    const fallback = () => {
+      if (fallbackDone) return; fallbackDone = true;
+      db.collection('reservations').get()
+        .then(snap => emit(LacDB.computeOccupation(snap.docs.map(d => d.data()))))
+        .catch(() => emit({}));
+    };
+    db.collection('public').doc('occupation').onSnapshot(doc => {
+      if (doc.exists) emit(doc.data().postes || {});
+      else fallback();
     }, err => {
-      console.warn('[LacDB] Erreur lecture globale:', err.message);
-      callback([]);
+      console.warn('[LacDB] Occupation indisponible:', err.message);
+      fallback();
+    });
+  },
+  watchOccupation(callback) {
+    this._occListeners.push(callback);
+    if (this._occData) callback(this._occData);
+    this._startOccupation();
+    return () => { this._occListeners = this._occListeners.filter(cb => cb !== callback); };
+  },
+
+  // Dates réservées d'un poste : { confirmed: [...], pending: [...] }
+  watchPosteBookedDates(posteId, callback) {
+    return this.watchOccupation(postes => {
+      const p = postes[String(posteId)] || {};
+      callback({ confirmed: p.c || [], pending: p.p || [] });
+    });
+  },
+
+  // Map posteId → Set de toutes les dates occupées (confirmées ou en attente)
+  watchBookedByPoste(callback) {
+    return this.watchOccupation(postes => {
+      const out = {};
+      Object.entries(postes).forEach(([id, p]) => {
+        out[isNaN(+id) ? id : +id] = new Set([...(p.c || []), ...(p.p || [])]);
+      });
+      callback(out);
     });
   },
 };

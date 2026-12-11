@@ -78,7 +78,7 @@ function showToast(message, type = 'success', icon = '✓') {
   setTimeout(() => {
     toast.classList.remove('show');
     setTimeout(() => toast.remove(), 400);
-  }, 4000);
+  }, Math.min(10000, Math.max(4000, String(message).length * 70)));
 }
 window.showToast = showToast;
 

@@ -22,7 +22,7 @@ document.addEventListener('DOMContentLoaded', function () {
   // ── Disponibilités dynamiques depuis Firebase ──────────────────
   let _bookedByPoste = {}; // posteId → Set de dates réservées
 
-  const _today = new Date().toISOString().split('T')[0];
+  const _today = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().split('T')[0];
 
   function _nextAvailDate(posteId) {
     const booked = _bookedByPoste[posteId] || new Set();
@@ -50,13 +50,8 @@ document.addEventListener('DOMContentLoaded', function () {
   }
 
   if (typeof LacDB !== 'undefined') {
-    LacDB.watchAllReservations(function(reservations) {
-      _bookedByPoste = {};
-      reservations.filter(r => r.type === 'peche' && Array.isArray(r.dates)).forEach(r => {
-        if (!r.posteId) return;
-        if (!_bookedByPoste[r.posteId]) _bookedByPoste[r.posteId] = new Set();
-        r.dates.forEach(d => _bookedByPoste[r.posteId].add(d));
-      });
+    LacDB.watchBookedByPoste(function(bookedByPoste) {
+      _bookedByPoste = bookedByPoste;
       renderList(); // Re-rendre la liste avec les vraies dispo
     });
   }
@@ -309,7 +304,7 @@ document.addEventListener('DOMContentLoaded', function () {
           <div style="font-size:0.8rem;color:var(--gray);margin-bottom:8px;">${p.difficulte} · ${p.profondeur} · ${p.capacite} pers. max${p.zone_ha ? ` · ${p.zone_ha} ha` : ''}</div>
           <div class="spot-card__fish">${p.poissons.slice(0,4).map(f => `<span class="fish-tag">${f}</span>`).join('')}</div>
           <div class="spot-card__meta">
-            <div class="spot-card__rating"><span class="stars">★</span> ${p.score} <span>(${p.avis} avis)</span></div>
+            
             <div class="spot-card__price">${p.prix_jour}€ <small>/ jour</small></div>
           </div>
         </div>
@@ -383,7 +378,7 @@ document.addEventListener('DOMContentLoaded', function () {
           <div class="modal__detail-item"><div class="modal__detail-label">Profondeur</div><div class="modal__detail-value">${p.profondeur}</div></div>
           <div class="modal__detail-item"><div class="modal__detail-label">Fond</div><div class="modal__detail-value">${p.fond}</div></div>
           <div class="modal__detail-item"><div class="modal__detail-label">Capacité</div><div class="modal__detail-value">${p.capacite} pêcheur${p.capacite>1?'s':''}</div></div>
-          <div class="modal__detail-item"><div class="modal__detail-label">Note</div><div class="modal__detail-value">⭐ ${p.score}/5 (${p.avis} avis)</div></div>
+          
           <div class="modal__detail-item"><div class="modal__detail-label">PMR</div><div class="modal__detail-value">${p.acces_pmr?'✓ Accessible':'✗ Non accessible'}</div></div>
         </div>
       </div>
@@ -457,12 +452,10 @@ document.addEventListener('DOMContentLoaded', function () {
 
   // ── Disponibilité temps réel via Firebase ────────────────────
   if (typeof LacDB !== 'undefined') {
-    const today = new Date().toISOString().split('T')[0];
-    LacDB.watchAllReservations(function (reservations) {
+    const today = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().split('T')[0];
+    LacDB.watchBookedByPoste(function (bookedByPoste) {
       const bookedToday = new Set(
-        reservations
-          .filter(r => r.type === 'peche' && Array.isArray(r.dates) && r.dates.includes(today))
-          .map(r => r.posteId)
+        Object.keys(bookedByPoste).filter(id => bookedByPoste[id].has(today)).map(id => isNaN(+id) ? id : +id)
       );
 
       // Mettre à jour les couleurs des polygones

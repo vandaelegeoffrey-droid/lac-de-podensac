@@ -2,6 +2,7 @@
 <html lang="fr">
 <head>
   <meta charset="UTF-8">
+  <meta name="robots" content="noindex, nofollow">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
   <meta http-equiv="Pragma" content="no-cache">
@@ -1237,7 +1238,8 @@
       <div class="admin-nav__right">
         <span class="admin-user" id="admin-user-email"></span>
         <button type="button" id="admin-install-btn" onclick="installAdminApp()" style="display:none;font-size:0.75rem;padding:4px 8px;border-radius:6px;border:1px solid #3d8a80;background:#3d8a80;color:#fff;cursor:pointer;white-space:nowrap;">📲 Installer l'appli</button>
-        <span id="admin-version" title="Version de l'admin chargée" style="font-size:0.68rem;opacity:0.6;white-space:nowrap;">v 2026-12-11 · 15h50 · carte</span>
+        <span id="admin-version" title="Version de l'admin chargée" style="font-size:0.68rem;opacity:0.6;white-space:nowrap;">v 2026-12-11 · 23h55 · recette</span>
+        <button class="btn-logout" id="messages-btn" onclick="openMessagesModal()">✉️ Messages<span id="messages-badge" style="display:none;margin-left:5px;background:#d64541;color:#fff;border-radius:10px;padding:0 6px;font-size:0.7rem;font-weight:700;"></span></button>
         <button class="btn-logout" id="clients-btn" onclick="openClientsModal()">👤 Clients</button>
         <button class="btn-logout" id="partners-btn" onclick="openPartnersModal()">🤝 Partenaires</button>
         <a href="chantiers.html" class="btn-logout" style="text-decoration:none;">🏗️ Chantiers</a>
@@ -1818,9 +1820,9 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
-  <script src="js/firebase-config.js"></script>
-  <script src="js/postes.js"></script>
-  <script src="js/partenaires.js"></script>
+  <script src="js/firebase-config.js?v=20261212"></script>
+  <script src="js/postes.js?v=20261212"></script>
+  <script src="js/partenaires.js?v=20261212"></script>
   <script>
   // ================================================================
   // Admin JS
@@ -2100,6 +2102,7 @@
           saveAdminCache();
         }
         renderAll();
+        if (window.scheduleOccupationPublish) scheduleOccupationPublish();
         // Auto-ouvre le formulaire si ?edit=<id> dans l'URL (une seule fois)
         if (!window._editParamHandled) {
           const editId = new URLSearchParams(window.location.search).get('edit');
@@ -6443,6 +6446,121 @@ match /cartesCadeaux/{carteId} {
     else nrmContactStatus(`Aucun contact lisible dans le partage reçu${text ? ` : « ${text.slice(0, 120)} »` : ''}.`, 'error');
   }
   handleSharedContact();
+  </script>
+  <!-- MESSAGES DU FORMULAIRE DE CONTACT -->
+  <div id="messages-modal" style="display:none;position:fixed;inset:0;z-index:9000;background:rgba(0,0,0,0.55);align-items:center;justify-content:center;">
+    <div style="background:#fff;border-radius:16px;padding:22px;max-width:760px;width:96%;box-shadow:0 8px 40px rgba(0,0,0,0.18);position:relative;max-height:92vh;overflow-y:auto;">
+      <button onclick="closeMessagesModal()" aria-label="Fermer" style="position:absolute;top:12px;right:14px;border:none;background:none;font-size:1.5rem;cursor:pointer;color:#666;">×</button>
+      <h3 style="margin:0 0 4px;font-size:1.15rem;">✉️ Messages du site</h3>
+      <p style="font-size:0.83rem;color:#666;margin:0 0 14px;">Messages envoyés depuis la page Contact du site public.</p>
+      <div id="messages-list"></div>
+    </div>
+  </div>
+  <script>
+  // ── Disponibilités publiques : public/occupation ──────────────
+  // Le site public lit ce seul document (dates occupées par poste, sans nom)
+  // au lieu de toute la collection des réservations.
+  let _occTimer = null, _occLastJson = null;
+  function _occCanon(o) { return JSON.stringify(Object.keys(o).sort().map(k => [k, o[k]])); }
+  function scheduleOccupationPublish() {
+    clearTimeout(_occTimer);
+    _occTimer = setTimeout(publishOccupation, 2500);
+  }
+  async function publishOccupation() {
+    if (!auth.currentUser || !Array.isArray(allReservations) || !allReservations.length) return;
+    const postes = LacDB.computeOccupation(allReservations);
+    const json = _occCanon(postes);
+    if (json === _occLastJson) return;
+    const ref = db.collection('public').doc('occupation');
+    try {
+      if (_occLastJson === null) {
+        const cur = await ref.get();
+        if (cur.exists && _occCanon(cur.data().postes || {}) === json) { _occLastJson = json; return; }
+      }
+      await ref.set({ postes, maj: firebase.firestore.FieldValue.serverTimestamp() });
+      _occLastJson = json;
+    } catch (err) {
+      console.warn('[Occupation]', err.code, err.message);
+      if (err.code === 'permission-denied') showRulesBanner();
+    }
+  }
+
+  // Bandeau : règles Firestore à mettre à jour (texte complet dans firestore.rules)
+  let RULES_TEXT = '';
+  async function showRulesBanner() {
+    if (document.getElementById('rules-banner')) return;
+    try { RULES_TEXT = await (await fetch('firestore.rules', { cache: 'no-store' })).text(); } catch (e) {}
+    const b = document.createElement('div');
+    b.id = 'rules-banner';
+    b.style.cssText = 'background:#fff3f0;border-bottom:2px solid #d64541;color:#6b1a10;padding:12px 16px;font-size:0.84rem;line-height:1.45;';
+    b.innerHTML = '<strong>⚠️ Action requise avant le lancement : règles Firestore à mettre à jour.</strong><br>'
+      + 'Aujourd\'hui, n\'importe qui peut lire la liste des réservations (noms, notes internes), et chaque visite du site lit toutes les réservations, ce qui épuise vite le quota gratuit. '
+      + 'Console Firebase → Firestore Database → onglet Règles : remplacez tout le texte par celui copié ici, puis « Publier ». Ensuite, rechargez cette page.<br>'
+      + '<button type="button" id="rules-copy-btn" style="margin-top:8px;padding:7px 14px;border:none;border-radius:8px;background:#d64541;color:#fff;font-weight:700;cursor:pointer;">📋 Copier les règles</button> '
+      + '<button type="button" onclick="document.getElementById(\'rules-banner\').remove()" style="margin-top:8px;padding:7px 12px;border:1px solid #d64541;border-radius:8px;background:#fff;color:#d64541;cursor:pointer;">Plus tard</button>';
+    const nav = document.querySelector('.admin-nav');
+    if (nav && nav.parentNode) nav.parentNode.insertBefore(b, nav.nextSibling); else document.body.prepend(b);
+    document.getElementById('rules-copy-btn').onclick = () => {
+      if (!RULES_TEXT) { toast('Texte des règles introuvable, rechargez la page.', 'error'); return; }
+      navigator.clipboard.writeText(RULES_TEXT).then(() => toast('Règles copiées ✔ Collez-les dans la console Firebase.'), () => toast('Copie impossible : ouvrez firestore.rules sur GitHub.', 'error'));
+    };
+  }
+
+  // ── Messages du formulaire de contact ─────────────────────────
+  let MESSAGES = [], unsubMessages = null;
+  function mEsc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+  function updateMessagesBadge() {
+    const n = MESSAGES.filter(m => !m.lu).length;
+    const b = document.getElementById('messages-badge');
+    if (b) { b.textContent = n; b.style.display = n ? 'inline-block' : 'none'; }
+  }
+  function renderMessages() {
+    const list = document.getElementById('messages-list');
+    if (!list) return;
+    if (!MESSAGES.length) { list.innerHTML = '<div style="color:#888;font-size:0.88rem;padding:12px 0;">Aucun message pour l\'instant.</div>'; return; }
+    list.innerHTML = MESSAGES.map(m => {
+      const d = m.createdAt && m.createdAt.toDate ? m.createdAt.toDate().toLocaleString('fr-FR', { day:'numeric', month:'short', hour:'2-digit', minute:'2-digit' }) : '';
+      const tel = String(m.tel || '').replace(/[^0-9+]/g, '');
+      return `<div style="border:1px solid ${m.lu ? '#eee' : '#3d8a80'};border-left:4px solid ${m.lu ? '#ccc' : '#3d8a80'};border-radius:10px;padding:12px 14px;margin-bottom:10px;background:${m.lu ? '#fafafa' : '#f4fbf9'};">
+        <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:0.82rem;color:#666;"><strong style="color:#222;font-size:0.92rem;">${mEsc(m.prenom)} ${mEsc(m.nom)}</strong><span>${mEsc(d)}</span></div>
+        <div style="font-size:0.8rem;color:#3d8a80;font-weight:600;margin:2px 0 6px;">${mEsc(m.sujet)}</div>
+        <div style="white-space:pre-wrap;font-size:0.88rem;color:#222;">${mEsc(m.message)}</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;font-size:0.8rem;">
+          ${m.email ? `<a href="mailto:${mEsc(m.email)}?subject=${encodeURIComponent('Re : ' + (m.sujet || 'votre message'))}" style="padding:5px 10px;border-radius:8px;background:#3d8a80;color:#fff;text-decoration:none;">✉️ ${mEsc(m.email)}</a>` : ''}
+          ${tel ? `<a href="tel:${mEsc(tel)}" style="padding:5px 10px;border-radius:8px;background:#2e7d32;color:#fff;text-decoration:none;">📞 ${mEsc(m.tel)}</a>` : ''}
+          <button type="button" onclick="toggleMessageLu('${mEsc(m.id)}', ${m.lu ? 'false' : 'true'})" style="padding:5px 10px;border:1px solid #3d8a80;border-radius:8px;background:#fff;color:#3d8a80;cursor:pointer;">${m.lu ? 'Marquer non lu' : '✓ Marquer lu'}</button>
+          <button type="button" onclick="deleteMessage('${mEsc(m.id)}')" style="padding:5px 10px;border:1px solid #d64541;border-radius:8px;background:#fff;color:#d64541;cursor:pointer;">Supprimer</button>
+        </div>
+      </div>`;
+    }).join('');
+  }
+  function startMessagesListener() {
+    if (unsubMessages) return;
+    unsubMessages = db.collection('messages').orderBy('createdAt', 'desc').limit(200).onSnapshot(snap => {
+      MESSAGES = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+      updateMessagesBadge(); renderMessages();
+    }, err => {
+      console.warn('[Messages]', err.code, err.message);
+      unsubMessages = null;
+      const list = document.getElementById('messages-list');
+      if (list) list.innerHTML = '<div style="color:#8a2a1a;font-size:0.85rem;">Lecture des messages refusée : mettez à jour les règles Firestore (bandeau rouge en haut de l\'admin).</div>';
+      if (err.code === 'permission-denied') showRulesBanner();
+    });
+  }
+  function openMessagesModal() { document.getElementById('messages-modal').style.display = 'flex'; renderMessages(); }
+  function closeMessagesModal() { document.getElementById('messages-modal').style.display = 'none'; }
+  document.getElementById('messages-modal').addEventListener('click', e => { if (e.target.id === 'messages-modal') closeMessagesModal(); });
+  async function toggleMessageLu(id, lu) {
+    try { await db.collection('messages').doc(id).update({ lu }); } catch (e) { toast('Erreur : ' + e.message, 'error'); }
+  }
+  async function deleteMessage(id) {
+    if (!confirm('Supprimer définitivement ce message ?')) return;
+    try { await db.collection('messages').doc(id).delete(); toast('Message supprimé'); } catch (e) { toast('Erreur : ' + e.message, 'error'); }
+  }
+  auth.onAuthStateChanged(user => {
+    if (user) startMessagesListener();
+    else if (unsubMessages) { unsubMessages(); unsubMessages = null; MESSAGES = []; updateMessagesBadge(); }
+  });
   </script>
 </body>
 </html>
