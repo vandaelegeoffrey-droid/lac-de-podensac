@@ -1237,7 +1237,7 @@
       <div class="admin-nav__right">
         <span class="admin-user" id="admin-user-email"></span>
         <button type="button" id="admin-install-btn" onclick="installAdminApp()" style="display:none;font-size:0.75rem;padding:4px 8px;border-radius:6px;border:1px solid #3d8a80;background:#3d8a80;color:#fff;cursor:pointer;white-space:nowrap;">📲 Installer l'appli</button>
-        <span id="admin-version" title="Version de l'admin chargée" style="font-size:0.68rem;opacity:0.6;white-space:nowrap;">v 2026-12-11 · 15h30 · carte</span>
+        <span id="admin-version" title="Version de l'admin chargée" style="font-size:0.68rem;opacity:0.6;white-space:nowrap;">v 2026-12-11 · 15h40 · carte</span>
         <button class="btn-logout" id="clients-btn" onclick="openClientsModal()">👤 Clients</button>
         <button class="btn-logout" id="partners-btn" onclick="openPartnersModal()">🤝 Partenaires</button>
         <a href="chantiers.html" class="btn-logout" style="text-decoration:none;">🏗️ Chantiers</a>
@@ -3126,11 +3126,14 @@
   // Positions des emplacements relevées sur la carte Google My Maps du lac
   // (les postes de pêche ont leurs coordonnées dans js/postes.js).
   const ADM_MAP_CC = {
-    1:[44.6525162,-0.3494196], 2:[44.6525821,-0.3498521], 3:[44.6535696,-0.3520998],
-    4:[44.6537232,-0.3523278], 5:[44.6538033,-0.3524055], 6:[44.6531589,-0.3515516],
-    7:[44.6532648,-0.3520907], 8:[44.653366,-0.3517139],  9:[44.6526644,-0.3500796],
+    1:[44.6524227,-0.3490575], 2:[44.6525172,-0.3494337], 3:[44.6525698,-0.3497716],
+    4:[44.6526929,-0.3501338], 5:[44.6529141,-0.3507157], 6:[44.6531932,-0.3515905],
+    7:[44.6532648,-0.3520907], 8:[44.6535816,-0.3521162], 9:[44.6537329,-0.3523273],
+    10:[44.6538031,-0.3524053],
   };
-  const ADM_MAP_TENTE = { 1:[44.654266,-0.3528468] };
+  const ADM_MAP_TENTE = {
+    1:[44.654266,-0.3528468], 2:[44.6538658,-0.3523151], 3:[44.6534882,-0.3519702], 4:[44.6533151,-0.3522486],
+  };
   const ADM_MAP_BARQUES = [44.6534036,-0.3512225];
   const ADM_MAP_COLORS = { free:'#2e9d5b', depart:'#2e9d5b', busy:'#d64541', pending:'#e0a100' };
   let admMap = null, admMapLayer = null, admMapFitted = false, admLeafletPromise = null;
