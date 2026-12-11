@@ -264,6 +264,16 @@
       }
       .admin-user { display: none !important; }
     }
+    .nrm-client-suggest { border:1px solid #cfd8dc; border-radius:10px; background:#fff; box-shadow:0 6px 18px rgba(0,0,0,0.12); margin:-4px 0 12px; max-height:290px; overflow-y:auto; }
+    .nrm-client-suggest button { display:block; width:100%; text-align:left; border:0; border-bottom:1px solid #eef1f2; background:#fff; padding:10px 12px; cursor:pointer; font:inherit; color:#222; }
+    .nrm-client-suggest button:last-child { border-bottom:0; }
+    .nrm-client-suggest button:hover, .nrm-client-suggest button.active { background:#eef6f3; }
+    .nrm-client-suggest .cs-name { font-weight:700; font-size:0.9rem; }
+    .nrm-client-suggest .cs-meta { font-size:0.76rem; color:#666; margin-top:2px; overflow-wrap:anywhere; }
+    .nrm-client-suggest .cs-gift { color:#1e8a4a; font-weight:700; }
+    #nrm-client-gifts { border:1px solid #b9dfc8; background:#eef8f1; color:#1e6b3a; border-radius:10px; padding:9px 11px; margin:-4px 0 12px; font-size:0.82rem; }
+    #nrm-client-gifts .cg-row { display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-top:6px; }
+    #nrm-client-gifts button { padding:6px 10px; border:1px solid #1e8a4a; border-radius:8px; background:#1e8a4a; color:#fff; cursor:pointer; font-size:0.78rem; font-weight:700; }
     @media (max-width: 640px) {
       /* Fenêtres Clients / Partenaires : plein écran ou presque */
       #clients-modal, #partners-modal { padding: 8px; }
@@ -1182,7 +1192,7 @@
       <div class="admin-nav__right">
         <span class="admin-user" id="admin-user-email"></span>
         <button type="button" id="admin-install-btn" onclick="installAdminApp()" style="display:none;font-size:0.75rem;padding:4px 8px;border-radius:6px;border:1px solid #3d8a80;background:#3d8a80;color:#fff;cursor:pointer;white-space:nowrap;">📲 Installer l'appli</button>
-        <span id="admin-version" title="Version de l'admin chargée" style="font-size:0.68rem;opacity:0.6;white-space:nowrap;">v 2026-12-11 · 08h05</span>
+        <span id="admin-version" title="Version de l'admin chargée" style="font-size:0.68rem;opacity:0.6;white-space:nowrap;">v 2026-12-11 · 09h45</span>
         <button class="btn-logout" id="clients-btn" onclick="openClientsModal()">👤 Clients</button>
         <button class="btn-logout" id="partners-btn" onclick="openPartnersModal()">🤝 Partenaires</button>
         <a href="chantiers.html" class="btn-logout" style="text-decoration:none;">🏗️ Chantiers</a>
@@ -1588,27 +1598,20 @@
 
         <!-- ── CLIENT ── -->
         <hr class="nrm-divider">
-        <div class="nrm-group-title" style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
-          <span>Client</span>
-          <button type="button" class="contact-picker-btn" onclick="nrmPickContact(this)" style="display:none;padding:5px 10px;border:1px solid #1a4e8a;border-radius:8px;background:#f2f6fb;color:#1a4e8a;cursor:pointer;font-size:0.78rem;font-weight:700;text-transform:none;letter-spacing:0;">📱 Choisir dans mes contacts</button>
-        </div>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;margin:-4px 0 10px;">
-          <label style="padding:5px 10px;border:1px solid #ccc;border-radius:8px;background:#fff;cursor:pointer;font-size:0.76rem;">📇 Depuis une fiche contact (.vcf)
-            <input type="file" accept="text/x-vcard,text/vcard,.vcf" onchange="nrmContactFromFile(this)" style="display:none;">
-          </label>
-          <button type="button" onclick="nrmContactFromClipboard()" style="padding:5px 10px;border:1px solid #ccc;border-radius:8px;background:#fff;cursor:pointer;font-size:0.76rem;">📋 Coller un contact copié</button>
-        </div>
+        <div class="nrm-group-title">Client</div>
         <div id="nrm-contact-status" style="display:none;font-size:0.78rem;border-radius:8px;padding:7px 10px;margin:0 0 10px;background:#f2f6fb;color:#1a4e8a;white-space:pre-wrap;"></div>
         <div class="nrm-row">
           <div class="nrm-field">
             <label class="nrm-label">Prénom *</label>
-            <input type="text" class="nrm-input" id="nrm-prenom" placeholder="Prénom (ou collez un contact)">
+            <input type="text" class="nrm-input" id="nrm-prenom" placeholder="Tapez pour chercher un client" autocomplete="off">
           </div>
           <div class="nrm-field">
             <label class="nrm-label">Nom *</label>
-            <input type="text" class="nrm-input" id="nrm-nom" placeholder="NOM">
+            <input type="text" class="nrm-input" id="nrm-nom" placeholder="NOM" autocomplete="off">
           </div>
         </div>
+        <div id="nrm-client-suggest" class="nrm-client-suggest" style="display:none;"></div>
+        <div id="nrm-client-gifts" style="display:none;"></div>
         <div class="nrm-row">
           <div class="nrm-field">
             <label class="nrm-label">Téléphone</label>
@@ -1754,7 +1757,6 @@
         <label title="Fichier .vcf ou .csv exporté depuis les contacts du téléphone ou Google Contacts" style="padding:7px 12px;border:1px solid #1a4e8a;border-radius:8px;background:#f2f6fb;color:#1a4e8a;cursor:pointer;font-size:0.8rem;">📇 Compléter les numéros avec mes contacts
           <input type="file" accept=".vcf,.vcard,.csv,text/vcard,text/x-vcard,text/directory,text/csv,text/comma-separated-values" onchange="importContactsFile(this)" style="display:none;">
         </label>
-        <button type="button" class="contact-picker-btn" onclick="pickContactsForClients()" title="Sélectionner des contacts dans le téléphone (Chrome Android)" style="display:none;padding:7px 12px;border:1px solid #1a4e8a;border-radius:8px;background:#f2f6fb;color:#1a4e8a;cursor:pointer;font-size:0.8rem;">📱 Choisir dans mes contacts</button>
       </div>
       <div id="contacts-box" style="display:none;margin-bottom:14px;border:1px solid #c9d8ea;border-radius:12px;padding:12px 14px;background:#f8fbff;"></div>
 
@@ -3488,6 +3490,8 @@
 
     // Reset shared fields
     ['nrm-prenom','nrm-nom','nrm-tel','nrm-email','nrm-message','nrm-note-interne'].forEach(id => document.getElementById(id).value = '');
+    if (typeof nrmClientSuggestHide === 'function') nrmClientSuggestHide();
+    { const g = document.getElementById('nrm-client-gifts'); if (g) { g.style.display = 'none'; g.innerHTML = ''; } }
     document.getElementById('nrm-acompte').value = 0;
     document.getElementById('nrm-price-override').value = '';
     document.querySelector('input[name="nrm-status"][value="pending"]').checked = true;
@@ -5504,6 +5508,123 @@ match /cartesCadeaux/{carteId} {
     const el = document.getElementById(id);
     if (el) el.addEventListener('change', nrmGiftRefresh);
   });
+
+  // ── Recherche de client pendant la saisie du prénom / nom ──────
+  const csNorm = v => String(v || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
+  let nrmSuggestList = [], nrmSuggestIdx = -1;
+
+  function clientGiftCards(c) {
+    if (!c) return [];
+    const nomKey = `nom-${clientSlug(c.prenom)}-${clientSlug(c.nom)}`;
+    return GIFT_CARDS.filter(g => giftRemaining(g) > 0 && (g.clientId === c.id || g.nomKey === nomKey));
+  }
+
+  function nrmClientSuggest(q) {
+    const box = document.getElementById('nrm-client-suggest');
+    if (!box) return;
+    const words = csNorm(q).split(/\s+/).filter(Boolean);
+    const digits = String(q || '').replace(/\D/g, '');
+    if (!words.length || (csNorm(q).length < 2 && digits.length < 2)) { nrmClientSuggestHide(); return; }
+    nrmSuggestList = CLIENTS.filter(c => {
+      const hay = csNorm(`${c.prenom || ''} ${c.nom || ''} ${c.email || ''}`);
+      const tel = String(c.tel || '').replace(/\D/g, '');
+      return words.every(w => hay.includes(w) || (/^\d+$/.test(w) && tel.includes(w)));
+    }).slice(0, 8);
+    nrmSuggestIdx = -1;
+    if (!nrmSuggestList.length) { nrmClientSuggestHide(); return; }
+    box.innerHTML = nrmSuggestList.map((c, i) => {
+      const cards = clientGiftCards(c);
+      const sess = cards.reduce((t, g) => t + giftRemaining(g), 0);
+      const meta = [c.tel, c.email].filter(Boolean).map(pEsc).join(' · ');
+      return `<button type="button" data-i="${i}">
+        <div class="cs-name">${pEsc(c.prenom || '')} ${pEsc((c.nom || '').toUpperCase())}${cards.length ? ` <span class="cs-gift">🎁 ${sess} session${sess > 1 ? 's' : ''}</span>` : ''}</div>
+        ${meta ? `<div class="cs-meta">${meta}</div>` : ''}
+      </button>`;
+    }).join('');
+    box.style.display = 'block';
+  }
+
+  function nrmClientSuggestHide() {
+    const box = document.getElementById('nrm-client-suggest');
+    if (box) { box.style.display = 'none'; box.innerHTML = ''; }
+    nrmSuggestList = []; nrmSuggestIdx = -1;
+  }
+
+  function nrmSelectClient(c) {
+    if (!c) return;
+    document.getElementById('nrm-prenom').value = c.prenom || '';
+    document.getElementById('nrm-nom').value = c.nom || '';
+    if (c.tel) document.getElementById('nrm-tel').value = c.tel;
+    if (c.email) document.getElementById('nrm-email').value = c.email;
+    nrmClientSuggestHide();
+    nrmGiftRefresh();
+    nrmShowClientGifts(c);
+  }
+
+  function nrmShowClientGifts(c) {
+    const box = document.getElementById('nrm-client-gifts');
+    if (!box) return;
+    const cards = clientGiftCards(c);
+    if (!cards.length) { box.style.display = 'none'; box.innerHTML = ''; return; }
+    box.innerHTML = `<b>🎁 ${cards.length > 1 ? `${cards.length} cartes cadeau actives` : 'Carte cadeau active'} pour ${pEsc(c.prenom || '')} ${pEsc((c.nom || '').toUpperCase())}</b>`
+      + cards.map(g => `<div class="cg-row"><span>${pEsc(g.code)} · ${giftRemaining(g)} session${giftRemaining(g) > 1 ? 's' : ''} restante${giftRemaining(g) > 1 ? 's' : ''} sur ${g.nbSessions || 0}${g.prestation ? ` · ${pEsc(g.prestation)}` : ''}</span>`
+        + `<button type="button" data-carte="${pEsc(g.id)}">Utiliser cette carte</button></div>`).join('');
+    box.style.display = 'block';
+  }
+
+  function nrmUseGiftCard(id) {
+    const sel = document.getElementById('nrm-gift-card');
+    if (!sel) return;
+    sel.value = id;
+    nrmGiftChange();
+    sel.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    toast('Carte cadeau sélectionnée : vérifiez le nombre de sessions', 'success');
+  }
+
+  (function initClientSuggest() {
+    const box = document.getElementById('nrm-client-suggest');
+    const gifts = document.getElementById('nrm-client-gifts');
+    if (!box) return;
+    // pointerdown : la sélection passe avant la perte de focus du champ
+    box.addEventListener('pointerdown', e => {
+      const b = e.target.closest('button[data-i]');
+      if (!b) return;
+      e.preventDefault();
+      nrmSelectClient(nrmSuggestList[+b.dataset.i]);
+    });
+    box.addEventListener('click', e => {
+      const b = e.target.closest('button[data-i]');
+      if (b && nrmSuggestList[+b.dataset.i]) nrmSelectClient(nrmSuggestList[+b.dataset.i]);
+    });
+    gifts.addEventListener('click', e => {
+      const b = e.target.closest('button[data-carte]');
+      if (b) nrmUseGiftCard(b.dataset.carte);
+    });
+    ['nrm-prenom', 'nrm-nom'].forEach(id => {
+      const el = document.getElementById(id);
+      el.addEventListener('input', () => {
+        const other = document.getElementById(id === 'nrm-prenom' ? 'nrm-nom' : 'nrm-prenom').value;
+        // On affine avec l'autre champ s'il est rempli ; sinon (ou sans résultat) on cherche ce qui est tapé ici
+        if (other.trim()) nrmClientSuggest(`${el.value} ${other}`);
+        if (!nrmSuggestList.length) nrmClientSuggest(el.value);
+        const g = document.getElementById('nrm-client-gifts');
+        if (g) { g.style.display = 'none'; g.innerHTML = ''; }
+      });
+      el.addEventListener('focus', () => { if (el.value.trim()) nrmClientSuggest(el.value); });
+      el.addEventListener('blur', () => setTimeout(nrmClientSuggestHide, 200));
+      el.addEventListener('keydown', e => {
+        if (!nrmSuggestList.length) return;
+        const btns = box.querySelectorAll('button[data-i]');
+        if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+          e.preventDefault();
+          nrmSuggestIdx = (nrmSuggestIdx + (e.key === 'ArrowDown' ? 1 : -1) + btns.length) % btns.length;
+          btns.forEach((b, i) => b.classList.toggle('active', i === nrmSuggestIdx));
+        } else if (e.key === 'Enter' && nrmSuggestIdx >= 0) {
+          e.preventDefault(); nrmSelectClient(nrmSuggestList[nrmSuggestIdx]);
+        } else if (e.key === 'Escape') nrmClientSuggestHide();
+      });
+    });
+  })();
   </script>
   <script>
   // ================================================================
