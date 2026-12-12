@@ -53,7 +53,7 @@ const POSTES = [
     lat: 44.6513675, lng: -0.3413005,
     icon: "🌿",
     images: ["images/web/poste 1.jpg", "images/web/illustration poste 1.jpg"],
-    description: "Premier poste de la rive nord du lac, idéal pour 1 à 2 pêcheurs. À la belle saison, on y accède en véhicule directement depuis le parking principal ; en hiver, il ne se rejoint qu'en barque, mise à disposition gracieusement par le propriétaire. Avec son fond graveleux, ses encombres et sa berge d'en face à seulement 70 m, c'est un poste très favorable à la carpe.",
+    description: "Premier poste de la rive nord du lac, idéal pour 1 à 2 pêcheurs. À la belle saison, on y accède en véhicule directement depuis le parking principal ; en hiver, il ne se rejoint qu'en barque, mise à disposition gracieusement par le propriétaire. Avec son fond graveleux, ses encombres et sa berge d'en face à seulement 70 m, c'est un poste très favorable à la carpe. Attention : sur ce poste, un bas de ligne renforcé est indispensable.",
     poissons: ["Carpe commune", "Carpe linéaire", "Carpe koï", "Carpe miroir", "Esturgeon baeri", "Esturgeon noir", "Brochet", "Sandre", "Silure", "Black-bass", "Perche"],
     difficulte: "Facile",
     profondeur: "2–7m",
