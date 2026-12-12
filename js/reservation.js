@@ -43,6 +43,17 @@ function parseFormule(formule) {
   return { type: formule, duree: 1 };
 }
 
+// Tarif par pêcheur. À partir de 5 pêcheurs : tarif groupe (demi 10 €, journée 15 €,
+// 25 € par nuitée), sauf si le tarif normal est plus avantageux (longs séjours).
+const TARIF_GROUPE = { seuil: 5, demi: 10, jour: 15, nuit: 25 };
+function prixParPecheur(fType, duree, nb, groupeApplicable) {
+  const tarifs = window.TARIFS_NUITS || { 1:35,2:70,3:90,4:110,5:130,6:150,7:170 };
+  const normal = fType === 'nuit' ? (tarifs[duree] || duree * 35) : (fType === 'demi' ? 15 : 20);
+  if (!groupeApplicable || nb < TARIF_GROUPE.seuil) return { prix: normal, groupe: false };
+  const groupe = fType === 'nuit' ? TARIF_GROUPE.nuit * duree : (fType === 'demi' ? TARIF_GROUPE.demi : TARIF_GROUPE.jour);
+  return groupe < normal ? { prix: groupe, groupe: true } : { prix: normal, groupe: false };
+}
+
 document.addEventListener('DOMContentLoaded', function () {
 
   const el = id => document.getElementById(id);
@@ -291,9 +302,9 @@ document.addEventListener('DOMContentLoaded', function () {
       fType === 'jour' ? 'Journée (12h)' :
       fType === 'nuit' ? `${duree} nuit${duree > 1 ? 's' : ''}` : rawFormule
     ) : '—';
-    const unitPrice = fType === 'nuit' ? (tarifs[duree] || duree * 35) : (fType === 'demi' ? 15 : 20);
+    const { prix: unitPrice, groupe: tarifGroupe } = prixParPecheur(fType, duree, nb, !!cfg.peche);
     const formuleWithPrice = rawFormule && cfg.peche && nb > 1
-      ? `${formuleLabel} · ${unitPrice} € × ${nb} pêcheurs`
+      ? `${formuleLabel} · ${unitPrice} € × ${nb} pêcheurs${tarifGroupe ? ' (tarif groupe)' : ''}`
       : formuleLabel;
     if (el('sum-formule')) el('sum-formule').textContent = formuleWithPrice;
     if (el('sum-date'))    el('sum-date').textContent    = date ? formatDateFR(date) : '—';
@@ -340,7 +351,7 @@ document.addEventListener('DOMContentLoaded', function () {
       if (el('sum-total')) el('sum-total').textContent = `${total} €`;
 
       if (el('sum-par-pers-line')) el('sum-par-pers-line').style.display = '';
-      if (el('sum-par-pers')) el('sum-par-pers').textContent = `${unitPrice} €/pêcheur`;
+      if (el('sum-par-pers')) el('sum-par-pers').textContent = `${unitPrice} €/pêcheur${tarifGroupe ? ' · tarif groupe' : ''}`;
 
       const accompLine = el('sum-accompagnant-line');
       if (accompLine) {
@@ -760,7 +771,8 @@ document.addEventListener('DOMContentLoaded', function () {
         }
 
         const tarifs       = window.TARIFS_NUITS || {1:35,2:70,3:90,4:110,5:130,6:150,7:170};
-        const unitPrice    = fType === 'nuit' ? (tarifs[duree] || duree * 35) : (fType === 'demi' ? 15 : 20);
+        const nbPecheurs   = cfg.poste ? parseInt(el('f-nb')?.value || 1) : 1;
+        const { prix: unitPrice, groupe: tarifGroupe } = prixParPecheur(fType, duree, nbPecheurs, !!cfg.peche);
         const formuleLabel = fType === 'demi' ? 'Demi-journée' : fType === 'jour' ? 'Journée' : `${duree} nuit${duree>1?'s':''}`;
         const materielPrice    = calcMaterielPrice();
         const selectedMateriel = Array.from(document.querySelectorAll('.materiel-cb:checked')).map(cb => cb.dataset.id);
@@ -785,6 +797,7 @@ document.addEventListener('DOMContentLoaded', function () {
             type:'peche', posteId, zone: zoneLabel, formule: rawFormule, formuleLabel, fType, dateDebut, duree, nb, dates,
             nbAccompagnants: nbAccomp,
             canne4: has4canne && fType !== 'demi',
+            tarifGroupe,
             materiel: selectedMateriel, materielPrice,
             totalPrice: total,
           });

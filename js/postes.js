@@ -84,7 +84,7 @@ const POSTES = [
     fond: "Herbeux / Sableux",
     capacite: 2,
     prix_demi: 15, prix_jour: 20, prix_nuit: 35,
-    disponible: false,
+    disponible: true,
     score: 4.4, avis: 52, acces_pmr: false,
     captures: [
       { espece: "Tanche", poids: "2.1kg", date: "15 mai 2025", emoji: "🐟" },
