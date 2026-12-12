@@ -379,23 +379,23 @@ document.addEventListener('DOMContentLoaded', function () {
           <div class="modal__detail-item"><div class="modal__detail-label">Fond</div><div class="modal__detail-value">${p.fond}</div></div>
           <div class="modal__detail-item"><div class="modal__detail-label">Capacité</div><div class="modal__detail-value">${p.capacite} pêcheur${p.capacite>1?'s':''}</div></div>
           
-          <div class="modal__detail-item"><div class="modal__detail-label">PMR</div><div class="modal__detail-value">${p.acces_pmr?'✓ Accessible':'✗ Non accessible'}</div></div>
+          ${p.acces_pmr !== undefined ? `<div class="modal__detail-item"><div class="modal__detail-label">PMR</div><div class="modal__detail-value">${p.acces_pmr?'✓ Accessible':'✗ Non accessible'}</div></div>` : ''}
         </div>
       </div>
       <div class="modal__section">
         <div class="modal__section-title">Espèces présentes</div>
         <div class="modal__fish-tags">${p.poissons.map(f=>`<div class="modal__fish-tag">🐟 ${f}</div>`).join('')}</div>
       </div>
-      <div class="modal__section">
+      ${p.captures && p.captures.length ? `<div class="modal__section">
         <div class="modal__section-title">Captures récentes</div>
         <div class="modal__catches">
           ${p.captures.map(c=>`<div class="modal__catch"><span>${c.emoji}</span><div class="modal__catch-info">${c.espece} · ${c.poids}<br><span style="font-size:0.6rem;opacity:0.7;">${c.date}</span></div></div>`).join('')}
         </div>
-      </div>
-      <div class="modal__section">
+      </div>` : ''}
+      ${p.equipements && p.equipements.length ? `<div class="modal__section">
         <div class="modal__section-title">Équipements inclus</div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;">${p.equipements.map(e=>`<span style="background:var(--gray-bg);padding:6px 12px;border-radius:8px;font-size:0.8rem;color:var(--gray-dark);">✓ ${e}</span>`).join('')}</div>
-      </div>
+      </div>` : ''}
       <div class="modal__section">
         <div class="modal__section-title">Tarifs</div>
         <div class="modal__pricing">
