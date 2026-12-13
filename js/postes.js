@@ -121,7 +121,7 @@ const POSTES = [
     score: 4.3, avis: 44,
     captures: [],
     equipements: [],
-    zone_ha: 1.82, note: "Zone de pêche à la nuitée — 1,82 ha",
+    zone_ha: 1.33, note: "Zone de pêche à la nuitée — 1,33 ha",
   },
   {
     id: 5,
