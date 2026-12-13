@@ -1,5 +1,5 @@
 // ================================================================
-// Système de réservation — pêche, location, bateau, emplacement
+// Système de réservation — pêche, location, emplacement
 // ================================================================
 
 const ACTIVITY_SECTIONS = {
@@ -12,7 +12,6 @@ const ACTIVITY_SECTIONS = {
   'carnassier-pose':     { peche:true, poste:true, formule:true, calendar:true, nbPecheurs:true, optionsPeche:true, materiel:true },
   'canoe':               { location:true, formule:true, calendar:true, materiel:true },
   'barque-sans-peche':   { location:true, formule:true, calendar:true, materiel:true },
-  'barbecue-boat':       { bateau:true, materiel:true },
   'emplacement-bbq':     { emplacementBBQ:true },
   'emplacement-camping': { emplacement:true, materiel:true },
 };
@@ -27,13 +26,10 @@ const ACTIVITY_LABELS = {
   'carnassier-pose':     'Pêche du carnassier au posé',
   'canoe':               'Location de canoé',
   'barque-sans-peche':   'Location de barque sans pêche',
-  'barbecue-boat':       'Location de barbecue-boat',
   'emplacement-bbq':     'Location emplacement barbecue',
   'emplacement-camping': 'Location tente / Van / Camping-car',
 };
 
-const BPRIX   = { 'petit-dej':70,'midi':210,'apres-midi':110,'soiree':210,'demi-matin':270,'demi-soir':270 };
-const BLABELS = { 'petit-dej':'Petit déj. 9h–10h30','midi':'Déjeuner 11h30–14h30','apres-midi':'Après-midi 15h30–17h30','soiree':'Soirée 18h–21h','demi-matin':'Demi-j. matin 10h–15h','demi-soir':'Demi-j. soir 16h–20h' };
 
 function parseFormule(formule) {
   if (!formule) return { type: null, duree: 1 };
@@ -97,7 +93,6 @@ document.addEventListener('DOMContentLoaded', function () {
     el('sec-calendar').hidden      = !cfg.calendar;
     const secDuree = el('sec-duree'); if (secDuree) secDuree.hidden = true;
     el('sec-nb-pecheurs').hidden   = !cfg.nbPecheurs;
-    el('sec-bateau').hidden        = !cfg.bateau;
     el('sec-emplacement').hidden   = !cfg.emplacement;
     const secEmplBBQ = el('sec-emplacement-bbq'); if (secEmplBBQ) secEmplBBQ.hidden = !cfg.emplacementBBQ;
     el('sec-options-peche').hidden = !cfg.optionsPeche;
@@ -129,10 +124,8 @@ document.addEventListener('DOMContentLoaded', function () {
     if (el('sum-activite'))    el('sum-activite').textContent    = ACTIVITY_LABELS[type] || type;
     if (el('sum-poste-line'))  el('sum-poste-line').style.display  = cfg.poste ? '' : 'none';
     if (el('sum-formule-line'))el('sum-formule-line').style.display = cfg.formule ? '' : 'none';
-    if (el('sum-creneau-line'))el('sum-creneau-line').style.display = cfg.bateau ? '' : 'none';
     if (el('sum-duree-line'))  el('sum-duree-line').style.display   = (cfg.formule || cfg.emplacement) ? '' : 'none';
     if (el('sum-nb-line'))     el('sum-nb-line').style.display      = cfg.nbPecheurs ? '' : 'none';
-    if (el('sum-nbpers-line')) el('sum-nbpers-line').style.display  = cfg.bateau ? '' : 'none';
 
     updateMaterielUI();
     updateSummary();
@@ -141,7 +134,6 @@ document.addEventListener('DOMContentLoaded', function () {
   // ── Gestion de la catégorie (premier niveau) ─────────────────
   const CAT_ACTIVITIES = {
     peche:       ['carnassier-bord','carnassier-barque','carnassier-proprio','carpe-batterie','coup','feeder','carnassier-pose'],
-    bateau:      ['barbecue-boat'],
     hebergement: ['emplacement-bbq','emplacement-camping'],
     nautique:    ['canoe','barque-sans-peche'],
   };
@@ -152,7 +144,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
     // Reset activité sélectionnée et sections
     document.querySelectorAll('input[name="activity"]').forEach(r => r.checked = false);
-    ['sec-poste','sec-formule','sec-calendar','sec-nb-pecheurs','sec-bateau','sec-emplacement','sec-emplacement-bbq','sec-options-peche','sec-materiel'].forEach(id => {
+    ['sec-poste','sec-formule','sec-calendar','sec-nb-pecheurs','sec-emplacement','sec-emplacement-bbq','sec-options-peche','sec-materiel'].forEach(id => {
       const s = el(id); if (s) s.hidden = true;
     });
     if (el('sum-activite')) el('sum-activite').textContent = '—';
@@ -203,36 +195,6 @@ document.addEventListener('DOMContentLoaded', function () {
     const cfg = ACTIVITY_SECTIONS[activity] || {};
 
     if (el('sum-activite')) el('sum-activite').textContent = ACTIVITY_LABELS[activity] || '—';
-
-    // ── Barbecue-boat ──
-    if (cfg.bateau) {
-      const formule = document.querySelector('input[name="bformule"]:checked')?.value;
-      const nb      = parseInt(el('f-bateau-nb')?.value || 2);
-      const date    = el('f-bateau-date')?.value;
-
-      if (el('sum-creneau')) el('sum-creneau').textContent = formule ? (BLABELS[formule] || formule) : '—';
-      if (el('sum-date'))    el('sum-date').textContent    = date ? formatDateFR(date) : '—';
-      if (el('sum-nbpers'))  el('sum-nbpers').textContent  = `${nb} personne${nb > 1 ? 's' : ''}`;
-      if (el('sum-par-pers-line')) el('sum-par-pers-line').style.display = 'none';
-
-      if (formule) {
-        const basePrice     = BPRIX[formule] || 0;
-        const optCbs        = document.querySelectorAll('.boat-opt-cb:checked');
-        const optionsTotal  = Array.from(optCbs).reduce((sum, cb) => { const p = parseInt(cb.dataset.price)||0; return sum + (cb.dataset.flat==='true'?p:p*nb); }, 0);
-        const materielPrice = calcMaterielPrice();
-        const total = basePrice + optionsTotal + materielPrice;
-        if (el('sum-total')) el('sum-total').textContent = `${total} €`;
-        const optsBoatLine = el('sum-opts-boat-line');
-        if (optsBoatLine) optsBoatLine.style.display = optionsTotal > 0 ? '' : 'none';
-        if (el('sum-opts-boat')) el('sum-opts-boat').textContent = optionsTotal > 0 ? `+${optionsTotal} €` : '—';
-        const matLine = el('sum-materiel-line');
-        if (matLine) matLine.style.display = materielPrice > 0 ? '' : 'none';
-        if (el('sum-materiel')) el('sum-materiel').textContent = materielPrice > 0 ? `+${materielPrice} €` : '—';
-      } else {
-        if (el('sum-total')) el('sum-total').textContent = '—';
-      }
-      return;
-    }
 
     // ── Emplacement BBQ ──
     if (cfg.emplacementBBQ) {
@@ -505,16 +467,6 @@ document.addEventListener('DOMContentLoaded', function () {
   const finInput = el('f-date-fin');
   if (finInput) finInput.addEventListener('change', updateFormuleFromDates);
   document.querySelectorAll('input[name="formule"]').forEach(r => r.addEventListener('change', () => { updateMaterielUI(); updateSummary(); updateDepartureDate(); }));
-  document.querySelectorAll('input[name="bformule"]').forEach(r => r.addEventListener('change', updateSummary));
-  ['f-bateau-date','f-bateau-nb'].forEach(id => {
-    const e = el(id);
-    if (e) e.addEventListener('change', updateSummary);
-  });
-  document.querySelectorAll('.boat-opt-cb').forEach(cb => cb.addEventListener('change', function() {
-    const card = this.closest('.boat-option-item');
-    if (card) card.classList.toggle('selected', this.checked);
-    updateSummary();
-  }));
   ['f-empl-date','f-empl-date-fin','f-empl-nb'].forEach(id => {
     const e = el(id);
     if (e) e.addEventListener('change', updateSummary);
@@ -534,8 +486,6 @@ document.addEventListener('DOMContentLoaded', function () {
     dateInput.min   = today;
     dateInput.value = today;
   }
-  const bateauDateInput = el('f-bateau-date');
-  if (bateauDateInput) bateauDateInput.min = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().split('T')[0];
   const emplDateInput = el('f-empl-date');
   if (emplDateInput) emplDateInput.min = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().split('T')[0];
 
@@ -667,32 +617,7 @@ document.addEventListener('DOMContentLoaded', function () {
       let total = 0;
       let toastMsg = '';
 
-      if (cfg.bateau) {
-        const date    = el('f-bateau-date')?.value;
-        const formule = document.querySelector('input[name="bformule"]:checked')?.value;
-        const nb      = parseInt(el('f-bateau-nb')?.value || 2);
-
-        if (!date || !formule) {
-          showToast('Veuillez choisir une date et un créneau.', 'error', '⚠️');
-          return;
-        }
-
-        const optCbs       = document.querySelectorAll('.boat-opt-cb:checked');
-        const optionsTotal = Array.from(optCbs).reduce((sum, cb) => { const p = parseInt(cb.dataset.price)||0; return sum + (cb.dataset.flat==='true'?p:p*nb); }, 0);
-        const materielPrice = calcMaterielPrice();
-        total = (BPRIX[formule] || 0) + optionsTotal + materielPrice;
-
-        Object.assign(booking, {
-          type:'bateau', date, formule, nb,
-          options: Array.from(optCbs).map(cb => cb.id),
-          optionsPrice: optionsTotal,
-          materiel: Array.from(document.querySelectorAll('.materiel-cb:checked')).map(cb => cb.dataset.id),
-          materielPrice,
-          totalPrice: total,
-        });
-        toastMsg = `🔥 Réservation enregistrée ! ${BLABELS[formule]} — ${total} € (${nb} pers.). Nous vous recontactons rapidement pour confirmer.`;
-
-      } else if (cfg.emplacementBBQ) {
+      if (cfg.emplacementBBQ) {
         const date    = el('f-bbq-date')?.value;
         const creneau = el('f-bbq-creneau')?.value || '';
         const nb      = parseInt(el('f-bbq-nb')?.value || 1);
@@ -828,7 +753,7 @@ document.addEventListener('DOMContentLoaded', function () {
         document.querySelectorAll('input[name="activity"]').forEach(r => r.checked = false);
         const secAct = el('sec-activity'); if (secAct) secAct.hidden = true;
         // Reset all sections to hidden
-        ['sec-poste','sec-formule','sec-calendar','sec-duree','sec-nb-pecheurs','sec-bateau','sec-emplacement','sec-options-peche','sec-materiel'].forEach(id => {
+        ['sec-poste','sec-formule','sec-calendar','sec-duree','sec-nb-pecheurs','sec-emplacement','sec-emplacement-bbq','sec-options-peche','sec-materiel'].forEach(id => {
           const s = el(id); if (s) s.hidden = true;
         });
         if (el('sum-activite')) el('sum-activite').textContent = '—';
@@ -844,126 +769,7 @@ document.addEventListener('DOMContentLoaded', function () {
     });
   }
 
-  // Ouverture des bateaux barbecue : pré-réservations à partir de cette date (à ajuster)
-  const BOAT_OPENING_DATE = '2027-04-01';
-  function BOAT_OPENING_DATE_MIN() {
-    const today = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().split('T')[0];
-    return today > BOAT_OPENING_DATE ? today : BOAT_OPENING_DATE;
-  }
-
-  // ── Soumission formulaire bateau (bateau.html) ────────────────
-  const boatForm = el('boat-booking-form');
-  if (boatForm) {
-    boatForm.addEventListener('submit', async function (e) {
-      e.preventDefault();
-
-      const prenom  = el('bf-prenom')?.value.trim();
-      const nom     = el('bf-nom')?.value.trim();
-      const email   = el('bf-email')?.value.trim();
-      const tel     = el('bf-tel')?.value.trim();
-      const bateau  = el('bf-bateau')?.value;
-      const formule = document.querySelector('input[name="bformule"]:checked')?.value;
-      const date    = el('bf-date')?.value;
-      const nb      = el('bf-nb')?.value;
-
-      if (!prenom || !nom || !email || !tel || !bateau || !formule || !date) {
-        showToast('Veuillez remplir tous les champs obligatoires.', 'error', '⚠️');
-        return;
-      }
-
-      const basePrice    = BPRIX[formule] || 0;
-      const nbPers       = parseInt(nb);
-      const optCbs       = document.querySelectorAll('.boat-opt-cb:checked');
-      const optionsTotal = Array.from(optCbs).reduce((sum, cb) => { const p = parseInt(cb.dataset.price)||0; return sum + (cb.dataset.flat==='true'?p:p*nbPers); }, 0);
-      const total        = basePrice + optionsTotal;
-      const selectedOpts = Array.from(optCbs).map(cb => cb.id);
-
-      // Code partenaire : normalisé et vérifié (si la vérification est impossible, la demande part quand même)
-      const codePartenaire = (typeof PartenairesRules !== 'undefined')
-        ? PartenairesRules.normalize(el('bf-code')?.value)
-        : (el('bf-code')?.value || '').trim().toUpperCase();
-      if (codePartenaire && typeof PartenairesRules !== 'undefined') {
-        const chk = await PartenairesRules.check(codePartenaire);
-        if (chk.status === 'invalid') {
-          showToast('Code partenaire non reconnu. Corrigez-le ou videz le champ.', 'error', '⚠️');
-          return;
-        }
-      }
-      const booking = { type:'bateau', status:'pending', prenom, nom, email, tel, bateau, formule, date, nb: nbPers, options: selectedOpts, optionsPrice: optionsTotal, totalPrice: total, codePartenaire };
-
-      const submitBtn = boatForm.querySelector('[type="submit"]');
-      const origHtml  = submitBtn?.innerHTML;
-      if (submitBtn) { submitBtn.disabled = true; submitBtn.innerHTML = '<span>Envoi en cours…</span>'; }
-
-      try {
-        if (typeof LacDB !== 'undefined') await LacDB.addReservation(booking);
-        showToast(`🔥 Demande enregistrée ! ${BLABELS[formule]} — ${total} € (${nbPers} pers.). Nous vous confirmons la date par email ou téléphone sous 24 h.`, 'success', '🔥');
-        boatForm.reset();
-        const bdate = el('bf-date');
-        if (bdate) bdate.min = BOAT_OPENING_DATE_MIN();
-      } catch (err) {
-        console.error('[Réservation bateau]', err);
-        showToast('Erreur de connexion. Veuillez réessayer ou nous appeler.', 'error', '⚠️');
-      } finally {
-        if (submitBtn) { submitBtn.disabled = false; submitBtn.innerHTML = origHtml; }
-      }
-    });
-
-    const bdateInput = el('bf-date');
-    if (bdateInput) bdateInput.min = BOAT_OPENING_DATE_MIN();
-  }
-  // Formulaire général (peche.html) : le barbecue-boat suit la même date d'ouverture
-  if (bateauDateInput) bateauDateInput.min = BOAT_OPENING_DATE_MIN();
-
-  // Mise à jour récapitulatif bateau (bateau.html)
-  function updateBoatSummary() {
-    const nb      = parseInt(el('bf-nb')?.value || 2);
-    const formule = document.querySelector('input[name="bformule"]:checked')?.value;
-    const bateau  = el('bf-bateau')?.value;
-    const date    = el('bf-date')?.value;
-
-    if (el('bsum-bateau'))  el('bsum-bateau').textContent  = bateau || '—';
-    if (el('bsum-formule')) el('bsum-formule').textContent = formule ? (BLABELS[formule] || formule) : '—';
-    if (el('bsum-date'))    el('bsum-date').textContent    = date ? formatDateFR(date) : '—';
-    if (el('bsum-nb'))      el('bsum-nb').textContent      = `${nb} personnes`;
-
-    if (formule) {
-      const basePrice    = BPRIX[formule] || 0;
-      const optCbs       = document.querySelectorAll('.boat-opt-cb:checked');
-      const optionsTotal = Array.from(optCbs).reduce((sum, cb) => {
-        const price = parseInt(cb.dataset.price) || 0;
-        return sum + (cb.dataset.flat === 'true' ? price : price * nb);
-      }, 0);
-      const total        = basePrice + optionsTotal;
-      const perPers      = nb > 0 ? Math.round(total / nb) : 0;
-      if (el('bsum-total'))    el('bsum-total').textContent    = `${total} €`;
-      if (el('bsum-unitaire')) el('bsum-unitaire').textContent = `${basePrice} € / bateau`;
-      const optsLine = el('bsum-opts-line');
-      if (optsLine) optsLine.style.display = optionsTotal > 0 ? '' : 'none';
-      if (el('bsum-opts')) el('bsum-opts').textContent = optionsTotal > 0 ? `+${optionsTotal} €` : '—';
-      if (el('bsum-par-pers-line')) el('bsum-par-pers-line').style.display = '';
-      if (el('bsum-par-pers')) el('bsum-par-pers').textContent = `≈ ${perPers} €/pers.`;
-    }
-  }
-
-  ['bf-bateau','bf-nb','bf-date'].forEach(id => {
-    const e = el(id);
-    if (e) e.addEventListener('change', updateBoatSummary);
-  });
-  document.querySelectorAll('input[name="bformule"]').forEach(r => r.addEventListener('change', updateBoatSummary));
-  document.querySelectorAll('.boat-opt-cb').forEach(cb => {
-    cb.addEventListener('change', function() {
-      const card = this.closest('.boat-option-item');
-      if (card) card.classList.toggle('selected', this.checked);
-      updateBoatSummary();
-      updateSummary();
-    });
-    // Init state on load
-    const card = cb.closest('.boat-option-item');
-    if (card) card.classList.toggle('selected', cb.checked);
-  });
-
-  // Also handle .bbq-opt-cb the same way
+  // Options de l'emplacement barbecue : carte sélectionnée
   document.querySelectorAll('.bbq-opt-cb').forEach(cb => {
     cb.addEventListener('change', function() {
       const card = this.closest('.boat-option-item, [class*="opt-item"]');

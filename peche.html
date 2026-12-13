@@ -43,7 +43,6 @@
       </a>
       <div class="nav__menu">
         <a href="peche.html" class="nav__link active">Postes de Pêche</a>
-        <a href="bateau.html" class="nav__link">Bateaux Barbecue</a>
         <a href="galerie.html" class="nav__link">Galerie</a>
         <a href="contact.html" class="nav__link">Contact</a>
         <a href="reglement.html" class="nav__link">Règlement</a>
@@ -55,7 +54,6 @@
   </nav>
   <div class="nav__mobile" id="mobile-menu">
     <a href="peche.html" class="nav__link">🎣 Postes de Pêche</a>
-    <a href="bateau.html" class="nav__link">🔥 Bateaux Barbecue</a>
     <a href="galerie.html" class="nav__link">📸 Galerie</a>
     <a href="contact.html" class="nav__link">📍 Contact</a>
     <a href="reglement.html" class="nav__link">📋 Règlement</a>
@@ -451,11 +449,6 @@
                   <span class="cat-card__icon">🎣</span>
                   <span class="cat-card__name">Pêche</span>
                 </label>
-                <label class="cat-card cat-card--fire">
-                  <input type="radio" name="category" value="bateau">
-                  <span class="cat-card__icon">🔥</span>
-                  <span class="cat-card__name">Barbecue-boat</span>
-                </label>
                 <label class="cat-card">
                   <input type="radio" name="category" value="hebergement">
                   <span class="cat-card__icon">🏕️</span>
@@ -508,13 +501,6 @@
                     <input type="radio" name="activity" value="carnassier-pose">
                     <span class="act-card__icon">🦈</span>
                     <span class="act-card__body"><span class="act-card__name">Carnassier au posé</span></span>
-                  </label>
-                </div>
-                <div class="act-group" data-cat="bateau">
-                  <label class="act-card act-card--fire">
-                    <input type="radio" name="activity" value="barbecue-boat">
-                    <span class="act-card__icon">🔥</span>
-                    <span class="act-card__body"><span class="act-card__name">Barbecue-boat</span><span class="act-card__note">Créneau + options à bord</span></span>
                   </label>
                 </div>
                 <div class="act-group" data-cat="hebergement">
@@ -697,124 +683,6 @@
               </select>
             </div>
 
-            <!-- ── 8. BARBECUE-BOAT ────────────────────────────── -->
-            <div id="sec-bateau" hidden>
-              <div class="form-group">
-                <label>Date *</label>
-                <input type="date" class="form-control" id="f-bateau-date">
-              </div>
-              <div class="form-group">
-                <label>Créneau *</label>
-                <div class="form-radio-group" style="grid-template-columns:1fr 1fr;">
-                  <label class="form-radio">
-                    <input type="radio" name="bformule" value="petit-dej">
-                    <div class="form-radio__label">
-                      <div class="form-radio__price">70 €</div>
-                      <div class="form-radio__name">Petit déjeuner</div>
-                      <span class="form-radio__sub">9h – 10h30</span>
-                    </div>
-                  </label>
-                  <label class="form-radio">
-                    <input type="radio" name="bformule" value="midi">
-                    <div class="form-radio__label">
-                      <div class="form-radio__price">210 €</div>
-                      <div class="form-radio__name">Déjeuner</div>
-                      <span class="form-radio__sub">11h30 – 14h30</span>
-                    </div>
-                  </label>
-                  <label class="form-radio">
-                    <input type="radio" name="bformule" value="apres-midi">
-                    <div class="form-radio__label">
-                      <div class="form-radio__price">110 €</div>
-                      <div class="form-radio__name">Après-midi</div>
-                      <span class="form-radio__sub">15h30 – 17h30</span>
-                    </div>
-                  </label>
-                  <label class="form-radio">
-                    <input type="radio" name="bformule" value="soiree">
-                    <div class="form-radio__label">
-                      <div class="form-radio__price">210 €</div>
-                      <div class="form-radio__name">Soirée</div>
-                      <span class="form-radio__sub">18h – 21h</span>
-                    </div>
-                  </label>
-                  <label class="form-radio">
-                    <input type="radio" name="bformule" value="demi-matin">
-                    <div class="form-radio__label">
-                      <div class="form-radio__price">270 €</div>
-                      <div class="form-radio__name">Demi-j. matin</div>
-                      <span class="form-radio__sub">10h – 15h</span>
-                    </div>
-                  </label>
-                  <label class="form-radio">
-                    <input type="radio" name="bformule" value="demi-soir">
-                    <div class="form-radio__label">
-                      <div class="form-radio__price">270 €</div>
-                      <div class="form-radio__name">Demi-j. soir</div>
-                      <span class="form-radio__sub">16h – 20h</span>
-                    </div>
-                  </label>
-                </div>
-              </div>
-              <div class="form-group">
-                <label>Nombre de personnes *</label>
-                <select class="form-control" id="f-bateau-nb">
-                  <option value="2">2 personnes</option>
-                  <option value="3">3 personnes</option>
-                  <option value="4">4 personnes</option>
-                  <option value="5">5 personnes</option>
-                  <option value="6">6 personnes</option>
-                  <option value="7">7 personnes</option>
-                  <option value="8">8 personnes</option>
-                  <option value="9">9 personnes</option>
-                  <option value="10">10 personnes</option>
-                </select>
-              </div>
-              <div class="form-group">
-                <label>Options BBQ</label>
-                <div class="options-grid">
-                  <div class="option-card" id="opt-bopt-petit-dej-card">
-                    <div class="option-card__icon">🥐</div>
-                    <div class="option-card__content">
-                      <div class="option-card__title">Petit déjeuner</div>
-                      <div class="option-card__desc">+12 € / pers.</div>
-                    </div>
-                    <div class="option-card__controls">
-                      <label class="option-toggle">
-                        <input type="checkbox" class="boat-opt-cb" id="bopt-petit-dej" data-price="12">
-                        <span class="option-toggle__sw"></span>
-                      </label>
-                    </div>
-                  </div>
-                  <div class="option-card" id="opt-bopt-apero-card">
-                    <div class="option-card__icon">🍷</div>
-                    <div class="option-card__content">
-                      <div class="option-card__title">Plateau apéro</div>
-                      <div class="option-card__desc">+12 € / pers.</div>
-                    </div>
-                    <div class="option-card__controls">
-                      <label class="option-toggle">
-                        <input type="checkbox" class="boat-opt-cb" id="bopt-apero" data-price="12">
-                        <span class="option-toggle__sw"></span>
-                      </label>
-                    </div>
-                  </div>
-                  <div class="option-card" id="opt-bopt-viande-card">
-                    <div class="option-card__icon">🥩</div>
-                    <div class="option-card__content">
-                      <div class="option-card__title">Plateau viande BBQ</div>
-                      <div class="option-card__desc">+20 € / pers.</div>
-                    </div>
-                    <div class="option-card__controls">
-                      <label class="option-toggle">
-                        <input type="checkbox" class="boat-opt-cb" id="bopt-viande" data-price="20">
-                        <span class="option-toggle__sw"></span>
-                      </label>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
 
             <!-- ── 9b. EMPLACEMENT BBQ ────────────────────────── -->
             <div id="sec-emplacement-bbq" hidden>
@@ -1102,7 +970,6 @@
             <div class="summary-line" id="sum-nbpers-line" style="display:none;"><span>Personnes</span><span id="sum-nbpers">—</span></div>
             <div class="summary-line" id="sum-accompagnant-line" style="display:none;"><span>Accomp.</span><span id="sum-accompagnant">—</span></div>
             <div class="summary-line" id="sum-4canne-line" style="display:none;"><span>4ème canne</span><span id="sum-4canne">—</span></div>
-            <div class="summary-line" id="sum-opts-boat-line" style="display:none;"><span>Options BBQ</span><span id="sum-opts-boat">—</span></div>
             <div class="summary-line" id="sum-empl-unites-line" style="display:none;"><span>Unités</span><span id="sum-empl-unites">—</span></div>
             <div class="summary-line" id="sum-empl-line" style="display:none;"><span>Emplacement</span><span id="sum-empl">—</span></div>
             <div class="summary-line" id="sum-materiel-line" style="display:none;"><span>Matériel</span><span id="sum-materiel">—</span></div>
@@ -1146,11 +1013,11 @@
           <p class="footer__tagline">Pêche, détente et expériences uniques à 30km au sud de Bordeaux.</p>
           <div class="footer__social"><a href="https://www.facebook.com/profile.php?id=61556716980611" target="_blank" rel="noopener" class="footer__social-link" aria-label="Facebook">📘</a><a href="https://www.instagram.com/peche.au.lac.de.podensac/" target="_blank" rel="noopener" class="footer__social-link" aria-label="Instagram">📸</a><a href="https://www.tiktok.com/@lacdepodensac" target="_blank" rel="noopener" class="footer__social-link" aria-label="TikTok">🎵</a></div>
         </div>
-        <div><div class="footer__col-title">Navigation</div><div class="footer__links"><a href="index.html" class="footer__link">Accueil</a><a href="peche.html" class="footer__link">Postes de pêche</a><a href="bateau.html" class="footer__link">Bateaux barbecue</a><a href="galerie.html" class="footer__link">Galerie</a><a href="contact.html" class="footer__link">Contact</a><a href="reglement.html" class="footer__link">Règlement</a></div></div>
+        <div><div class="footer__col-title">Navigation</div><div class="footer__links"><a href="index.html" class="footer__link">Accueil</a><a href="peche.html" class="footer__link">Postes de pêche</a><a href="galerie.html" class="footer__link">Galerie</a><a href="contact.html" class="footer__link">Contact</a><a href="reglement.html" class="footer__link">Règlement</a></div></div>
         <div><div class="footer__col-title">Espèces</div><div class="footer__links"><span class="footer__link">Carpe commune</span><span class="footer__link">Brochet</span><span class="footer__link">Sandre</span><span class="footer__link">Perche</span><span class="footer__link">Anguille</span></div></div>
         <div><div class="footer__col-title">Contact</div><div class="footer__contact-item"><span class="footer__contact-icon">📍</span><span>33720 Podensac, Gironde</span></div><div class="footer__contact-item"><span class="footer__contact-icon">📞</span><span>06 72 51 47 14</span></div><div class="footer__contact-item"><span class="footer__contact-icon">✉️</span><span>contact@escalesflottantes.fr</span></div></div>
       </div>
-      <div class="footer__bottom"><span>© 2026 Lac de Podensac. Tous droits réservés.</span><div style="display:flex;gap:20px;align-items:center;"><a href="mentions-legales.html">Mentions légales</a><a href="confidentialite.html">Confidentialité</a><a href="cgv.html">CGV</a><a href="admin.html" style="opacity:0.35;font-size:0.78rem;" title="Administration">🔒</a></div></div>
+      <div class="footer__bottom"><span>© 2026 Lac de Podensac. Tous droits réservés.</span><div style="display:flex;gap:20px;align-items:center;"><a href="mentions-legales.html">Mentions légales</a><a href="confidentialite.html">Confidentialité</a><a href="admin.html" style="opacity:0.35;font-size:0.78rem;" title="Administration">🔒</a></div></div>
     </div>
   </footer>
 
@@ -1162,7 +1029,7 @@
   <script src="js/postes.js?v=20261213n"></script>
   <script src="js/main.js?v=20261212"></script>
   <script src="js/social.js?v=20261212"></script>
-  <script src="js/reservation.js?v=20261212b"></script>
+  <script src="js/reservation.js?v=20261213"></script>
   <script src="js/postes-liste.js?v=20261212"></script>
   <script>
     function emplSyncDuree() {
