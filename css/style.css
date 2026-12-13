@@ -884,7 +884,7 @@ p { margin-bottom: 0; }
 .gallery-filters { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 36px; justify-content: center; }
 .gallery-grid {
   display: grid; grid-template-columns: repeat(4,1fr);
-  gap: 16px; grid-auto-rows: 220px;
+  gap: 16px; grid-auto-rows: 220px; grid-auto-flow: dense;
 }
 .gallery-item {
   border-radius: var(--radius-lg); overflow: hidden; cursor: pointer;
@@ -895,6 +895,7 @@ p { margin-bottom: 0; }
 .gallery-item:hover { transform: scale(1.02); }
 .gallery-item.large { grid-column: span 2; grid-row: span 2; font-size: 6rem; }
 .gallery-item.tall { grid-row: span 2; }
+.gallery-item.wide { grid-column: span 2; }
 .gallery-item__overlay {
   position: absolute; inset: 0; background: rgba(5,15,30,0.7);
   display: flex; flex-direction: column; align-items: center; justify-content: center;

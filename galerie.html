@@ -4,13 +4,13 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Galerie Photos — Pêche au lac de Podensac | Captures & Moments</title>
-  <meta name="description" content="Galerie photos du Lac de Podensac : captures de poissons, bateaux barbecue, paysages du lac. Partagez vos plus belles prises !">
+  <meta name="description" content="Galerie photos du Lac de Podensac : captures de poissons, postes de pêche et paysages du lac. Partagez vos plus belles prises !">
   <link rel="canonical" href="https://vandaelegeoffrey-droid.github.io/lac-de-podensac/galerie.html">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Pêche au lac de Podensac">
   <meta property="og:locale" content="fr_FR">
   <meta property="og:title" content="Galerie Photos — Pêche au lac de Podensac | Captures &amp; Moments">
-  <meta property="og:description" content="Galerie photos du Lac de Podensac : captures de poissons, bateaux barbecue, paysages du lac. Partagez vos plus belles prises !">
+  <meta property="og:description" content="Galerie photos du Lac de Podensac : captures de poissons, postes de pêche et paysages du lac. Partagez vos plus belles prises !">
   <meta property="og:url" content="https://vandaelegeoffrey-droid.github.io/lac-de-podensac/galerie.html">
   <meta property="og:image" content="https://vandaelegeoffrey-droid.github.io/lac-de-podensac/images/og-image.jpg">
   <meta property="og:image:width" content="1200">
@@ -19,7 +19,7 @@
   <meta name="theme-color" content="#2a6059">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800;900&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=20261212">
+  <link rel="stylesheet" href="css/style.css?v=20261213g">
   <script src="js/darkmode.js"></script>
   <link rel="icon" href="images/favicon.png" type="image/png">
   <link rel="apple-touch-icon" href="images/apple-touch-icon.png">
@@ -66,18 +66,6 @@
     </div>
   </section>
 
-  <!-- STATS BAR -->
-  <div class="stats-bar">
-    <div class="container">
-      <div class="stats-bar__grid">
-        <div class="stats-bar__item"><div class="stats-bar__value">247</div><div class="stats-bar__label">Photos partagées</div></div>
-        <div class="stats-bar__item"><div class="stats-bar__value">18.6kg</div><div class="stats-bar__label">Record carpe (2025)</div></div>
-        <div class="stats-bar__item"><div class="stats-bar__value">7.2kg</div><div class="stats-bar__label">Record sandre (2025)</div></div>
-        <div class="stats-bar__item"><div class="stats-bar__value">8.1kg</div><div class="stats-bar__label">Record brochet (2025)</div></div>
-      </div>
-    </div>
-  </div>
-
   <!-- GALERIE -->
   <section class="section" style="background:var(--white);">
     <div class="container--wide">
@@ -85,164 +73,128 @@
       <div class="gallery-filters">
         <button class="filter-btn active" data-gfilter="all">Toutes les photos</button>
         <button class="filter-btn" data-gfilter="captures">🐟 Captures</button>
-        <button class="filter-btn" data-gfilter="bateaux">🛥️ Bateaux BBQ</button>
-        <button class="filter-btn" data-gfilter="paysages">🌅 Paysages</button>
-        <button class="filter-btn" data-gfilter="nuit">🌙 Pêche de nuit</button>
+        <button class="filter-btn" data-gfilter="paysages">🌅 Le lac et les postes</button>
       </div>
 
       <!-- Grille photos -->
       <div class="gallery-grid" id="gallery-grid">
 
-        <div class="gallery-item large" data-cat="captures" style="background-image:url('images/web/blurred/20251107_123038.jpg');background-size:cover;background-position:center top;">
-          <span class="gallery-item__cat">Carpe commune</span>
+        <div class="gallery-item large" data-cat="captures" style="background-image:url('images/web/galerie/carpe-koi-orange.jpg');background-size:cover;background-position:center;" role="img" aria-label="Superbe carpe koï orange, remise à l&#39;eau">
+          <span class="gallery-item__cat">Carpe koï</span>
           <div class="gallery-item__overlay">
-            <div class="gallery-item__overlay-text">Magnifique carpe commune — automne au lac</div>
+            <div class="gallery-item__overlay-text">Superbe carpe koï orange, remise à l&#39;eau</div>
           </div>
         </div>
 
-        <div class="gallery-item" data-cat="captures" style="background-image:url('images/web/blurred/20250328_172829.jpg');background-size:cover;background-position:center;">
-          <span class="gallery-item__cat">Carpe koi</span>
+        <div class="gallery-item wide" data-cat="paysages" style="background-image:url('images/web/galerie/lac-lever-soleil.jpg');background-size:cover;background-position:center;" role="img" aria-label="Lever de soleil et brume sur le lac">
+          <span class="gallery-item__cat">Le lac</span>
           <div class="gallery-item__overlay">
-            <div class="gallery-item__overlay-text">Carpe koi dorée — pièce rare du lac</div>
+            <div class="gallery-item__overlay-text">Lever de soleil et brume sur le lac</div>
           </div>
         </div>
 
-        <div class="gallery-item" data-cat="captures" style="background-image:url('images/web/blurred/IMG-20250621-WA0002.jpg');background-size:cover;background-position:center top;">
-          <span class="gallery-item__cat">Carpe koi</span>
-          <div class="gallery-item__overlay">
-            <div class="gallery-item__overlay-text">Carpe koi jaune — belle journée d'été</div>
-          </div>
-        </div>
-
-        <div class="gallery-item tall" data-cat="captures" style="background-image:url('images/web/blurred/IMG-20250602-WA0015.jpg');background-size:cover;background-position:center top;">
-          <span class="gallery-item__cat">Silure</span>
-          <div class="gallery-item__overlay">
-            <div class="gallery-item__overlay-text">Beau silure en barque — prise exceptionnelle</div>
-          </div>
-        </div>
-
-        <div class="gallery-item" data-cat="captures" style="background-image:url('images/web/blurred/20251009_180937.jpg');background-size:cover;background-position:center;">
+        <div class="gallery-item" data-cat="captures" style="background-image:url('images/web/galerie/carpe-miroir-automne.jpg');background-size:cover;background-position:center;" role="img" aria-label="Belle carpe miroir aux couleurs d&#39;automne">
           <span class="gallery-item__cat">Carpe miroir</span>
           <div class="gallery-item__overlay">
-            <div class="gallery-item__overlay-text">Imposante carpe miroir — remise à l'eau</div>
+            <div class="gallery-item__overlay-text">Belle carpe miroir aux couleurs d&#39;automne</div>
           </div>
         </div>
 
-        <div class="gallery-item" data-cat="captures" style="background-image:url('images/web/blurred/20251018_095427.jpg');background-size:cover;background-position:center top;">
-          <span class="gallery-item__cat">Black-bass</span>
-          <div class="gallery-item__overlay">
-            <div class="gallery-item__overlay-text">Black-bass en barque — beau ciel d'automne</div>
-          </div>
-        </div>
-
-        <div class="gallery-item" data-cat="captures" style="background-image:url('images/web/blurred/P1210094.jpg');background-size:cover;background-position:center top;">
-          <span class="gallery-item__cat">Brochets</span>
-          <div class="gallery-item__overlay">
-            <div class="gallery-item__overlay-text">Double brochet en barque — belle session</div>
-          </div>
-        </div>
-
-        <div class="gallery-item" data-cat="captures" style="background-image:url('images/web/blurred/20240929_141817.jpg');background-size:cover;background-position:center top;">
-          <span class="gallery-item__cat">Black-bass</span>
-          <div class="gallery-item__overlay">
-            <div class="gallery-item__overlay-text">Black-bass en barque verte — été</div>
-          </div>
-        </div>
-
-        <div class="gallery-item large" data-cat="captures" style="background-image:url('images/web/blurred/20250630_202741.jpg');background-size:cover;background-position:center top;">
-          <span class="gallery-item__cat">Silure</span>
-          <div class="gallery-item__overlay">
-            <div class="gallery-item__overlay-text">Silure en barque — coucher de soleil</div>
-          </div>
-        </div>
-
-        <div class="gallery-item" data-cat="captures" style="background-image:url('images/web/blurred/DSC_0961.jpg');background-size:cover;background-position:center;">
-          <span class="gallery-item__cat">Carpe koi</span>
-          <div class="gallery-item__overlay">
-            <div class="gallery-item__overlay-text">Carpe koi rouge & noir — pièce unique</div>
-          </div>
-        </div>
-
-        <div class="gallery-item" data-cat="captures" style="background-image:url('images/web/blurred/4115.jpg');background-size:cover;background-position:center top;">
+        <div class="gallery-item" data-cat="captures" style="background-image:url('images/web/galerie/sandre-barque.jpg');background-size:cover;background-position:center;" role="img" aria-label="Joli sandre pris en barque">
           <span class="gallery-item__cat">Sandre</span>
           <div class="gallery-item__overlay">
-            <div class="gallery-item__overlay-text">Gros sandre — pêche en barque</div>
+            <div class="gallery-item__overlay-text">Joli sandre pris en barque</div>
           </div>
         </div>
 
-        <div class="gallery-item" data-cat="captures" style="background-image:url('images/web/blurred/Resized_20260124_113102.jpg');background-size:cover;background-position:center top;">
-          <span class="gallery-item__cat">Brochet</span>
+        <div class="gallery-item wide" data-cat="paysages" style="background-image:url('images/web/galerie/lac-poste-saule.jpg');background-size:cover;background-position:center;" role="img" aria-label="Le poste 1 à l&#39;ombre du saule pleureur">
+          <span class="gallery-item__cat">Poste 1</span>
           <div class="gallery-item__overlay">
-            <div class="gallery-item__overlay-text">Brochet — sortie famille au lac</div>
+            <div class="gallery-item__overlay-text">Le poste 1 à l&#39;ombre du saule pleureur</div>
           </div>
         </div>
 
-        <div class="gallery-item" data-cat="captures" style="background-image:url('images/web/blurred/image00014.jpg');background-size:cover;background-position:center top;">
-          <span class="gallery-item__cat">Carpe koi</span>
-          <div class="gallery-item__overlay">
-            <div class="gallery-item__overlay-text">Carpe koi orange géante — remise à l'eau</div>
-          </div>
-        </div>
-
-        <div class="gallery-item" data-cat="captures" style="background-image:url('images/web/blurred/20251107_123022.jpg');background-size:cover;background-position:center top;">
-          <span class="gallery-item__cat">Carpe commune</span>
-          <div class="gallery-item__overlay">
-            <div class="gallery-item__overlay-text">Superbe carpe commune — bord du lac</div>
-          </div>
-        </div>
-
-        <div class="gallery-item" data-cat="captures" style="background-image:url('images/web/blurred/IMG-20260303-WA0000.jpg');background-size:cover;background-position:center top;">
-          <span class="gallery-item__cat">Esturgeon</span>
-          <div class="gallery-item__overlay">
-            <div class="gallery-item__overlay-text">Esturgeon — belle prise sur la rive</div>
-          </div>
-        </div>
-
-        <div class="gallery-item" data-cat="captures" style="background-image:url('images/web/blurred/IMG-20240508-WA0000.jpg');background-size:cover;background-position:center top;">
-          <span class="gallery-item__cat">Sandre</span>
-          <div class="gallery-item__overlay">
-            <div class="gallery-item__overlay-text">Sandre en barque — belle lumière d'été</div>
-          </div>
-        </div>
-
-        <div class="gallery-item" data-cat="captures" style="background-image:url('images/web/blurred/20240518_113412.jpg');background-size:cover;background-position:center top;">
+        <div class="gallery-item wide" data-cat="captures" style="background-image:url('images/web/galerie/silure.jpg');background-size:cover;background-position:left top;" role="img" aria-label="Silure sorti depuis la barque">
           <span class="gallery-item__cat">Silure</span>
           <div class="gallery-item__overlay">
-            <div class="gallery-item__overlay-text">Silure géant — remis à l'eau en douceur</div>
+            <div class="gallery-item__overlay-text">Silure sorti depuis la barque</div>
           </div>
         </div>
 
-        <div class="gallery-item" data-cat="captures" style="background-image:url('images/web/blurred/_DSC1861.jpg');background-size:cover;background-position:center top;">
+        <div class="gallery-item wide" data-cat="paysages" style="background-image:url('images/web/galerie/lac-eau-turquoise.jpg');background-size:cover;background-position:center;" role="img" aria-label="Cannes en place au bord d&#39;une eau cristalline">
+          <span class="gallery-item__cat">Le lac</span>
+          <div class="gallery-item__overlay">
+            <div class="gallery-item__overlay-text">Cannes en place au bord d&#39;une eau cristalline</div>
+          </div>
+        </div>
+
+        <div class="gallery-item large" data-cat="captures" style="background-image:url('images/web/galerie/carpe-miroir-soleil.jpg');background-size:cover;background-position:center top;" role="img" aria-label="Carpe miroir en pleine lumière">
           <span class="gallery-item__cat">Carpe miroir</span>
           <div class="gallery-item__overlay">
-            <div class="gallery-item__overlay-text">Carpe miroir — photo professionnelle</div>
+            <div class="gallery-item__overlay-text">Carpe miroir en pleine lumière</div>
           </div>
         </div>
 
-        <div class="gallery-item" data-cat="bateaux" style="background:linear-gradient(135deg,#c47800,#e8951e);">
-          🛥️
-          <span class="gallery-item__cat">Bateau BBQ</span>
+        <div class="gallery-item wide" data-cat="captures" style="background-image:url('images/web/galerie/amour-blanc-dore.jpg');background-size:cover;background-position:center;" role="img" aria-label="Amour blanc doré, un poisson rare du lac">
+          <span class="gallery-item__cat">Amour blanc</span>
           <div class="gallery-item__overlay">
-            <span style="font-size:2rem;">🛥️</span>
-            <div class="gallery-item__overlay-text">Soirée sur le Martin-Pêcheur</div>
+            <div class="gallery-item__overlay-text">Amour blanc doré, un poisson rare du lac</div>
           </div>
         </div>
 
-        <div class="gallery-item" data-cat="bateaux" style="background:linear-gradient(135deg,#4a1a1a,#8b3a00);">
-          🔥
-          <span class="gallery-item__cat">BBQ</span>
+        <div class="gallery-item wide" data-cat="paysages" style="background-image:url('images/web/galerie/lac-poste-3.jpg');background-size:cover;background-position:center;" role="img" aria-label="Vue sur le lac depuis le poste 3">
+          <span class="gallery-item__cat">Poste 3</span>
           <div class="gallery-item__overlay">
-            <span style="font-size:2rem;">🔥</span>
-            <div class="gallery-item__overlay-text">BBQ sur l'eau — groupe de 8 pers.</div>
+            <div class="gallery-item__overlay-text">Vue sur le lac depuis le poste 3</div>
           </div>
         </div>
 
-        <div class="gallery-item" data-cat="paysages" style="background:linear-gradient(135deg,#1a5f3a,#3d8a80);">
-          🌅
-          <span class="gallery-item__cat">Paysage</span>
+        <div class="gallery-item wide" data-cat="captures" style="background-image:url('images/web/galerie/carpe-miroir-ete.jpg');background-size:cover;background-position:center;" role="img" aria-label="Carpe miroir d&#39;été, au bord de l&#39;eau">
+          <span class="gallery-item__cat">Carpe miroir</span>
           <div class="gallery-item__overlay">
-            <span style="font-size:2rem;">🌅</span>
-            <div class="gallery-item__overlay-text">Coucher de soleil sur le lac</div>
+            <div class="gallery-item__overlay-text">Carpe miroir d&#39;été, au bord de l&#39;eau</div>
+          </div>
+        </div>
+
+        <div class="gallery-item wide" data-cat="paysages" style="background-image:url('images/web/galerie/lac-barque-ete.jpg');background-size:cover;background-position:center;" role="img" aria-label="Sortie en barque sous un grand ciel bleu">
+          <span class="gallery-item__cat">Le lac</span>
+          <div class="gallery-item__overlay">
+            <div class="gallery-item__overlay-text">Sortie en barque sous un grand ciel bleu</div>
+          </div>
+        </div>
+
+        <div class="gallery-item wide" data-cat="captures" style="background-image:url('images/web/galerie/carpe-miroir-bivouac.jpg');background-size:cover;background-position:center;" role="img" aria-label="Carpe miroir prise au bivouac, près de la tente">
+          <span class="gallery-item__cat">Carpe miroir</span>
+          <div class="gallery-item__overlay">
+            <div class="gallery-item__overlay-text">Carpe miroir prise au bivouac, près de la tente</div>
+          </div>
+        </div>
+
+        <div class="gallery-item wide" data-cat="paysages" style="background-image:url('images/web/galerie/lac-allee-saules.jpg');background-size:cover;background-position:center;" role="img" aria-label="L&#39;allée ombragée qui longe le lac">
+          <span class="gallery-item__cat">Les berges</span>
+          <div class="gallery-item__overlay">
+            <div class="gallery-item__overlay-text">L&#39;allée ombragée qui longe le lac</div>
+          </div>
+        </div>
+
+        <div class="gallery-item wide" data-cat="paysages" style="background-image:url('images/web/galerie/lac-table-pique-nique.jpg');background-size:cover;background-position:center;" role="img" aria-label="Table de pique-nique face au lac">
+          <span class="gallery-item__cat">Les postes</span>
+          <div class="gallery-item__overlay">
+            <div class="gallery-item__overlay-text">Table de pique-nique face au lac</div>
+          </div>
+        </div>
+
+        <div class="gallery-item wide" data-cat="paysages" style="background-image:url('images/web/galerie/lac-poste-sous-bois.jpg');background-size:cover;background-position:center;" role="img" aria-label="Un poste spacieux, à l&#39;abri des arbres">
+          <span class="gallery-item__cat">Les postes</span>
+          <div class="gallery-item__overlay">
+            <div class="gallery-item__overlay-text">Un poste spacieux, à l&#39;abri des arbres</div>
+          </div>
+        </div>
+
+        <div class="gallery-item wide" data-cat="paysages" style="background-image:url('images/web/galerie/lac-rive-nord.jpg');background-size:cover;background-position:center;" role="img" aria-label="Les berges du lac en été">
+          <span class="gallery-item__cat">Les berges</span>
+          <div class="gallery-item__overlay">
+            <div class="gallery-item__overlay-text">Les berges du lac en été</div>
           </div>
         </div>
 
@@ -257,15 +209,6 @@
           <a href="mailto:contact@escalesflottantes.fr" class="btn btn--secondary">📧 Envoyer par email</a>
           <a href="https://www.instagram.com/peche.au.lac.de.podensac?igsh=MWdmdWt6ZTU3eGpuMQ==" target="_blank" rel="noopener" class="btn btn--outline-dark">📸 Instagram @peche.au.lac.de.podensac</a>
         </div>
-      </div>
-
-      <!-- Records -->
-      <div style="margin-top:60px;">
-        <div class="section-header text-center">
-          <span class="section-label">Hall of Fame</span>
-          <h2 class="section-title">Records du lac 2025</h2>
-        </div>
-        <div class="grid-4" style="gap:20px;" id="records-grid"></div>
       </div>
     </div>
   </section>
@@ -305,29 +248,6 @@
         });
       });
     });
-
-    // Records
-    const records = [
-      { icon: '🏆', espece: 'Carpe commune', record: '18.6 kg', pecheur: 'M. Durand', date: 'Mai 2025', poste: 'La Baie Secrète' },
-      { icon: '🐟', espece: 'Sandre', record: '7.2 kg', pecheur: 'Sophie B.', date: 'Mai 2025', poste: 'La Falaise' },
-      { icon: '🐟', espece: 'Brochet', record: '8.1 kg', pecheur: 'Jean P.', date: 'Mai 2025', poste: 'Pont de Pierre' },
-      { icon: '🐍', espece: 'Anguille', record: '2.3 kg', pecheur: 'Marc T.', date: 'Mai 2025', poste: 'Le Delta' },
-      { icon: '🎣', espece: 'Black-bass', record: '61 cm', pecheur: '', date: 'Août 2025', poste: '' },
-      { icon: '🐉', espece: 'Silure', record: '2,57 m', pecheur: '', date: '2022', poste: '' },
-    ];
-    const rGrid = document.getElementById('records-grid');
-    if (rGrid) {
-      records.forEach(r => {
-        rGrid.innerHTML += `
-          <div style="background:var(--white);border-radius:16px;padding:24px;box-shadow:var(--shadow);text-align:center;border:1px solid rgba(0,0,0,0.06);">
-            <div style="font-size:2.5rem;margin-bottom:12px;">${r.icon}</div>
-            <div style="font-weight:800;font-size:1.4rem;color:var(--accent);font-family:var(--font-head);">${r.record}</div>
-            <div style="font-weight:700;color:var(--dark);margin:4px 0;">${r.espece}</div>
-            <div style="font-size:0.8rem;color:var(--gray);">${r.pecheur} · ${r.date}</div>
-            <div style="font-size:0.75rem;color:var(--primary);margin-top:6px;background:rgba(61,138,128,0.06);padding:4px 10px;border-radius:50px;">${r.poste}</div>
-          </div>`;
-      });
-    }
   </script>
 </body>
 </html>
