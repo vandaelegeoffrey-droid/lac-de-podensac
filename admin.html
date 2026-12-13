@@ -1238,7 +1238,7 @@
       <div class="admin-nav__right">
         <span class="admin-user" id="admin-user-email"></span>
         <button type="button" id="admin-install-btn" onclick="installAdminApp()" style="display:none;font-size:0.75rem;padding:4px 8px;border-radius:6px;border:1px solid #3d8a80;background:#3d8a80;color:#fff;cursor:pointer;white-space:nowrap;">📲 Installer l'appli</button>
-        <span id="admin-version" title="Version de l'admin chargée" style="font-size:0.68rem;opacity:0.6;white-space:nowrap;">v 2026-12-12 · 12h20 · groupe</span>
+        <span id="admin-version" title="Version de l'admin chargée" style="font-size:0.68rem;opacity:0.6;white-space:nowrap;">v 2026-12-13 · 12h40</span>
         <button class="btn-logout" id="messages-btn" onclick="openMessagesModal()">✉️ Messages<span id="messages-badge" style="display:none;margin-left:5px;background:#d64541;color:#fff;border-radius:10px;padding:0 6px;font-size:0.7rem;font-weight:700;"></span></button>
         <button class="btn-logout" id="clients-btn" onclick="openClientsModal()">👤 Clients</button>
         <button class="btn-logout" id="partners-btn" onclick="openPartnersModal()">🤝 Partenaires</button>
@@ -5831,19 +5831,44 @@ match /cartesCadeaux/{carteId} {
     return GIFT_CARDS.filter(g => giftRemaining(g) > 0 && (g.clientId === c.id || g.nomKey === nomKey));
   }
 
+  // Fiches clients + clients trouvés dans les réservations (même sans fiche créée)
+  function nrmSuggestSource() {
+    const out = [...CLIENTS];
+    const seen = new Set(CLIENTS.map(c => c.id));
+    CLIENTS.forEach(c => seen.add(`nom-${clientSlug(c.prenom)}-${clientSlug(c.nom)}`));
+    const recent = [...(allReservations || [])].sort((a, b) => String(b.date || b.dateDebut || '').localeCompare(String(a.date || a.dateDebut || '')));
+    for (const r of recent) {
+      if (!(r.prenom || r.nom)) continue;
+      const tel = String(r.tel || r.telephone || '').trim();
+      const key = r.clientId || clientKeyOf({ prenom: r.prenom, nom: r.nom, tel });
+      const nomKey = `nom-${clientSlug(r.prenom)}-${clientSlug(r.nom)}`;
+      if (!key || seen.has(key) || seen.has(nomKey)) continue;
+      seen.add(key); seen.add(nomKey);
+      out.push({ id: key, prenom: (r.prenom || '').trim(), nom: (r.nom || '').trim(), tel, email: (r.email || '').trim() });
+    }
+    return out;
+  }
+
   function nrmClientSuggest(q) {
     const box = document.getElementById('nrm-client-suggest');
     if (!box) return;
     const words = csNorm(q).split(/\s+/).filter(Boolean);
     const digits = String(q || '').replace(/\D/g, '');
     if (!words.length || (csNorm(q).length < 2 && digits.length < 2)) { nrmClientSuggestHide(); return; }
-    nrmSuggestList = CLIENTS.filter(c => {
+    nrmSuggestList = nrmSuggestSource().filter(c => {
       const hay = csNorm(`${c.prenom || ''} ${c.nom || ''} ${c.email || ''}`);
       const tel = String(c.tel || '').replace(/\D/g, '');
       return words.every(w => hay.includes(w) || (/^\d+$/.test(w) && tel.includes(w)));
     }).slice(0, 30);
     nrmSuggestIdx = -1;
-    if (!nrmSuggestList.length) { nrmClientSuggestHide(); return; }
+    if (!nrmSuggestList.length) {
+      const n = nrmSuggestSource().length;
+      box.innerHTML = `<div style="padding:9px 12px;font-size:0.8rem;color:#777;">${n
+        ? `Aucun client ne correspond (${n} clients connus).`
+        : (clientsError ? `Fiches clients illisibles (${pEsc(clientsError)}) : vérifiez les règles Firestore.` : 'Aucun client chargé pour l\'instant.')}</div>`;
+      box.style.display = 'block';
+      return;
+    }
     box.innerHTML = nrmSuggestList.map((c, i) => {
       const cards = clientGiftCards(c);
       const sess = cards.reduce((t, g) => t + giftRemaining(g), 0);
