@@ -21,7 +21,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,600;0,9..144,700;1,9..144,600;1,9..144,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/style.css?v=20261213t">
-  <link rel="stylesheet" href="css/theme.css?v=20261213t">
+  <link rel="stylesheet" href="css/theme.css?v=20261213u">
   <script src="js/darkmode.js"></script>
   <link rel="icon" href="images/favicon.png" type="image/png">
   <link rel="apple-touch-icon" href="images/apple-touch-icon.png">
@@ -156,59 +156,77 @@
     </div>
   </div>
 
-  <!-- ===== SERVICES ===== -->
-  <section class="section" style="background: var(--gray-bg);">
+  <!-- ===== ACTIVITÉS ===== -->
+  <section class="section activities" id="activites">
     <div class="container">
       <div class="section-header text-center">
         <span class="section-label">Nos activités</span>
-        <h2 class="section-title">Deux expériences uniques<br>sur le lac</h2>
-        <p class="section-subtitle">Que vous soyez passionné de pêche ou à la recherche d'une sortie conviviale en famille ou entre amis, nous avons l'expérience qu'il vous faut.</p>
+        <h2 class="section-title">Pêcher, naviguer, dormir<br>et se retrouver au bord du lac</h2>
+        <p class="section-subtitle">Passionné de pêche, en famille ou entre amis : toutes nos activités se réservent en ligne, et les groupes sur simple demande.</p>
       </div>
-      <div class="services__grid">
-        <a href="peche.html" class="service-card">
-          <div class="service-card__bg service-card--peche" style="background-image:url('images/cover_facebook.jpg');background-size:cover;background-position:center 55%;"></div>
-          <div class="service-card__overlay"></div>
-          <div class="service-card__icon">🎣</div>
-          <div class="service-card__content">
-            <span class="service-card__tag">Location de postes</span>
-            <h3 class="service-card__title">Pêche sur le Lac</h3>
-            <p class="service-card__desc">
-              10 postes de pêche soigneusement aménagés, chacun avec ses spécificités.
-              Carpe, brochet, sandre, perche… le lac regorge de beaux spécimens.
-              Accès facile, équipements inclus, disponibilité en temps réel.
-            </p>
-            <div class="service-card__features">
-              <span class="service-card__feature">Journée & Nuit</span>
-              <span class="service-card__feature">Carte interactive</span>
-              <span class="service-card__feature">Captures récentes</span>
-              <span class="service-card__feature">1 à 3 personnes</span>
-            </div>
-            <div class="service-card__price">
-              À partir de <strong>15€</strong> / session
-            </div>
-            <div class="btn btn--primary" style="margin-top:16px;">Voir les postes →</div>
+      <div class="act-tiles">
+        <a href="peche.html#reservation" class="act-tile">
+          <div class="act-tile__img"><img src="images/web/galerie/carpe-miroir-ete.jpg" alt="" loading="lazy"><span class="act-tile__tag">Pêche</span></div>
+          <div class="act-tile__body">
+            <h3 class="act-tile__title">Pêche à la carpe</h3>
+            <p class="act-tile__text">En batterie sur les postes 1 à 6, à la journée ou en nuits. Carpes communes, miroirs et koïs.</p>
+            <div class="act-tile__foot"><span class="act-tile__price">Dès 15 € / pêcheur</span><span class="act-tile__cta">Réserver →</span></div>
           </div>
         </a>
-        <a href="peche.html#reservation" class="service-card">
-          <div class="service-card__bg" style="background-image:url('images/web/galerie/lac-barque-ete.jpg');background-size:cover;background-position:center;"></div>
-          <div class="service-card__overlay"></div>
-          <div class="service-card__icon">⛺</div>
-          <div class="service-card__content">
-            <span class="service-card__tag">Séjours & loisirs</span>
-            <h3 class="service-card__title">Au bord de l'eau</h3>
-            <p class="service-card__desc">
-              Posez votre tente, votre van ou votre camping-car face au lac, louez un canoë
-              ou une barque, ou réservez un emplacement barbecue pour un repas entre amis.
-            </p>
-            <div class="service-card__features">
-              <span class="service-card__feature">Tente / Van / Camping-car</span>
-              <span class="service-card__feature">Canoé & barque</span>
-              <span class="service-card__feature">Emplacement barbecue</span>
-            </div>
-            <div class="service-card__price">
-              À partir de <strong>13€</strong> / nuit
-            </div>
-            <div class="btn btn--primary" style="margin-top:16px;">Réserver →</div>
+        <a href="peche.html#reservation" class="act-tile">
+          <div class="act-tile__img"><img src="images/web/galerie/sandre-barque.jpg" alt="" loading="lazy"><span class="act-tile__tag">Pêche</span></div>
+          <div class="act-tile__body">
+            <h3 class="act-tile__title">Pêche aux carnassiers</h3>
+            <p class="act-tile__text">Du bord, au posé, en barque équipée ou avec votre propre embarcation (float-tube, bateau…).</p>
+            <div class="act-tile__foot"><span class="act-tile__price">Dès 15 € / pêcheur</span><span class="act-tile__cta">Réserver →</span></div>
+          </div>
+        </a>
+        <a href="peche.html#reservation" class="act-tile">
+          <div class="act-tile__img"><img src="images/web/poste 7 ponton.jpg" alt="" loading="lazy"><span class="act-tile__tag">Pêche</span></div>
+          <div class="act-tile__body">
+            <h3 class="act-tile__title">Pêche au coup &amp; feeder</h3>
+            <p class="act-tile__text">Une pêche fine et conviviale, idéale pour débuter ou pêcher en famille. Matériel en location sur place.</p>
+            <div class="act-tile__foot"><span class="act-tile__price">Dès 15 € / pêcheur</span><span class="act-tile__cta">Réserver →</span></div>
+          </div>
+        </a>
+        <a href="peche.html#reservation" class="act-tile">
+          <div class="act-tile__img"><img src="images/web/galerie/lac-barque-ete.jpg" alt="" loading="lazy"><span class="act-tile__tag">Nautique</span></div>
+          <div class="act-tile__body">
+            <h3 class="act-tile__title">Location de barque</h3>
+            <p class="act-tile__text">Barque à la journée, avec moteur électrique et batterie lithium en option (10 € / jour chacun).</p>
+            <div class="act-tile__foot"><span class="act-tile__price">30 € / jour</span><span class="act-tile__cta">Réserver →</span></div>
+          </div>
+        </a>
+        <a href="peche.html#reservation" class="act-tile">
+          <div class="act-tile__img"><img src="images/web/galerie/lac-eau-turquoise.jpg" alt="" loading="lazy"><span class="act-tile__tag">Nautique</span></div>
+          <div class="act-tile__body">
+            <h3 class="act-tile__title">Balade en canoë</h3>
+            <p class="act-tile__text">Pour 2 adultes et 1 enfant : la meilleure façon de découvrir le lac au calme, au ras de l'eau.</p>
+            <div class="act-tile__foot"><span class="act-tile__price">Sur réservation</span><span class="act-tile__cta">Réserver →</span></div>
+          </div>
+        </a>
+        <a href="peche.html#reservation" class="act-tile">
+          <div class="act-tile__img"><img src="images/web/poste 4.jpg" alt="" loading="lazy"><span class="act-tile__tag">Séjour</span></div>
+          <div class="act-tile__body">
+            <h3 class="act-tile__title">Tente, van &amp; camping-car</h3>
+            <p class="act-tile__text">10 emplacements au bord de l'eau pour dormir face au lac, seul, en couple ou en famille.</p>
+            <div class="act-tile__foot"><span class="act-tile__price">13 € / nuit</span><span class="act-tile__cta">Réserver →</span></div>
+          </div>
+        </a>
+        <a href="peche.html#reservation" class="act-tile">
+          <div class="act-tile__img"><img src="images/web/galerie/lac-table-pique-nique.jpg" alt="" loading="lazy"><span class="act-tile__tag">Détente</span></div>
+          <div class="act-tile__body">
+            <h3 class="act-tile__title">Emplacement barbecue</h3>
+            <p class="act-tile__text">Une table au bord du lac pour un repas entre amis. Barnum, tables, chaises et glacière en option.</p>
+            <div class="act-tile__foot"><span class="act-tile__price">5 € / personne</span><span class="act-tile__cta">Réserver →</span></div>
+          </div>
+        </a>
+        <a href="contact.html" class="act-tile">
+          <div class="act-tile__img"><img src="images/web/galerie/lac-poste-saule.jpg" alt="" loading="lazy"><span class="act-tile__tag">Groupes</span></div>
+          <div class="act-tile__body">
+            <h3 class="act-tile__title">Groupes &amp; repas</h3>
+            <p class="act-tile__text">Repas entre amis, EVG / EVJF, repas de fin d'année, sorties de comité… et privatisation du lac (400 € / jour).</p>
+            <div class="act-tile__foot"><span class="act-tile__price">Sur devis</span><span class="act-tile__cta">Nous contacter →</span></div>
           </div>
         </a>
       </div>
