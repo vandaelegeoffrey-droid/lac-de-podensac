@@ -1238,7 +1238,7 @@
       <div class="admin-nav__right">
         <span class="admin-user" id="admin-user-email"></span>
         <button type="button" id="admin-install-btn" onclick="installAdminApp()" style="display:none;font-size:0.75rem;padding:4px 8px;border-radius:6px;border:1px solid #3d8a80;background:#3d8a80;color:#fff;cursor:pointer;white-space:nowrap;">📲 Installer l'appli</button>
-        <span id="admin-version" title="Version de l'admin chargée" style="font-size:0.68rem;opacity:0.6;white-space:nowrap;">v 2026-12-13 · 12h40</span>
+        <span id="admin-version" title="Version de l'admin chargée" style="font-size:0.68rem;opacity:0.6;white-space:nowrap;">v 2026-12-13 · 20h35</span>
         <button class="btn-logout" id="messages-btn" onclick="openMessagesModal()">✉️ Messages<span id="messages-badge" style="display:none;margin-left:5px;background:#d64541;color:#fff;border-radius:10px;padding:0 6px;font-size:0.7rem;font-weight:700;"></span></button>
         <button class="btn-logout" id="clients-btn" onclick="openClientsModal()">👤 Clients</button>
         <button class="btn-logout" id="partners-btn" onclick="openPartnersModal()">🤝 Partenaires</button>
@@ -1797,6 +1797,7 @@
 
       <div id="clients-error" style="display:none;background:#fff3f0;border:1px solid #f1b9ae;color:#8a2a1a;border-radius:10px;padding:12px 14px;font-size:0.82rem;margin-bottom:14px;"></div>
 
+      <button type="button" onclick="toggleNewClientForm()" style="padding:9px 16px;border:none;border-radius:8px;background:#3d8a80;color:#fff;cursor:pointer;font-size:0.88rem;font-weight:700;margin-bottom:10px;">➕ Nouveau client</button>
       <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:12px;">
         <input id="clients-search" type="search" placeholder="Nom, téléphone, email…" oninput="renderClients()" style="flex:1;min-width:200px;padding:8px 10px;border:1px solid #ddd;border-radius:8px;font-size:0.88rem;">
         <span id="clients-count" style="font-size:0.8rem;color:#888;"></span>
@@ -1804,6 +1805,20 @@
         <label title="Fichier .vcf ou .csv exporté depuis les contacts du téléphone ou Google Contacts" style="padding:7px 12px;border:1px solid #1a4e8a;border-radius:8px;background:#f2f6fb;color:#1a4e8a;cursor:pointer;font-size:0.8rem;">📇 Compléter les numéros avec mes contacts
           <input type="file" accept=".vcf,.vcard,.csv,text/vcard,text/x-vcard,text/directory,text/csv,text/comma-separated-values" onchange="importContactsFile(this)" style="display:none;">
         </label>
+      </div>
+      <div id="new-client-box" style="display:none;margin-bottom:14px;border:1px solid #cfe6e3;border-radius:12px;padding:14px 16px;background:#f6fbfa;">
+        <div style="font-weight:700;margin-bottom:10px;">➕ Nouveau client</div>
+        <div class="new-client-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;">
+          <input id="nc-prenom" type="text" placeholder="Prénom *" autocomplete="off" style="padding:9px 10px;border:1px solid #ddd;border-radius:8px;font-size:0.9rem;">
+          <input id="nc-nom" type="text" placeholder="Nom *" autocomplete="off" style="padding:9px 10px;border:1px solid #ddd;border-radius:8px;font-size:0.9rem;">
+          <input id="nc-tel" type="tel" placeholder="Téléphone" autocomplete="off" style="padding:9px 10px;border:1px solid #ddd;border-radius:8px;font-size:0.9rem;">
+          <input id="nc-email" type="email" placeholder="Email" autocomplete="off" style="padding:9px 10px;border:1px solid #ddd;border-radius:8px;font-size:0.9rem;">
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;">
+          <button type="button" onclick="saveNewClient(this, false)" style="padding:8px 14px;border:1px solid #3d8a80;border-radius:8px;background:#fff;color:#3d8a80;cursor:pointer;font-size:0.85rem;font-weight:700;">Créer la fiche</button>
+          <button type="button" onclick="saveNewClient(this, true)" style="padding:8px 14px;border:none;border-radius:8px;background:#1e8a4a;color:#fff;cursor:pointer;font-size:0.85rem;font-weight:700;">Créer + 🎁 carte cadeau</button>
+          <button type="button" onclick="toggleNewClientForm(false)" style="padding:8px 14px;border:1px solid #ccc;border-radius:8px;background:#fff;cursor:pointer;font-size:0.85rem;">Annuler</button>
+        </div>
       </div>
       <div id="contacts-box" style="display:none;margin-bottom:14px;border:1px solid #c9d8ea;border-radius:12px;padding:12px 14px;background:#f8fbff;"></div>
 
@@ -5243,10 +5258,12 @@ match /cartesCadeaux/{carteId} {
       await ref.set(upd, { merge: true });
       if (!snap.exists) toast(`Fiche client créée : ${prenom} ${nom.toUpperCase()}`);
       if (resId) await db.collection('reservations').doc(resId).update({ clientId: key }).catch(() => {});
+      return true;
     } catch (err) {
       console.error('[Clients] fiche', err);
       showClientsRulesHelp(err);
-      toast('Réservation enregistrée, mais fiche client impossible : ' + (err.code || err.message), 'error');
+      toast((resId ? 'Réservation enregistrée, mais fiche client impossible : ' : 'Fiche client impossible : ') + (err.code || err.message), 'error');
+      return false;
     }
   }
 
@@ -5459,6 +5476,43 @@ match /cartesCadeaux/{carteId} {
   }
 
   // ── Panneau « cartes cadeaux » d'un client (dans la fenêtre Clients) ──
+  // ── Création manuelle d'une fiche (ex. carte cadeau offerte à quelqu'un sans réservation) ──
+  function toggleNewClientForm(show) {
+    const box = document.getElementById('new-client-box');
+    const open = show == null ? box.style.display === 'none' : show;
+    box.style.display = open ? 'block' : 'none';
+    if (open) {
+      ['nc-prenom', 'nc-nom', 'nc-tel', 'nc-email'].forEach(id => { document.getElementById(id).value = ''; });
+      box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      setTimeout(() => document.getElementById('nc-prenom').focus(), 50);
+    }
+  }
+
+  async function saveNewClient(btn, withGift) {
+    const info = {
+      prenom: document.getElementById('nc-prenom').value.trim(),
+      nom: document.getElementById('nc-nom').value.trim(),
+      tel: document.getElementById('nc-tel').value.trim(),
+      email: document.getElementById('nc-email').value.trim(),
+    };
+    if (!info.prenom || !info.nom) { toast('Indiquez au moins le prénom et le nom', 'error'); return; }
+    if (info.tel && !normalizeClientTel(info.tel)) { toast('Numéro de téléphone invalide', 'error'); return; }
+    const key = clientKeyOf(info);
+    const deja = CLIENTS.find(c => c.id === key);
+    btn.disabled = true;
+    let ok = false;
+    try {
+      // Même logique qu'une réservation : retrouve le client existant (sans doublon) ou crée la fiche
+      ok = await upsertClientFromReservation(info, null);
+    } finally { btn.disabled = false; }
+    if (!ok) return;
+    if (deja) toast(`Ce client existait déjà : fiche mise à jour (${info.prenom} ${info.nom.toUpperCase()})`);
+    toggleNewClientForm(false);
+    const search = document.getElementById('clients-search');
+    if (search) { search.value = info.tel || `${info.prenom} ${info.nom}`; renderClients(); }
+    if (withGift) { giftPanelClientId = null; openGiftPanel(key); }
+  }
+
   function openGiftPanel(clientId) {
     giftPanelClientId = giftPanelClientId === clientId ? null : clientId;
     renderGiftPanel();
