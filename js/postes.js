@@ -209,7 +209,7 @@ const POSTES = [
     lat: 44.653821, lng: -0.3522097,
     icon: "🏗️",
     images: ["images/web/poste de la cale.jpg", "images/web/poste de la cale (2).jpg", "images/web/poste de la cale (3).jpg", "images/web/illustration poste cale.jpg"],
-    description: "Un poste accessible en véhicule toute l'année. Situé dans la zone carnassier du lac, il n'est généralement louable pour la carpe qu'en hiver. C'est un poste très intéressant, avec des hauts-fonds et une berge productive : c'est d'ailleurs ici que l'enduro 2024 a été remporté !",
+    description: "Un poste accessible en véhicule toute l'année. Situé dans la zone carnassier du lac, il n'est généralement louable pour la carpe qu'en hiver. C'est un poste très intéressant, avec des hauts-fonds et une berge productive : c'est d'ailleurs ici que l'enduro 2025 a été remporté !",
     poissons: ["Carpe commune", "Carpe linéaire", "Carpe koï", "Carpe miroir", "Esturgeon baeri", "Esturgeon noir", "Brochet", "Sandre", "Silure", "Black-bass", "Perche"],
     difficulte: "Facile",
     profondeur: "2–6m",
