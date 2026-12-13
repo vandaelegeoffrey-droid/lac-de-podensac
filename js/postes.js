@@ -72,7 +72,7 @@ const POSTES = [
     lat: 44.6518999, lng: -0.342419,
     icon: "🪴",
     images: ["images/web/poste 2.jpg"],
-    description: "Deuxième poste de la rive nord du lac, idéal pour 1 à 2 pêcheurs. À la belle saison, on y accède en véhicule directement depuis le parking principal ; en hiver, il ne se rejoint qu'en barque, mise à disposition gracieusement par le propriétaire. Avec son fond graveleux, ses encombres et sa berge d'en face à seulement 100 m, c'est un poste très favorable à la carpe : les poissons aiment s'y tenir, au plus près des arbres immergés. Attention : sur ce poste, un bas de ligne renforcé est indispensable.",
+    description: "Deuxième poste de la rive nord du lac, idéal pour 1 à 2 pêcheurs. À la belle saison, on y accède en véhicule directement depuis le parking principal ; en hiver, il ne se rejoint qu'en barque, mise à disposition gracieusement par le propriétaire. Avec son fond graveleux, ses encombres et sa berge d'en face à seulement 100 m, c'est un poste très favorable à la carpe : les poissons aiment s'y tenir, au plus près des arbres immergés. C'est d'ailleurs sur ce poste que l'enduro 2026 a été remporté ! Attention : sur ce poste, un bas de ligne renforcé est indispensable.",
     poissons: ["Carpe commune", "Carpe linéaire", "Carpe koï", "Carpe miroir", "Esturgeon baeri", "Esturgeon noir", "Brochet", "Sandre", "Silure", "Black-bass", "Perche"],
     difficulte: "Facile",
     profondeur: "2–8m",
