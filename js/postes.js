@@ -168,7 +168,7 @@ const POSTES = [
     icon: "🪵",
     images: ["images/web/poste 7 ponton.jpg"],
     description: "Un poste avec son ponton en bois de 22 m² : une plateforme stable et confortable qui surplombe l'eau, avec une vue imprenable sur le lac. Il laisse en revanche peu de place pour le campement. Accès direct depuis le parking central, toute l'année. Attention : ce poste se trouve dans la zone carnassier, il n'est donc généralement louable que pendant l'hiver.",
-    poissons: ["Carpe", "Tanche", "Brème", "Perche"],
+    poissons: ["Carpe commune", "Carpe linéaire", "Carpe koï", "Carpe miroir", "Esturgeon baeri", "Esturgeon noir", "Brochet", "Sandre", "Silure", "Black-bass", "Perche"],
     difficulte: "Facile",
     profondeur: "1,5–9m",
     fond: "Graveleux / Vaseux",
