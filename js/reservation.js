@@ -43,6 +43,7 @@ function parseFormule(formule) {
 // 25 € par nuitée), sauf si le tarif normal est plus avantageux (longs séjours).
 // Locations nautiques à tarif propre (par embarcation). Les formules absentes sont masquées.
 const TARIFS_LOCATION = {
+  'canoe':             { demi: 15, jour: 20 },
   'barque-sans-peche': { demi: 20, jour: 30 },
 };
 
