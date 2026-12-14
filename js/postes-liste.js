@@ -26,6 +26,7 @@ document.addEventListener('DOMContentLoaded', function () {
   function availInfo(p) {
     if (p.coming_soon) return { cls: 'partial', label: '🚧 Bientôt' };
     if (!p.disponible) return { cls: 'busy', label: '● Fermé' };
+    if (p.sur_demande) return { cls: 'partial', label: '📞 Sur demande' };
     const set = booked[p.id] || new Set();
     if (!set.has(today)) return { cls: 'available', label: '✓ Disponible' };
     const n = nextFree(p.id);
@@ -96,11 +97,12 @@ document.addEventListener('DOMContentLoaded', function () {
           <button class="modal__gallery-btn modal__gallery-btn--next" aria-label="Photo suivante" onclick="galleryNav(${p.id},1)">›</button>
           <div class="modal__gallery-dots">${imgs.map((_, i) => `<span class="modal__gallery-dot${i === 0 ? ' active' : ''}" onclick="galleryGoto(${p.id},${i})"></span>`).join('')}</div>` : ''}
       </div>` : '';
-    const canBook = p.disponible && !p.coming_soon;
+    const canBook = p.disponible && !p.coming_soon && !p.sur_demande;
     document.getElementById('modal-body').innerHTML = `
       ${gallery}
       <div class="modal__section">
         <p style="color:var(--gray-dark);line-height:1.8;">${esc(p.description)}</p>
+        ${p.sur_demande ? `<div style="margin-top:10px;padding:10px 14px;background:rgba(242,165,65,0.12);border-radius:8px;font-size:0.85rem;color:var(--accent-text);border-left:3px solid var(--accent);">📞 Ce poste se réserve uniquement sur demande, principalement en hiver.</div>` : ''}
         ${p.note ? `<div style="margin-top:10px;padding:10px 14px;background:rgba(61,138,128,0.08);border-radius:8px;font-size:0.82rem;color:var(--primary);border-left:3px solid var(--primary-light);">📋 ${esc(p.note)}</div>` : ''}
       </div>
       <div class="modal__section">
@@ -125,6 +127,8 @@ document.addEventListener('DOMContentLoaded', function () {
       <div style="display:flex;gap:12px;margin-top:4px;flex-wrap:wrap;">
         ${canBook
           ? `<button onclick="selectPosteAndBook(${p.id});closeModal();" class="btn btn--success btn--lg" style="flex:1;justify-content:center;">📅 Réserver ce poste</button>`
+          : p.sur_demande && p.disponible
+          ? `<a href="tel:0672514714" class="btn btn--success btn--lg" style="flex:1;justify-content:center;">📞 Réserver sur demande · 06 72 51 47 14</a>`
           : `<button class="btn btn--lg" style="flex:1;justify-content:center;background:#6c7a89;color:#fff;cursor:not-allowed;" disabled>${p.coming_soon ? '🚧 Ouverture prochaine' : '● Poste fermé pour le moment'}</button>`}
       </div>`;
     overlay.classList.add('open');

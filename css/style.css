@@ -1559,3 +1559,16 @@ p { margin-bottom: 0; }
 /* Récapitulatif : libellé et valeur séparés */
 .summary-line { gap: 14px; }
 .summary-line span:last-child { text-align: right; }
+
+/* Page Pêche : organisation du lac (deux zones, accès été / hiver) */
+.lac-zones { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
+.lac-zone { padding: 24px; text-align: left; }
+.lac-zone__icon { font-size: 1.8rem; margin-bottom: 8px; }
+.lac-zones__note { text-align: center; font-size: 0.92rem; color: var(--gray-dark); margin: 16px auto 0; max-width: 720px; }
+.lac-zones__note a { color: var(--primary); font-weight: 700; }
+.lac-acces { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; margin-top: 32px; }
+.lac-acces__item { background: var(--white); border-radius: var(--radius); padding: 20px; border: 1px solid rgba(0,0,0,0.07); }
+.lac-acces__item h3 { font-size: 1.05rem; margin-bottom: 8px; }
+.lac-acces__item p { font-size: 0.9rem; color: var(--gray-dark); line-height: 1.6; margin: 0; }
+.lac-acces__item--highlight { border: 2px solid var(--sage, #7bb79e); background: rgba(123,183,158,0.1); }
+[data-theme="dark"] .lac-acces__item { background: #162220; border-color: rgba(255,255,255,0.08); }

@@ -87,13 +87,19 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     if (typeof POSTES === 'undefined') return;
-    const filtered = filter ? POSTES.filter(p => filter.includes(p.id)) : POSTES;
+    const filtered = (filter ? POSTES.filter(p => filter.includes(p.id)) : POSTES).filter(p => !p.sur_demande);
     filtered.forEach(p => {
       const opt = document.createElement('option');
       opt.value = p.id;
       opt.textContent = `#${p.id} — ${p.nom}`;
       posteSelect.appendChild(opt);
     });
+    if (!filter && POSTES.some(p => p.sur_demande)) {
+      const info = document.createElement('option');
+      info.disabled = true;
+      info.textContent = 'Postes 7 à 10 : sur demande au 06 72 51 47 14';
+      posteSelect.appendChild(info);
+    }
     posteSelect.value = '';
   }
   updatePosteOptions(null);

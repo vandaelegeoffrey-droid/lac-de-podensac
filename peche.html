@@ -19,7 +19,7 @@
   <meta name="theme-color" content="#12302a">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,600;0,9..144,700;1,9..144,600;1,9..144,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=20261214f">
+  <link rel="stylesheet" href="css/style.css?v=20261214g">
   <link rel="stylesheet" href="css/theme.css?v=20261213u">
   <script src="js/darkmode.js"></script>
   <link rel="icon" href="images/favicon.png" type="image/png">
@@ -122,6 +122,46 @@
     #bathy-modal { display: none; }
     #bathy-modal.open { display: flex; }
   </style>
+
+  <!-- ORGANISATION DU LAC -->
+  <section class="section" id="organisation" style="padding-top:48px;padding-bottom:48px;">
+    <div class="container">
+      <div class="section-header text-center" style="margin-bottom:28px;">
+        <span class="section-label">Le concept</span>
+        <h2 class="section-title">Un lac, deux zones de pêche</h2>
+        <p class="section-subtitle">Le lac est partagé en deux, pour que chacun pêche dans de bonnes conditions.</p>
+      </div>
+      <div class="lac-zones">
+        <div class="why-card lac-zone">
+          <div class="lac-zone__icon">🦈</div>
+          <h3 class="why-card__title">Carnassier &amp; pêches de loisir</h3>
+          <p class="why-card__text">Au moins <strong>8,5 hectares</strong> réservés au carnassier (du bord, en barque ou avec votre embarcation) et aux pêches de loisir : coup, feeder, posé.</p>
+        </div>
+        <div class="why-card lac-zone">
+          <div class="lac-zone__icon">🎣</div>
+          <h3 class="why-card__title">Carpe en batterie</h3>
+          <p class="why-card__text">Au moins <strong>8,5 hectares</strong> pour la carpe en batterie, avec les postes 1 à 6.</p>
+        </div>
+      </div>
+      <p class="lac-zones__note">Selon les demandes, les zones de pêche peuvent être ajustées et agrandies.</p>
+
+      <div class="lac-acces">
+        <div class="lac-acces__item">
+          <h3>☀️ À la belle saison</h3>
+          <p>Tous les postes sont accessibles en véhicule.</p>
+        </div>
+        <div class="lac-acces__item">
+          <h3>❄️ En hiver</h3>
+          <p>Seuls 4 postes restent accessibles en véhicule : le poste 7 (Ponton Bois), le 8 (Ponton des Barques), le 9 (De la Cale) et le 10 (Des Iris). Les autres postes restent louables, mais on les rejoint en barque.</p>
+        </div>
+        <div class="lac-acces__item lac-acces__item--highlight">
+          <h3>🚣 Barque offerte en hiver</h3>
+          <p>Pour rejoindre votre poste, nous mettons gratuitement à votre disposition une grande barque avec moteur et batterie. Elle est à vous pour pêcher pendant tout le séjour, et nous changeons même la batterie si besoin.</p>
+        </div>
+      </div>
+      <p class="lac-zones__note">📞 Les postes 7 à 10 se réservent uniquement sur demande, principalement en hiver : appelez-nous au <a href="tel:0672514714">06 72 51 47 14</a> ou passez par la page <a href="contact.html">Contact</a>.</p>
+    </div>
+  </section>
 
   <!-- CARTE INTERACTIVE -->
   <section class="section map-section" id="carte">
@@ -1021,11 +1061,11 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
   <script src="js/firebase-config.js?v=20261212"></script>
-  <script src="js/postes.js?v=20261213p"></script>
+  <script src="js/postes.js?v=20261214g"></script>
   <script src="js/main.js?v=20261212"></script>
   <script src="js/social.js?v=20261212"></script>
-  <script src="js/reservation.js?v=20261214f"></script>
-  <script src="js/postes-liste.js?v=20261212"></script>
+  <script src="js/reservation.js?v=20261214g"></script>
+  <script src="js/postes-liste.js?v=20261214g"></script>
   <script>
     function emplSyncDuree() {
       const d1 = document.getElementById('f-empl-date')?.value;
