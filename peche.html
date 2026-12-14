@@ -725,44 +725,43 @@
                 </select>
               </div>
               <div class="form-group">
-                <label>Options à la location</label>
+                <label>Options à la location <span style="font-size:0.82rem;color:var(--gray);font-weight:400;">— choisissez la quantité</span></label>
                 <div class="boat-options-grid">
-                  <label class="boat-option-item">
-                    <input type="checkbox" class="bbq-opt-cb" data-price="30" data-label="Barnum / chapiteau" id="bbqopt-barnum">
-                    <span class="boat-option-item__icon">⛺</span>
-                    <span class="boat-option-item__label">Barnum / chapiteau</span>
-                    <span class="boat-option-item__price">+30 €</span>
-                  </label>
-                  <label class="boat-option-item">
-                    <input type="checkbox" class="bbq-opt-cb" data-price="15" data-label="Tables pliantes (lot de 4)" id="bbqopt-tables">
-                    <span class="boat-option-item__icon">🪑</span>
-                    <span class="boat-option-item__label">Tables pliantes (×4)</span>
-                    <span class="boat-option-item__price">+15 €</span>
-                  </label>
-                  <label class="boat-option-item">
-                    <input type="checkbox" class="bbq-opt-cb" data-price="10" data-label="Chaises pliantes (lot de 10)" id="bbqopt-chaises">
-                    <span class="boat-option-item__icon">💺</span>
-                    <span class="boat-option-item__label">Chaises pliantes (×10)</span>
-                    <span class="boat-option-item__price">+10 €</span>
-                  </label>
-                  <label class="boat-option-item">
-                    <input type="checkbox" class="bbq-opt-cb" data-price="10" data-label="Glacière 50L" id="bbqopt-glaciere">
-                    <span class="boat-option-item__icon">🧊</span>
-                    <span class="boat-option-item__label">Glacière 50L</span>
-                    <span class="boat-option-item__price">+10 €</span>
-                  </label>
-                  <label class="boat-option-item">
-                    <input type="checkbox" class="bbq-opt-cb" data-price="10" data-label="Enceinte Bluetooth" id="bbqopt-bluetooth">
-                    <span class="boat-option-item__icon">🔊</span>
-                    <span class="boat-option-item__label">Enceinte Bluetooth</span>
-                    <span class="boat-option-item__price">+10 €</span>
-                  </label>
-                  <label class="boat-option-item">
-                    <input type="checkbox" class="bbq-opt-cb" data-price="15" data-label="Barbecue supplémentaire" id="bbqopt-bbq">
-                    <span class="boat-option-item__icon">🔥</span>
-                    <span class="boat-option-item__label">Barbecue supplémentaire</span>
-                    <span class="boat-option-item__price">+15 €</span>
-                  </label>
+                  <div class="boat-option-item bbq-opt-item">
+                    <span class="boat-option-item__icon" aria-hidden="true">🎪</span>
+                    <span class="boat-option-item__label">Barnum / chapiteau 3 m × 3 m<small class="bbq-opt-item__meta">30 € l'unité · 2 disponibles</small></span>
+                    <select class="form-control bbq-opt-qty" id="bbqopt-barnum" data-price="30" data-label="Barnum 3×3 m" aria-label="Quantité : Barnum / chapiteau 3 m × 3 m"><option value="0">0</option><option value="1">1</option><option value="2">2</option></select>
+                  </div>
+                  <div class="boat-option-item bbq-opt-item">
+                    <span class="boat-option-item__icon" aria-hidden="true">🍽️</span>
+                    <span class="boat-option-item__label">Tables pliantes<small class="bbq-opt-item__meta">10 € l'unité · 10 disponibles</small></span>
+                    <select class="form-control bbq-opt-qty" id="bbqopt-tables" data-price="10" data-label="Table pliante" aria-label="Quantité : Tables pliantes"><option value="0">0</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option></select>
+                  </div>
+                  <div class="boat-option-item bbq-opt-item">
+                    <span class="boat-option-item__icon" aria-hidden="true">🪑</span>
+                    <span class="boat-option-item__label">Bancs pliants<small class="bbq-opt-item__meta">5 € l'unité · 20 disponibles</small></span>
+                    <select class="form-control bbq-opt-qty" id="bbqopt-bancs" data-price="5" data-label="Banc pliant" aria-label="Quantité : Bancs pliants"><option value="0">0</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option><option value="11">11</option><option value="12">12</option><option value="13">13</option><option value="14">14</option><option value="15">15</option><option value="16">16</option><option value="17">17</option><option value="18">18</option><option value="19">19</option><option value="20">20</option></select>
+                  </div>
+                  <div class="boat-option-item bbq-opt-item">
+                    <span class="boat-option-item__icon" aria-hidden="true">🧊</span>
+                    <span class="boat-option-item__label">Glacière 50 L<small class="bbq-opt-item__meta">10 € la journée · 1 disponible</small></span>
+                    <select class="form-control bbq-opt-qty" id="bbqopt-glaciere" data-price="10" data-label="Glacière 50 L" aria-label="Quantité : Glacière 50 L"><option value="0">0</option><option value="1">1</option></select>
+                  </div>
+                  <div class="boat-option-item bbq-opt-item">
+                    <span class="boat-option-item__icon" aria-hidden="true">🔊</span>
+                    <span class="boat-option-item__label">Enceinte Bluetooth<small class="bbq-opt-item__meta">10 € la journée · 1 disponible</small></span>
+                    <select class="form-control bbq-opt-qty" id="bbqopt-bluetooth" data-price="10" data-label="Enceinte Bluetooth" aria-label="Quantité : Enceinte Bluetooth"><option value="0">0</option><option value="1">1</option></select>
+                  </div>
+                  <div class="boat-option-item bbq-opt-item">
+                    <span class="boat-option-item__icon" aria-hidden="true">🔥</span>
+                    <span class="boat-option-item__label">Brasero<small class="bbq-opt-item__meta">30 € la journée · 1 disponible</small></span>
+                    <select class="form-control bbq-opt-qty" id="bbqopt-brasero" data-price="30" data-label="Brasero" aria-label="Quantité : Brasero"><option value="0">0</option><option value="1">1</option></select>
+                  </div>
+                  <div class="boat-option-item bbq-opt-item">
+                    <span class="boat-option-item__icon" aria-hidden="true">🍖</span>
+                    <span class="boat-option-item__label">Barbecue supplémentaire<small class="bbq-opt-item__meta">15 € la journée</small></span>
+                    <select class="form-control bbq-opt-qty" id="bbqopt-bbq" data-price="15" data-label="Barbecue supplémentaire" aria-label="Quantité : Barbecue supplémentaire"><option value="0">0</option><option value="1">1</option></select>
+                  </div>
                 </div>
               </div>
             </div>
@@ -1030,7 +1029,7 @@
   <script src="js/postes.js?v=20261213p"></script>
   <script src="js/main.js?v=20261212"></script>
   <script src="js/social.js?v=20261212"></script>
-  <script src="js/reservation.js?v=20261214c"></script>
+  <script src="js/reservation.js?v=20261214d"></script>
   <script src="js/postes-liste.js?v=20261212"></script>
   <script>
     function emplSyncDuree() {
