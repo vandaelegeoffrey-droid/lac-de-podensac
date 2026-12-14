@@ -1571,7 +1571,7 @@
             </div>
             <div class="nrm-field">
               <label class="nrm-label">Tarif / nuit (€)</label>
-              <input type="number" class="nrm-input" id="nrm-cc-tarif" value="13" min="1" onchange="nrmUpdatePrice()">
+              <input type="number" class="nrm-input" id="nrm-cc-tarif" value="15" min="1" onchange="nrmUpdatePrice()">
             </div>
           </div>
           <div class="nrm-row">
@@ -1614,7 +1614,7 @@
             </div>
             <div class="nrm-field">
               <label class="nrm-label">Tarif / nuit (€)</label>
-              <input type="number" class="nrm-input" id="nrm-tente-tarif" value="13" min="1" onchange="nrmUpdatePrice()">
+              <input type="number" class="nrm-input" id="nrm-tente-tarif" value="15" min="1" onchange="nrmUpdatePrice()">
             </div>
           </div>
           <div class="nrm-row">
@@ -3758,7 +3758,7 @@
       el.textContent = dureeTxt; el.style.display = dureeTxt ? '' : 'none';
 
     } else if (nrmType === 'campingcar') {
-      const tarif = parseInt(document.getElementById('nrm-cc-tarif').value)||13;
+      const tarif = parseInt(document.getElementById('nrm-cc-tarif').value)||15;
       const kwh = parseFloat(document.getElementById('nrm-cc-kwh').value)||0;
       const kwhTarif = parseFloat(document.getElementById('nrm-cc-kwh-tarif').value)||3;
       const nbNuits = Math.max(parseInt(document.getElementById('nrm-cc-nuits').value)||1, 1);
@@ -3771,7 +3771,7 @@
       el.textContent = dureeTxt; el.style.display = dureeTxt ? '' : 'none';
 
     } else if (nrmType === 'tente') {
-      const tarif = parseInt(document.getElementById('nrm-tente-tarif').value)||13;
+      const tarif = parseInt(document.getElementById('nrm-tente-tarif').value)||15;
       const nbNuits = Math.max(parseInt(document.getElementById('nrm-tente-nuits').value)||1, 1);
       const elec = document.getElementById('nrm-tente-elec').checked;
       const elecTarif = 3;
@@ -3821,6 +3821,9 @@
     { const g = document.getElementById('nrm-client-gifts'); if (g) { g.style.display = 'none'; g.innerHTML = ''; } }
     document.getElementById('nrm-acompte').value = 0;
     document.getElementById('nrm-price-override').value = '';
+    // Tarif emplacement tente / van / camping-car en vigueur (15 €/nuit depuis le 14/12/2026)
+    document.getElementById('nrm-cc-tarif').value = 15;
+    document.getElementById('nrm-tente-tarif').value = 15;
     document.querySelector('input[name="nrm-status"][value="pending"]').checked = true;
     nrmPaiements = []; document.getElementById('nrm-paiements').innerHTML = '';
     document.querySelectorAll('.nrm-moyen-btn').forEach(b => b.classList.remove('active'));
@@ -4069,7 +4072,7 @@
         if(!dateDebut){toast('Date arrivée requise','error');btn.disabled=false;btn.textContent='Enregistrer';return;}
         nrmComputeCCFin();
         const dateFin=document.getElementById('nrm-date-cc-fin').value||dateDebut;
-        const tarif=parseInt(document.getElementById('nrm-cc-tarif').value)||13;
+        const tarif=parseInt(document.getElementById('nrm-cc-tarif').value)||15;
         const kwh=parseFloat(document.getElementById('nrm-cc-kwh').value)||0;
         const kwhTarif=parseFloat(document.getElementById('nrm-cc-kwh-tarif').value)||3;
         const elecPrice=Math.round(kwh*kwhTarif*100)/100;
@@ -4082,7 +4085,7 @@
         if(!dateDebut){toast('Date arrivée requise','error');btn.disabled=false;btn.textContent='Enregistrer';return;}
         nrmComputeTenteFin();
         const dateFin=document.getElementById('nrm-date-tente-fin').value||dateDebut;
-        const tarif=parseInt(document.getElementById('nrm-tente-tarif').value)||13;
+        const tarif=parseInt(document.getElementById('nrm-tente-tarif').value)||15;
         const nbNuits=Math.max(1,parseInt(document.getElementById('nrm-tente-nuits').value)||1);
         const elec=document.getElementById('nrm-tente-elec').checked;
         const totalPrice=tarif*nbNuits+(elec?3*nbNuits:0);

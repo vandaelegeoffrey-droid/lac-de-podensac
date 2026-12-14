@@ -41,6 +41,8 @@ function parseFormule(formule) {
 
 // Tarif par pêcheur. À partir de 5 pêcheurs : tarif groupe (demi 10 €, journée 15 €,
 // 25 € par nuitée), sauf si le tarif normal est plus avantageux (longs séjours).
+// Emplacement tente / van / camping-car, par nuit et par unité
+const TARIF_EMPLACEMENT_NUIT = 15;
 const TARIF_GROUPE = { seuil: 5, demi: 10, jour: 15, nuit: 25 };
 function prixParPecheur(fType, duree, nb, groupeApplicable) {
   const tarifs = window.TARIFS_NUITS || { 1:35,2:70,3:90,4:110,5:130,6:150,7:170 };
@@ -225,7 +227,7 @@ document.addEventListener('DOMContentLoaded', function () {
       const duree   = (date && dateFin) ? Math.max(1, Math.round((new Date(dateFin) - new Date(date)) / 86400000)) : 1;
       const unites  = parseInt(el('f-empl-unites')?.value || 1);
       const materielPrice = calcMaterielPrice();
-      const emplBase  = duree * unites * 13;
+      const emplBase  = duree * unites * TARIF_EMPLACEMENT_NUIT;
       const emplTotal = emplBase + materielPrice;
 
       if (el('sum-date'))  el('sum-date').textContent  = date ? formatDateFR(date) : '—';
@@ -237,7 +239,7 @@ document.addEventListener('DOMContentLoaded', function () {
       if (el('sum-empl-unites')) el('sum-empl-unites').textContent = `${unites} unité${unites > 1 ? 's' : ''}`;
       const emplLine = el('sum-empl-line');
       if (emplLine) emplLine.style.display = dateFin ? '' : 'none';
-      if (el('sum-empl')) el('sum-empl').textContent = dateFin ? `${duree} nuits × ${unites} unité${unites>1?'s':''} × 13 € = ${emplBase} €` : '—';
+      if (el('sum-empl')) el('sum-empl').textContent = dateFin ? `${duree} nuits × ${unites} unité${unites>1?'s':''} × ${TARIF_EMPLACEMENT_NUIT} € = ${emplBase} €` : '—';
       const matLine = el('sum-materiel-line');
       if (matLine) matLine.style.display = materielPrice > 0 ? '' : 'none';
       if (el('sum-materiel')) el('sum-materiel').textContent = materielPrice > 0 ? `+${materielPrice} €` : '—';
@@ -467,7 +469,7 @@ document.addEventListener('DOMContentLoaded', function () {
   const finInput = el('f-date-fin');
   if (finInput) finInput.addEventListener('change', updateFormuleFromDates);
   document.querySelectorAll('input[name="formule"]').forEach(r => r.addEventListener('change', () => { updateMaterielUI(); updateSummary(); updateDepartureDate(); }));
-  ['f-empl-date','f-empl-date-fin','f-empl-nb'].forEach(id => {
+  ['f-empl-date','f-empl-date-fin','f-empl-nb','f-empl-unites'].forEach(id => {
     const e = el(id);
     if (e) e.addEventListener('change', updateSummary);
   });
@@ -660,7 +662,7 @@ document.addEventListener('DOMContentLoaded', function () {
         }
 
         const materielPrice = calcMaterielPrice();
-        const tarifNuit = 13;
+        const tarifNuit = TARIF_EMPLACEMENT_NUIT;
         const unites = parseInt(el('f-empl-unites')?.value || 1);
         total = tarifNuit * duree * unites + materielPrice;
 
