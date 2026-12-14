@@ -1532,3 +1532,8 @@ p { margin-bottom: 0; }
   .footer img,
   .hero img { filter: invert(1) hue-rotate(180deg); }
 }
+
+/* Options de l'emplacement barbecue : choix de quantité */
+.bbq-opt-item { cursor: default; padding: 10px 12px; }
+.bbq-opt-item__meta { display: block; font-size: 0.78rem; font-weight: 500; color: var(--gray); margin-top: 2px; }
+.bbq-opt-item .bbq-opt-qty { width: 72px; flex-shrink: 0; padding: 6px 8px; text-align: center; }

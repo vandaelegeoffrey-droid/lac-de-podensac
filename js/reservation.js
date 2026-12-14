@@ -47,6 +47,12 @@ const TARIFS_LOCATION = {
   'barque-sans-peche': { demi: 20, jour: 30 },
 };
 
+// Options louées avec l'emplacement barbecue (quantités choisies > 0)
+function bbqOptions() {
+  return Array.from(document.querySelectorAll('.bbq-opt-qty'))
+    .map(sel => ({ label: sel.dataset.label || sel.id, price: parseInt(sel.dataset.price) || 0, qty: parseInt(sel.value) || 0 }))
+    .filter(o => o.qty > 0);
+}
 // Emplacement tente / van / camping-car, par nuit et par unité
 const TARIF_EMPLACEMENT_NUIT = 15;
 const TARIF_GROUPE = { seuil: 5, demi: 10, jour: 15, nuit: 25 };
@@ -235,8 +241,7 @@ document.addEventListener('DOMContentLoaded', function () {
       const nb     = parseInt(el('f-bbq-nb')?.value || 1);
       const basePrice = 5 * nb;
 
-      const optCbs = document.querySelectorAll('.bbq-opt-cb:checked');
-      const optsPrice = Array.from(optCbs).reduce((s, cb) => s + (parseInt(cb.dataset.price) || 0), 0);
+      const optsPrice = bbqOptions().reduce((s, o) => s + o.qty * o.price, 0);
       const total = basePrice + optsPrice;
 
       if (el('sum-date'))  el('sum-date').textContent  = date ? formatDateFR(date) : '—';
@@ -510,7 +515,7 @@ document.addEventListener('DOMContentLoaded', function () {
     const e = el(id);
     if (e) e.addEventListener('change', updateSummary);
   });
-  document.querySelectorAll('.bbq-opt-cb').forEach(cb => cb.addEventListener('change', updateSummary));
+  document.querySelectorAll('.bbq-opt-qty').forEach(sel => sel.addEventListener('change', updateSummary));
   const f4c = el('f-4canne');
   if (f4c) f4c.addEventListener('change', updateSummary);
 
@@ -666,14 +671,14 @@ document.addEventListener('DOMContentLoaded', function () {
           return;
         }
 
-        const optCbs    = document.querySelectorAll('.bbq-opt-cb:checked');
-        const optsPrice = Array.from(optCbs).reduce((s, cb) => s + (parseInt(cb.dataset.price) || 0), 0);
+        const opts      = bbqOptions();
+        const optsPrice = opts.reduce((s, o) => s + o.qty * o.price, 0);
         const basePrice = 5 * nb;
         total = basePrice + optsPrice;
 
         Object.assign(booking, {
           type: 'emplacement-bbq', date, creneau, nb,
-          options: Array.from(optCbs).map(cb => cb.dataset.label || cb.id),
+          options: opts.map(o => `${o.label} ×${o.qty} (${o.qty * o.price} €)`),
           optionsPrice: optsPrice,
           totalPrice: total,
         });
@@ -808,10 +813,10 @@ document.addEventListener('DOMContentLoaded', function () {
   }
 
   // Options de l'emplacement barbecue : carte sélectionnée
-  document.querySelectorAll('.bbq-opt-cb').forEach(cb => {
-    cb.addEventListener('change', function() {
-      const card = this.closest('.boat-option-item, [class*="opt-item"]');
-      if (card) card.classList.toggle('selected', this.checked);
+  document.querySelectorAll('.bbq-opt-qty').forEach(sel => {
+    sel.addEventListener('change', function() {
+      const card = this.closest('.boat-option-item');
+      if (card) card.classList.toggle('selected', (parseInt(this.value) || 0) > 0);
     });
   });
 
