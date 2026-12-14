@@ -1027,6 +1027,7 @@
       -webkit-overflow-scrolling: touch;
       box-sizing: border-box;
       padding: 16px;
+      display: flex; flex-direction: column; /* margin:auto du modal = centré, sans couper le haut quand il est plus grand que l'écran */
       opacity: 0; pointer-events: none; transition: opacity 0.2s;
     }
     .new-res-overlay.open { opacity: 1; pointer-events: all; }
@@ -1037,8 +1038,7 @@
       box-shadow: 0 24px 60px rgba(0,0,0,0.3);
       margin: auto;
       position: relative;
-      top: 50%;
-      transform: translateY(-50%);
+      flex-shrink: 0;
       transition: none;
     }
     .new-res-modal__head {
@@ -1238,7 +1238,7 @@
       <div class="admin-nav__right">
         <span class="admin-user" id="admin-user-email"></span>
         <button type="button" id="admin-install-btn" onclick="installAdminApp()" style="display:none;font-size:0.75rem;padding:4px 8px;border-radius:6px;border:1px solid #3d8a80;background:#3d8a80;color:#fff;cursor:pointer;white-space:nowrap;">📲 Installer l'appli</button>
-        <span id="admin-version" title="Version de l'admin chargée" style="font-size:0.68rem;opacity:0.6;white-space:nowrap;">v 2026-12-13 · 20h35</span>
+        <span id="admin-version" title="Version de l'admin chargée" style="font-size:0.68rem;opacity:0.6;white-space:nowrap;">v 2026-12-14 · 21h30</span>
         <button class="btn-logout" id="messages-btn" onclick="openMessagesModal()">✉️ Messages<span id="messages-badge" style="display:none;margin-left:5px;background:#d64541;color:#fff;border-radius:10px;padding:0 6px;font-size:0.7rem;font-weight:700;"></span></button>
         <button class="btn-logout" id="clients-btn" onclick="openClientsModal()">👤 Clients</button>
         <button class="btn-logout" id="partners-btn" onclick="openPartnersModal()">🤝 Partenaires</button>
