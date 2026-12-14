@@ -41,6 +41,11 @@ function parseFormule(formule) {
 
 // Tarif par pêcheur. À partir de 5 pêcheurs : tarif groupe (demi 10 €, journée 15 €,
 // 25 € par nuitée), sauf si le tarif normal est plus avantageux (longs séjours).
+// Locations nautiques à tarif propre (par embarcation). Les formules absentes sont masquées.
+const TARIFS_LOCATION = {
+  'barque-sans-peche': { demi: 20, jour: 30 },
+};
+
 // Emplacement tente / van / camping-car, par nuit et par unité
 const TARIF_EMPLACEMENT_NUIT = 15;
 const TARIF_GROUPE = { seuil: 5, demi: 10, jour: 15, nuit: 25 };
@@ -129,8 +134,32 @@ document.addEventListener('DOMContentLoaded', function () {
     if (el('sum-duree-line'))  el('sum-duree-line').style.display   = (cfg.formule || cfg.emplacement) ? '' : 'none';
     if (el('sum-nb-line'))     el('sum-nb-line').style.display      = cfg.nbPecheurs ? '' : 'none';
 
+    updateFormuleCards(type);
     updateMaterielUI();
     updateSummary();
+  }
+
+  // Prix affichés sur les cartes « Formule » : tarif propre aux locations (ex. barque),
+  // formules non proposées masquées ; sinon tarifs pêche d'origine.
+  function updateFormuleCards(type) {
+    const loc = TARIFS_LOCATION[type];
+    document.querySelectorAll('input[name="formule"]').forEach(r => {
+      const label = r.closest('label');
+      const priceEl = label && label.querySelector('.form-radio__price');
+      if (!label || !priceEl) return;
+      if (priceEl.dataset.orig == null) priceEl.dataset.orig = priceEl.textContent;
+      const { type: fType } = parseFormule(r.value);
+      if (loc) {
+        const p = loc[fType];
+        const ok = p != null;
+        label.style.display = ok ? '' : 'none';
+        if (!ok && r.checked) r.checked = false;
+        if (ok) priceEl.textContent = `${p} €`;
+      } else {
+        label.style.display = '';
+        priceEl.textContent = priceEl.dataset.orig;
+      }
+    });
   }
 
   // ── Gestion de la catégorie (premier niveau) ─────────────────
@@ -266,7 +295,10 @@ document.addEventListener('DOMContentLoaded', function () {
       fType === 'jour' ? 'Journée (12h)' :
       fType === 'nuit' ? `${duree} nuit${duree > 1 ? 's' : ''}` : rawFormule
     ) : '—';
-    const { prix: unitPrice, groupe: tarifGroupe } = prixParPecheur(fType, duree, nb, !!cfg.peche);
+    const locTarif = TARIFS_LOCATION[activity];
+    const { prix: unitPrice, groupe: tarifGroupe } = locTarif && locTarif[fType] != null
+      ? { prix: locTarif[fType], groupe: false }
+      : prixParPecheur(fType, duree, nb, !!cfg.peche);
     const formuleWithPrice = rawFormule && cfg.peche && nb > 1
       ? `${formuleLabel} · ${unitPrice} € × ${nb} pêcheurs${tarifGroupe ? ' (tarif groupe)' : ''}`
       : formuleLabel;
@@ -314,7 +346,7 @@ document.addEventListener('DOMContentLoaded', function () {
       const total = basePrice + opts.accompPrice + opts.canne4Price + materielPrice;
       if (el('sum-total')) el('sum-total').textContent = `${total} €`;
 
-      if (el('sum-par-pers-line')) el('sum-par-pers-line').style.display = '';
+      if (el('sum-par-pers-line')) el('sum-par-pers-line').style.display = cfg.peche ? '' : 'none';
       if (el('sum-par-pers')) el('sum-par-pers').textContent = `${unitPrice} €/pêcheur${tarifGroupe ? ' · tarif groupe' : ''}`;
 
       const accompLine = el('sum-accompagnant-line');
@@ -699,7 +731,10 @@ document.addEventListener('DOMContentLoaded', function () {
 
         const tarifs       = window.TARIFS_NUITS || {1:35,2:70,3:90,4:110,5:130,6:150,7:170};
         const nbPecheurs   = cfg.poste ? parseInt(el('f-nb')?.value || 1) : 1;
-        const { prix: unitPrice, groupe: tarifGroupe } = prixParPecheur(fType, duree, nbPecheurs, !!cfg.peche);
+        const locTarif     = TARIFS_LOCATION[activity];
+        const { prix: unitPrice, groupe: tarifGroupe } = locTarif && locTarif[fType] != null
+          ? { prix: locTarif[fType], groupe: false }
+          : prixParPecheur(fType, duree, nbPecheurs, !!cfg.peche);
         const formuleLabel = fType === 'demi' ? 'Demi-journée' : fType === 'jour' ? 'Journée' : `${duree} nuit${duree>1?'s':''}`;
         const materielPrice    = calcMaterielPrice();
         const selectedMateriel = Array.from(document.querySelectorAll('.materiel-cb:checked')).map(cb => cb.dataset.id);
