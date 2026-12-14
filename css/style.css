@@ -1537,3 +1537,25 @@ p { margin-bottom: 0; }
 .bbq-opt-item { cursor: default; padding: 10px 12px; }
 .bbq-opt-item__meta { display: block; font-size: 0.78rem; font-weight: 500; color: var(--gray); margin-top: 2px; }
 .bbq-opt-item .bbq-opt-qty { width: 72px; flex-shrink: 0; padding: 6px 8px; text-align: center; }
+
+/* Réservation : choix de la catégorie et de l'activité en cartes lisibles */
+.cat-grid, .act-group { display: grid; gap: 8px; }
+.cat-grid { grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); }
+.act-group { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+.form-group label.cat-card, .form-group label.act-card {
+  display: flex; align-items: center; gap: 10px; margin: 0;
+  padding: 10px 14px; border: 2px solid rgba(0,0,0,0.08); border-radius: var(--radius);
+  background: var(--white); cursor: pointer; transition: border-color .2s, background .2s;
+  text-transform: none; letter-spacing: 0; font-size: 0.92rem; font-weight: 600; color: var(--dark);
+}
+.form-group label.cat-card:has(input:checked), .form-group label.act-card:has(input:checked) {
+  border-color: var(--primary); background: rgba(47,107,87,0.08);
+}
+.cat-card input, .act-card input { accent-color: var(--primary); flex-shrink: 0; margin: 0; }
+.cat-card__icon, .act-card__icon { font-size: 1.15rem; flex-shrink: 0; }
+.act-card__body { display: flex; flex-direction: column; min-width: 0; }
+.act-card__note { font-size: 0.78rem; font-weight: 500; color: var(--gray); margin-top: 1px; }
+[data-theme="dark"] .form-group label.cat-card, [data-theme="dark"] .form-group label.act-card { background: #162220; border-color: rgba(255,255,255,0.08); color: #e8efe9; }
+/* Récapitulatif : libellé et valeur séparés */
+.summary-line { gap: 14px; }
+.summary-line span:last-child { text-align: right; }
