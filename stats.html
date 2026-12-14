@@ -225,10 +225,115 @@
     .page-btn:disabled { opacity: 0.35; cursor: default; }
     .page-info { font-size: 0.78rem; color: var(--gray); }
 
+    /* MOIS : barre N-1 */
+    .month-row { cursor: pointer; }
+    .month-row:hover { background: var(--bg); }
+    .bar-stack { flex: 1; display: flex; flex-direction: column; gap: 3px; }
+    .bar-prev-track { height: 5px; border-radius: 3px; background: transparent; }
+    .bar-prev { height: 100%; border-radius: 3px; background: #b9c4c2; }
+    .month-legend { display: flex; gap: 16px; font-size: 0.75rem; color: var(--gray); margin: -4px 0 10px; flex-wrap: wrap; }
+    .month-legend i { display: inline-block; width: 14px; height: 8px; border-radius: 3px; margin-right: 5px; vertical-align: middle; }
+    .ca-matrix td.month-cal { cursor: pointer; text-decoration: underline dotted; }
+
+    /* INFOBULLE */
+    .viz-tip {
+      position: fixed; z-index: 3000; display: none; pointer-events: none;
+      background: #1a2b29; color: #fff; font-size: 0.78rem; line-height: 1.45;
+      padding: 8px 11px; border-radius: 9px; max-width: 280px; box-shadow: 0 4px 16px rgba(0,0,0,.25);
+    }
+    .up { color: var(--success) !important; } .down { color: var(--danger) !important; }
+    .viz-tip .up { color: #8fdc95 !important; } .viz-tip .down { color: #ff9b8f !important; }
+
+    /* CALENDRIER DU MOIS */
+    .cal-overlay { display: none; position: fixed; inset: 0; z-index: 1900; background: rgba(0,0,0,0.5); align-items: center; justify-content: center; padding: 12px; }
+    .cal-overlay.open { display: flex; }
+    .cal-panel { background: var(--white); border-radius: 18px; width: 100%; max-width: 920px; max-height: 94vh; overflow-y: auto; box-shadow: 0 8px 40px rgba(0,0,0,.25); padding: 16px 18px 18px; }
+    .cal-head { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
+    .cal-head h3 { flex: 1; text-align: center; font-size: 1.15rem; color: var(--primary-dark); }
+    .cal-nav { background: var(--bg); border: none; border-radius: 10px; width: 38px; height: 38px; font-size: 1.1rem; cursor: pointer; color: var(--primary-dark); font-weight: 800; }
+    .cal-nav:hover { background: var(--border); }
+    .cal-summary { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 8px; margin-bottom: 14px; }
+    .cal-kpi { background: var(--bg); border-radius: 10px; padding: 8px 10px; }
+    .cal-kpi b { display: block; font-size: 1.05rem; color: var(--primary-dark); }
+    .cal-kpi span { font-size: 0.7rem; color: var(--gray); font-weight: 600; }
+    .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; }
+    .cal-dow { text-align: center; font-size: 0.72rem; font-weight: 800; color: var(--gray); padding: 2px 0; }
+    .cal-dow.we { color: var(--accent); }
+    .cal-day { border-radius: 10px; min-height: 78px; padding: 6px 7px; position: relative; background: var(--bg); border: 2px solid transparent; display: flex; flex-direction: column; gap: 1px; }
+    .cal-day.empty { background: transparent; }
+    .cal-day.clickable { cursor: pointer; }
+    .cal-day.clickable:hover { border-color: var(--primary-dark); }
+    .cal-day.today { border-color: var(--accent); }
+    .cal-day.lvl-1 { background: #e1f1ed; } .cal-day.lvl-2 { background: #bfe0d8; }
+    .cal-day.lvl-3 { background: #8cc6b9; } .cal-day.lvl-4 { background: #3d8a80; color: #fff; }
+    .cal-num { font-size: 0.78rem; font-weight: 800; color: var(--gray); }
+    .cal-day.we .cal-num { color: var(--accent); }
+    .cal-day.lvl-4 .cal-num, .cal-day.lvl-4 .cal-nb, .cal-day.lvl-4 .cal-ca, .cal-day.lvl-4 .cal-nights { color: #fff; }
+    .cal-nb { font-size: 0.74rem; font-weight: 700; color: #1a2b29; }
+    .cal-ca { font-size: 0.95rem; font-weight: 900; color: var(--primary-dark); }
+    .cal-none { font-size: 0.8rem; color: #c3cdcb; }
+    .cal-nights { position: absolute; top: 5px; right: 6px; font-size: 0.66rem; font-weight: 700; color: var(--primary-dark); }
+    .cal-foot { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 12px; flex-wrap: wrap; font-size: 0.72rem; color: var(--gray); }
+    .cal-scale { display: flex; align-items: center; gap: 3px; }
+    .cal-scale i { width: 18px; height: 12px; border-radius: 3px; display: inline-block; }
+
+    /* GRAPHIQUES DE PILOTAGE */
+    .viz-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 16px; margin-bottom: 24px; }
+    .viz-card { background: var(--white); border-radius: 14px; box-shadow: var(--shadow); padding: 16px 18px; min-width: 0; }
+    .viz-card.wide { grid-column: 1 / -1; }
+    .viz-card h4 { font-size: 0.9rem; color: var(--primary-dark); margin-bottom: 3px; }
+    .viz-card .viz-help { font-size: 0.73rem; color: var(--gray); margin-bottom: 12px; }
+    .viz-empty { font-size: 0.82rem; color: var(--gray); padding: 14px 0; text-align: center; }
+    .viz-note { font-size: 0.78rem; color: #1a2b29; margin-top: 10px; background: var(--bg); padding: 8px 10px; border-radius: 8px; }
+    .viz-legend { display: flex; gap: 16px; font-size: 0.75rem; color: var(--gray); margin-top: 6px; flex-wrap: wrap; }
+    .viz-legend .sw { display: inline-block; width: 16px; height: 3px; border-radius: 2px; vertical-align: middle; margin-right: 6px; }
+    .viz-legend .sw.cur { background: var(--primary); } .viz-legend .sw.prev { background: #9aa8a6; }
+    .hb-row { display: grid; grid-template-columns: 1fr auto; column-gap: 10px; row-gap: 3px; padding: 5px 6px; border-radius: 8px; font-size: 0.8rem; align-items: baseline; }
+    .hb-row.drill-trigger:hover { background: var(--bg); }
+    .hb-label { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .hb-val { text-align: right; font-weight: 800; color: var(--primary-dark); white-space: nowrap; }
+    .hb-val small { font-weight: 600; color: var(--gray); font-size: 0.7rem; margin-left: 6px; }
+    .hb-track { grid-column: 1 / -1; height: 10px; background: var(--bg); border-radius: 5px; overflow: hidden; }
+    .hb-fill { height: 100%; background: var(--primary); border-radius: 0 5px 5px 0; }
+    .vb-wrap { display: flex; gap: 6px; align-items: flex-end; height: 190px; }
+    .vb-col { flex: 1; display: flex; flex-direction: column; align-items: center; height: 100%; border-radius: 8px; padding: 2px 0; }
+    .vb-col.drill-trigger:hover { background: var(--bg); }
+    .vb-val { font-size: 0.68rem; font-weight: 800; color: var(--primary-dark); white-space: nowrap; }
+    .vb-track { flex: 1; width: 62%; display: flex; align-items: flex-end; }
+    .vb-fill { width: 100%; background: var(--primary); border-radius: 4px 4px 0 0; min-height: 0; }
+    .vb-fill.we { background: var(--accent); }
+    .vb-label { font-size: 0.75rem; font-weight: 800; margin-top: 4px; }
+    .vb-sub { font-size: 0.66rem; color: var(--gray); }
+    .line-chart { width: 100%; height: auto; display: block; touch-action: pan-y; }
+    .lc-grid { stroke: #e6ecea; stroke-width: 1; }
+    .lc-axis { font-size: 10px; fill: #7a8e8b; }
+    .lc-cur { fill: none; stroke: var(--primary); stroke-width: 2.5; stroke-linejoin: round; }
+    .lc-cur.future { stroke-dasharray: 5 4; opacity: .7; }
+    .lc-prev { fill: none; stroke: #9aa8a6; stroke-width: 2; stroke-linejoin: round; }
+    .lc-today { stroke: var(--accent); stroke-width: 1; stroke-dasharray: 3 3; }
+    .lc-cross { stroke: #1a2b29; stroke-width: 1; opacity: .35; }
+    .lc-dot { fill: var(--primary); stroke: #fff; stroke-width: 2; }
+    .lc-dot.prev { fill: #9aa8a6; }
+    .lc-endlabel { font-size: 11px; font-weight: 800; fill: #2a6059; }
+    .lc-endlabel.muted { fill: #7a8e8b; }
+    .cl-kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
+    .cl-kpis div { background: var(--bg); border-radius: 10px; padding: 8px 10px; }
+    .cl-kpis b { display: block; font-size: 1.1rem; color: var(--primary-dark); }
+    .cl-kpis span { font-size: 0.7rem; color: var(--gray); font-weight: 600; }
+    .cl-table { font-size: 0.8rem; }
+    .cl-table th, .cl-table td { padding: 6px 8px; }
+
     @media (max-width: 600px) {
       #app { padding: 12px; }
       .kpi-value { font-size: 1.4rem; }
       .drill-panel { border-radius: 14px 14px 0 0; }
+      .cal-overlay { padding: 0; align-items: flex-end; }
+      .cal-panel { border-radius: 16px 16px 0 0; padding: 12px 8px 14px; max-height: 96vh; }
+      .cal-grid { gap: 3px; }
+      .cal-day { min-height: 62px; padding: 4px; border-radius: 7px; }
+      .cal-nb { font-size: 0.6rem; } .cal-ca { font-size: 0.72rem; } .cal-nights { position: static; font-size: 0.6rem; }
+      .viz-grid { grid-template-columns: 1fr; }
+      .cl-kpis { grid-template-columns: 1fr 1fr 1fr; }
     }
   </style>
 </head>
@@ -274,6 +379,25 @@
   </div>
 </div>
 
+<!-- CALENDRIER D'UN MOIS -->
+<div class="cal-overlay" id="cal-overlay" onclick="if(event.target===this)closeCalendar()">
+  <div class="cal-panel">
+    <div class="cal-head">
+      <button class="cal-nav" onclick="calShift(-1)" aria-label="Mois précédent">‹</button>
+      <h3 id="cal-title"></h3>
+      <button class="cal-nav" onclick="calShift(1)" aria-label="Mois suivant">›</button>
+      <button class="drill-close" onclick="closeCalendar()" aria-label="Fermer">✕</button>
+    </div>
+    <div class="cal-summary" id="cal-summary"></div>
+    <div class="cal-grid" id="cal-grid"></div>
+    <div class="cal-foot">
+      <span>Chaque réservation est comptée le jour d'arrivée · 🌙 = nuitées occupées · touchez un jour pour le détail</span>
+      <span class="cal-scale">CA : faible <i style="background:#e1f1ed"></i><i style="background:#bfe0d8"></i><i style="background:#8cc6b9"></i><i style="background:#3d8a80"></i> fort</span>
+      <button class="filter-reset" onclick="openCalMonthList()">📋 Liste du mois</button>
+    </div>
+  </div>
+</div>
+
 <!-- APP -->
 <div id="app" style="display:none">
   <div class="year-bar">
@@ -281,8 +405,47 @@
     <div id="year-tabs"></div>
   </div>
   <div class="kpi-grid" id="kpi-grid"></div>
-  <div class="section-title">CA par mois</div>
+  <div class="section-title">CA par mois <span style="text-transform:none;font-weight:600;color:var(--gray);letter-spacing:0">· touchez un mois pour l'ouvrir en calendrier</span></div>
   <div class="month-bars" id="month-bars"></div>
+
+  <div class="section-title">Pilotage</div>
+  <div class="viz-grid">
+    <div class="viz-card wide">
+      <h4>📈 CA cumulé depuis le 1er janvier</h4>
+      <div class="viz-help">Pour voir si l'année est en avance ou en retard sur l'an dernier, à la même date.</div>
+      <div id="cumul-chart"></div>
+    </div>
+    <div class="viz-card">
+      <h4>🧩 CA par activité</h4>
+      <div class="viz-help">Ce qui rapporte le plus. Touchez une ligne pour la liste.</div>
+      <div id="viz-activite"></div>
+    </div>
+    <div class="viz-card">
+      <h4>📆 Jour d'arrivée</h4>
+      <div class="viz-help">Les jours qui rapportent, pour caler promos et présence.</div>
+      <div id="viz-semaine"></div>
+    </div>
+    <div class="viz-card">
+      <h4>⏱️ Anticipation des clients</h4>
+      <div class="viz-help">Combien de temps avant leur venue les clients réservent : le bon moment pour publier.</div>
+      <div id="viz-anticipation"></div>
+    </div>
+    <div class="viz-card">
+      <h4>💳 Encaissements par moyen de paiement</h4>
+      <div class="viz-help">Montants déjà encaissés (acomptes, soldes, cartes cadeaux).</div>
+      <div id="viz-paiements"></div>
+    </div>
+    <div class="viz-card">
+      <h4>🔗 Canal de réservation</h4>
+      <div class="viz-help">D'où viennent les réservations.</div>
+      <div id="viz-canal"></div>
+    </div>
+    <div class="viz-card">
+      <h4>👥 Clients</h4>
+      <div class="viz-help">Fidélité et meilleurs clients de l'année. Touchez un client pour son historique.</div>
+      <div id="viz-clients"></div>
+    </div>
+  </div>
   <div class="section-title">CA par activité et par mois</div>
   <div class="ca-matrix-wrap"><table class="ca-matrix" id="ca-matrix"></table></div>
   <div class="section-title">Répartition par type</div>
@@ -345,6 +508,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="js/firebase-config.js"></script>
 <script src="js/postes.js"></script>
+<script src="js/stats-dashboard.js?v=20261214"></script>
 <script>
 let allReservations = [];
 let selectedYear = new Date().getFullYear();
@@ -588,16 +752,30 @@ function renderStats() {
     byMonth[m].nb++;
     byMonth[m].list.push(r);
   });
-  const maxCA = Math.max(...byMonth.map(m=>m.ca), 1);
-  document.getElementById('month-bars').innerHTML = byMonth.map((m,i) => {
-    const pct = Math.round(m.ca/maxCA*100);
-    const drill = m.nb > 0 ? `class="month-row drill-trigger" data-src="month" data-idx="${i}" data-label="${MOIS_COURT[i]} ${selectedYear}"` : 'class="month-row"';
-    return `<div ${drill}>
+  const prevByMonth = Array(12).fill(0);
+  allReservations.forEach(r => {
+    const s = r.dateDebut||r.date||'';
+    if (r.status === 'cancelled' || !s.startsWith((selectedYear-1)+'-')) return;
+    prevByMonth[parseInt(s.slice(5,7))-1] += calculatePrice(r);
+  });
+  const hasPrevYear = prevByMonth.some(v => v > 0);
+  const maxCA = Math.max(...byMonth.map(m=>m.ca), ...prevByMonth, 1);
+  document.getElementById('month-bars').innerHTML = (hasPrevYear ? `<div class="month-legend"><span><i style="background:var(--primary)"></i>${selectedYear}</span><span><i style="background:#b9c4c2;height:5px"></i>${selectedYear-1}</span></div>` : '') + byMonth.map((m,i) => {
+    const pct = m.ca/maxCA*100;
+    const prev = prevByMonth[i];
+    const evo = prev > 0 ? Math.round((m.ca-prev)/prev*100) : null;
+    const tip = `<b>${MOIS_COURT[i]} ${selectedYear}</b><br>${m.nb} réservation${m.nb>1?'s':''} · ${Math.round(m.ca)} €`
+      + (hasPrevYear ? `<br>${selectedYear-1} : ${Math.round(prev)} €${evo!=null?` <b class="${evo>=0?'up':'down'}">(${evo>=0?'+':''}${evo} %)</b>`:''}` : '')
+      + '<br><i>Touchez pour le calendrier du mois</i>';
+    return `<div class="month-row drill-trigger" data-src="cal" data-idx="${i}" data-tip="${tip.replace(/"/g,'&quot;')}">
       <div class="month-name">${MOIS_COURT[i]}</div>
-      <div class="bar-track">
-        <div class="bar-fill" style="width:${pct}%">
-          ${m.nb>0?`<span class="bar-label">${m.nb} rés.</span>`:''}
+      <div class="bar-stack">
+        <div class="bar-track">
+          <div class="bar-fill" style="width:${pct}%">
+            ${m.nb>0?`<span class="bar-label">${m.nb} rés.</span>`:''}
+          </div>
         </div>
+        ${hasPrevYear ? `<div class="bar-prev-track"><div class="bar-prev" style="width:${prev/maxCA*100}%"></div></div>` : ''}
       </div>
       <div class="month-euro">${m.ca>0?Math.round(m.ca*100)/100+'€':'—'}</div>
     </div>`;
@@ -635,7 +813,7 @@ function renderStats() {
       ${matrix.map((m,i) => {
         const row = rowTotals[i];
         return `<tr>
-          <td>${MOIS_COURT[i]}</td>
+          <td class="month-cal drill-trigger" data-src="cal" data-idx="${i}" title="Voir le calendrier du mois">${MOIS_COURT[i]}</td>
           ${activeCols.map(k=>{
             const v=Math.round(m[k]);
             return v>0
@@ -747,6 +925,7 @@ function renderStats() {
     </tr>`).join('')}
     </tbody>`;
 
+  if (typeof renderDashboard === 'function') renderDashboard();
   setupDrillListeners();
 }
 
@@ -792,6 +971,7 @@ function setupDrillListeners() {
       const key = el.dataset.key;
       const idx = el.dataset.idx !== undefined ? parseInt(el.dataset.idx) : null;
       const label = el.dataset.label || key || '';
+      if (src === 'cal') { openCalendar(selectedYear, idx); return; }
       let list = [];
       if (src === 'month') list = (window._byMonth||[])[idx]?.list || [];
       else if (src === 'matrix') list = (window._matrixList||[])[idx]?.[key] || [];
@@ -800,6 +980,7 @@ function setupDrillListeners() {
       else if (src === 'kpi') list = (window._kpiLists||{})[key] || [];
       else if (src === 'poste') list = (window._byPosteList||{})[key] || [];
       else if (src === 'cat') list = (window._resByCat||{})[key]||[];
+      else if (src === 'dash') list = (window._dashLists||{})[key]||[];
       drillOpen(label, list);
     });
   });
