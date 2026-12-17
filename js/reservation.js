@@ -11,7 +11,7 @@ const ACTIVITY_SECTIONS = {
   'feeder':              { peche:true, poste:true, formule:true, calendar:true, nbPecheurs:true, optionsPeche:true, materiel:true },
   'carnassier-pose':     { peche:true, poste:true, formule:true, calendar:true, nbPecheurs:true, optionsPeche:true, materiel:true },
   'canoe':               { location:true, formule:true, calendar:true, materiel:true },
-  'barque-sans-peche':   { location:true, formule:true, calendar:true, materiel:true },
+  'barque-sans-peche':   { location:true, formule:true, calendar:true, materiel:true, barqueEquipee:true },
   'emplacement-bbq':     { emplacementBBQ:true },
   'emplacement-camping': { emplacement:true, materiel:true },
 };
@@ -122,6 +122,15 @@ document.addEventListener('DOMContentLoaded', function () {
       barqueCard.style.display = cfg.barqueOption ? 'flex' : 'none';
       if (!cfg.barqueOption) { const cb = barqueCard.querySelector('.materiel-cb'); if (cb) cb.checked = false; }
     }
+
+    // Barque louée : moteur électrique et batterie déjà inclus (30 € la journée),
+    // on ne les propose pas en plus pour éviter de les facturer deux fois.
+    ['mcard-moteur-electrique', 'mcard-batterie-lithium'].forEach(id => {
+      const card = el(id);
+      if (!card) return;
+      card.style.display = cfg.barqueEquipee ? 'none' : '';
+      if (cfg.barqueEquipee) { const cb = card.querySelector('.materiel-cb'); if (cb) cb.checked = false; }
+    });
 
     if (cfg.poste) {
       updatePosteOptions(cfg.posteFilter || null, cfg.zones || null);
