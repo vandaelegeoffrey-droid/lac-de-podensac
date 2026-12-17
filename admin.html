@@ -810,6 +810,7 @@
     .source-badge { display:inline-flex;align-items:center;gap:4px;font-size:0.68rem;font-weight:700;padding:2px 8px;border-radius:50px;letter-spacing:0.03em;white-space:nowrap; }
     .source-badge.pitchup   { background:#f5e100; color:#5a4a00; border:1px solid #c8ba00; }
     .source-badge.campspace { background:#2d7a3a; color:#fff; border:1px solid #1a5228; }
+    .source-badge.rentalake { background:#1e6fd9; color:#fff; border:1px solid #1553a8; }
     .source-badge.ics       { background:#f0f0f0; color:#555; border:1px solid #ddd; }
     .cal-more-link {
       font-size: 0.64rem; color: var(--primary); font-weight: 700;
@@ -1287,17 +1288,21 @@
       <div class="view-toggle-bar">
         <button class="view-toggle-btn active" id="view-toggle-list">📋 Liste</button>
         <button class="view-toggle-btn" id="view-toggle-cal">📅 Calendrier</button>
-        <button class="view-toggle-btn" id="ics-sync-btn" onclick="openIcsModal()" style="margin-left:auto;background:#f0f7ff;border-color:#3d8a80;color:#3d8a80;" title="Synchroniser depuis Campspace ou autre agenda ICS">🔄 Sync ICS</button>
+        <button class="view-toggle-btn" id="ics-sync-btn" onclick="openIcsModal()" style="margin-left:auto;background:#f0f7ff;border-color:#3d8a80;color:#3d8a80;" title="Synchroniser Pitchup, Campspace, Rent a Lake ou autre agenda ICS">🔄 Sync ICS</button>
       </div>
 
       <!-- ICS SYNC MODAL -->
       <div id="ics-modal" style="display:none;position:fixed;inset:0;z-index:9000;background:rgba(0,0,0,0.55);align-items:center;justify-content:center;">
         <div style="background:#fff;border-radius:16px;padding:28px;max-width:580px;width:96%;box-shadow:0 8px 40px rgba(0,0,0,0.18);position:relative;max-height:90vh;overflow-y:auto;">
           <h3 style="margin:0 0 4px;font-size:1.1rem;">🔄 Synchronisation calendriers ICS</h3>
-          <p style="font-size:0.82rem;color:#666;margin:0 0 16px;">Ajoutez vos sources ICS (Pitchup, Campspace, Airbnb…). Les réservations sont importées sans doublons, avec téléphone, email, montant, extras.</p>
+          <p style="font-size:0.82rem;color:#666;margin:0 0 16px;">Ajoutez vos sources ICS (Pitchup, Campspace, Rent a Lake, Airbnb…). Les réservations sont importées sans doublons, sur les emplacements ou les postes choisis dans « Placer sur ».</p>
           <div id="ics-sources-list"></div>
-          <button onclick="addIcsSource()" style="margin-bottom:16px;padding:7px 14px;border:1px dashed #3d8a80;border-radius:8px;background:#f0faf9;color:#3d8a80;cursor:pointer;font-size:0.82rem;">+ Ajouter une source</button>
-          <div style="font-size:0.75rem;color:#999;margin-bottom:14px;">Les URLs sont sauvegardées dans votre navigateur. Synchro auto à l'ouverture de l'admin.</div>
+          <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px;">
+            <button onclick="addIcsSource()" style="padding:7px 14px;border:1px dashed #3d8a80;border-radius:8px;background:#f0faf9;color:#3d8a80;cursor:pointer;font-size:0.82rem;">+ Ajouter une source</button>
+            <button onclick="addIcsSource('Rent a Lake – nuitées','postes-1-6')" style="padding:7px 14px;border:1px dashed #1e6fd9;border-radius:8px;background:#f0f6ff;color:#1e6fd9;cursor:pointer;font-size:0.82rem;">+ Rent a Lake (nuitées → postes 1 à 6)</button>
+            <button onclick="addIcsSource('Rent a Lake – carnassier','carnassier')" style="padding:7px 14px;border:1px dashed #1e6fd9;border-radius:8px;background:#f0f6ff;color:#1e6fd9;cursor:pointer;font-size:0.82rem;">+ Rent a Lake (journée → zone carnassier)</button>
+          </div>
+          <div style="font-size:0.75rem;color:#999;margin-bottom:14px;">Rent a Lake : dans votre espace Rentalake, onglet « Calendrier et prix », section « Associer un calendrier », copiez le lien Rentalake de chaque annonce et collez-le ici (une ligne par annonce). Les sources sont enregistrées dans votre compte (téléphone et ordinateur). Synchro auto à l'ouverture de l'admin.</div>
           <hr style="border:none;border-top:1px solid #eee;margin:4px 0 14px;">
           <div style="font-size:0.82rem;font-weight:600;color:#444;margin-bottom:8px;">📂 Importer un fichier .ics manuellement</div>
           <div style="display:flex;align-items:center;gap:10px;margin-bottom:6px;">
@@ -2584,6 +2589,7 @@
   function sourceInfo(r) {
     const src = (r.source || '').toLowerCase();
     if (src.includes('pitchup'))   return { key: 'pitchup',   label: 'Pitchup',   icon: '🟡', bg: '#f5e100', bgSolid: '#c8ba00', bgLight: '#f5e10066', color: '#5a4a00', textShadow: 'none' };
+    if (src.includes('rent a lake') || src.includes('rentalake')) return { key: 'rentalake', label: 'Rent a Lake', icon: '🔵', bg: '#1e6fd9', bgSolid: '#1553a8', bgLight: '#1e6fd966', color: '#fff', textShadow: 'none' };
     if (src.includes('campspace')) return { key: 'campspace', label: 'Campspace', icon: '🟢', bg: '#2d7a3a', bgSolid: '#1a5228', bgLight: '#2d7a3a66', color: '#fff',    textShadow: 'none' };
     return null; // réservation directe, pas de badge source
   }
@@ -4249,8 +4255,9 @@
   <script>
   const ICS_SOURCES_KEY = 'ics_sources_v2';
   const ICS_PROXIES = [
-    'https://corsproxy.io/?',
+    'https://corsproxy.io/?url=',
     'https://api.allorigins.win/raw?url=',
+    'https://api.codetabs.com/v1/proxy/?quest=',
     'https://thingproxy.freeboard.io/fetch/',
   ];
 
@@ -4260,18 +4267,71 @@
     { label: 'Campspace', url: '' },
   ];
 
+  // « Placer sur » : où mettre les réservations d'une source
+  //   auto        → camping-car / tente (Pitchup, Campspace…)
+  //   postes-1-6  → premier poste de pêche libre entre 1 et 6 (nuitées carpe)
+  //   poste-N     → toujours le poste N
+  //   carnassier  → zone carnassier (journées)
+  const ICS_CIBLES = [
+    ['auto', '🚐 Camping-car / tente'],
+    ['postes-1-6', '🎣 Postes 1 à 6 (1er libre)'],
+    ...Array.from({ length: 10 }, (_, i) => [`poste-${i + 1}`, `🎣 Poste ${i + 1}`]),
+    ['carnassier', '🐟 Zone carnassier'],
+  ];
+
+  let _icsSourcesCache = null;
+  function icsNewId() { return 'src' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+  function normalizeIcsSources(list) {
+    return (Array.isArray(list) ? list : []).map(s => ({
+      id: s.id || icsNewId(),
+      label: s.label || '',
+      url: s.url || '',
+      cible: s.cible || (/rent\s*a\s*lake|rentalake/i.test(s.label || '') ? 'postes-1-6' : 'auto'),
+    }));
+  }
   function getIcsSources() {
-    try { return JSON.parse(localStorage.getItem(ICS_SOURCES_KEY)) || ICS_DEFAULTS; }
-    catch { return ICS_DEFAULTS; }
+    if (!_icsSourcesCache) {
+      let local = null;
+      try { local = JSON.parse(localStorage.getItem(ICS_SOURCES_KEY)); } catch {}
+      _icsSourcesCache = normalizeIcsSources(local || ICS_DEFAULTS);
+    }
+    return _icsSourcesCache.map(s => ({ ...s }));
   }
   function saveIcsSources(sources) {
-    localStorage.setItem(ICS_SOURCES_KEY, JSON.stringify(sources));
+    _icsSourcesCache = normalizeIcsSources(sources);
+    localStorage.setItem(ICS_SOURCES_KEY, JSON.stringify(_icsSourcesCache));
+    // Enregistré aussi dans le compte (Firestore) pour retrouver les liens sur tous les appareils
+    clearTimeout(saveIcsSources._t);
+    saveIcsSources._t = setTimeout(() => {
+      db.collection('config').doc('icsSources')
+        .set({ sources: _icsSourcesCache, updatedAt: firebase.firestore.FieldValue.serverTimestamp() })
+        .catch(e => console.warn('[ICS] Sources non enregistrées en ligne:', e.message));
+    }, 600);
+  }
+  // Charge les sources enregistrées dans le compte ; si aucune, y envoie celles de ce navigateur
+  async function loadIcsSourcesRemote() {
+    try {
+      const doc = await db.collection('config').doc('icsSources').get();
+      if (doc.exists && Array.isArray(doc.data().sources)) {
+        _icsSourcesCache = normalizeIcsSources(doc.data().sources);
+        localStorage.setItem(ICS_SOURCES_KEY, JSON.stringify(_icsSourcesCache));
+      } else {
+        saveIcsSources(getIcsSources());
+      }
+    } catch (e) { console.warn('[ICS] Lecture des sources en ligne impossible:', e.message); }
+    return getIcsSources();
   }
 
-  function openIcsModal() {
+  function icsEsc(v) {
+    return String(v == null ? '' : v).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  }
+
+  async function openIcsModal() {
     renderIcsSources();
     document.getElementById('ics-status').textContent = '';
     document.getElementById('ics-modal').style.display = 'flex';
+    await loadIcsSourcesRemote();
+    renderIcsSources();
   }
   function closeIcsModal() {
     document.getElementById('ics-modal').style.display = 'none';
@@ -4284,22 +4344,35 @@
     const sources = getIcsSources();
     const container = document.getElementById('ics-sources-list');
     container.innerHTML = sources.map((s, i) => `
-      <div style="display:flex;gap:8px;margin-bottom:8px;align-items:center;">
-        <input type="text" value="${s.label}" placeholder="Nom" data-idx="${i}" data-field="label"
-          style="width:110px;padding:7px 10px;border:1px solid #ddd;border-radius:7px;font-size:0.82rem;" oninput="icsSourceChange(this)">
-        <input type="url" value="${s.url}" placeholder="URL ICS…" data-idx="${i}" data-field="url"
-          style="flex:1;padding:7px 10px;border:1px solid #ddd;border-radius:7px;font-size:0.82rem;" oninput="icsSourceChange(this)">
+      <div style="display:flex;flex-wrap:wrap;gap:6px 8px;margin-bottom:10px;align-items:center;padding-bottom:10px;border-bottom:1px dashed #eee;">
+        <input type="text" value="${icsEsc(s.label)}" placeholder="Nom" data-idx="${i}" data-field="label"
+          style="flex:1 1 140px;padding:7px 10px;border:1px solid #ddd;border-radius:7px;font-size:0.82rem;" oninput="icsSourceChange(this)">
+        <select data-idx="${i}" data-field="cible" onchange="icsSourceChange(this)" title="Placer sur"
+          style="flex:1 1 170px;padding:7px 8px;border:1px solid #ddd;border-radius:7px;font-size:0.82rem;">
+          ${ICS_CIBLES.map(([v, l]) => `<option value="${v}" ${v === s.cible ? 'selected' : ''}>${l}</option>`).join('')}
+        </select>
         <button onclick="removeIcsSource(${i})" style="padding:6px 10px;border:1px solid #fcc;border-radius:7px;background:#fff5f5;color:#c00;cursor:pointer;font-size:0.9rem;">✕</button>
+        <input type="url" value="${icsEsc(s.url)}" placeholder="Lien du calendrier (iCal / ICS)…" data-idx="${i}" data-field="url"
+          style="flex:1 1 100%;padding:7px 10px;border:1px solid #ddd;border-radius:7px;font-size:0.82rem;" oninput="icsSourceChange(this)">
       </div>`).join('');
+    // Liste « Importer un fichier » = sources configurées
+    const sel = document.getElementById('ics-file-label');
+    if (sel) {
+      const cur = sel.value;
+      const opts = sources.filter(s => s.label).map(s => `<option value="${icsEsc(s.id)}">${icsEsc(s.label)}</option>`);
+      opts.push('<option value="__autre">Autre</option>');
+      sel.innerHTML = opts.join('');
+      if ([...sel.options].some(o => o.value === cur)) sel.value = cur;
+    }
   }
   function icsSourceChange(el) {
     const sources = getIcsSources();
     sources[el.dataset.idx][el.dataset.field] = el.value;
     saveIcsSources(sources);
   }
-  function addIcsSource() {
+  function addIcsSource(label, cible) {
     const sources = getIcsSources();
-    sources.push({ label: 'Nouvelle source', url: '' });
+    sources.push({ id: icsNewId(), label: label || 'Nouvelle source', url: '', cible: cible || 'auto' });
     saveIcsSources(sources);
     renderIcsSources();
   }
@@ -4426,6 +4499,7 @@
 
       events.push({
         uid, dtstart: icsDateToISO(dtstart), dtend: dtendISO,
+        allDay: /^\d{8}$/.test(dtstart.replace(/\s/g,'')),
         nom, summary, type, status,
         emplacement: puPitch || pitchNums || '',
         pitchtype: puPitchtype,
@@ -4485,7 +4559,9 @@
       try {
         const res = await fetch(proxy + encodeURIComponent(url));
         if (!res.ok) { lastErr = `HTTP ${res.status} (${proxy.split('/')[2]})`; continue; }
-        text = await res.text();
+        const t = await res.text();
+        if (!/BEGIN:VCALENDAR/i.test(t)) { lastErr = `réponse invalide (${proxy.split('/')[2]})`; continue; }
+        text = t;
         break;
       } catch(e) { lastErr = `${e.message} (${proxy.split('/')[2]})`; }
     }
@@ -4496,11 +4572,14 @@
   async function importIcsFile(input) {
     const file = input.files[0];
     if (!file) return;
-    const label = document.getElementById('ics-file-label').value;
+    const choix = document.getElementById('ics-file-label').value;
+    const conf = getIcsSources().find(s => s.id === choix);
+    const label = conf ? conf.label : 'Autre';
     const statusEl = document.getElementById('ics-status');
     statusEl.textContent = `⏳ Lecture de ${file.name}…`; statusEl.style.color = '#3d8a80';
     const text = await file.text();
-    const src = { label, url: null };
+    // Fichier importé à la main : on ne marque rien comme annulé (le fichier peut être partiel)
+    const src = conf ? { ...conf, url: null, fromFile: true } : { label, url: null, cible: 'auto' };
     let r;
     try {
       r = await syncFromText(text, src);
@@ -4522,7 +4601,129 @@
     if (!r.errors) { setTimeout(() => { closeIcsModal(); loadReservations(); }, 2500); }
   }
 
+  // ── Annonces de pêche (Rent a Lake…) : postes 1-6, poste fixe ou zone carnassier ──
+  const ICS_BLOCK_RE = /indisponible|not available|unavailable|blocked|bloqu|ferm[ée]|closed|airbnb \(not available\)/i;
+
+  function pecheCibleInfo(cible) {
+    if (cible === 'carnassier') return { carnassier: true, postes: [] };
+    if (cible === 'postes-1-6') return { carnassier: false, postes: [1, 2, 3, 4, 5, 6] };
+    const m = /^poste-(\d+)$/.exec(cible || '');
+    return { carnassier: false, postes: m ? [parseInt(m[1])] : [1, 2, 3, 4, 5, 6] };
+  }
+
+  async function syncPecheFromText(text, src) {
+    const label = src.label || 'Rent a Lake';
+    if (!/BEGIN:VCALENDAR/i.test(text)) {
+      return { added:0, updated:0, errors:1, parsed:0, label, err: "le lien ne renvoie pas un calendrier (.ics)" };
+    }
+    const parsed = parseICS(text, label);
+    const skipped = [...parsed.skipped];
+    const events = [];
+    parsed.events.forEach(ev => {
+      if (ICS_BLOCK_RE.test(ev.summary || '')) { skipped.push(`${ev.summary} (${ev.dtstart}) — dates bloquées, pas une réservation`); return; }
+      events.push(ev);
+    });
+    const { carnassier, postes } = pecheCibleInfo(src.cible);
+    const docIdOf = ev => 'ics_' + ev.uid.replace(/[^a-zA-Z0-9]/g, '_');
+    const currentIds = new Set(events.map(docIdOf));
+
+    // Réservations de pêche déjà en base (pour trouver un poste libre et préserver les choix manuels)
+    const existingById = new Map();
+    const occupied = new Map(); // posteId → Set(dates)
+    const snap = await db.collection('reservations').where('type', '==', 'peche').get();
+    snap.forEach(doc => {
+      const d = doc.data();
+      existingById.set(doc.id, d);
+      if (currentIds.has(doc.id) || d.status === 'cancelled' || !Array.isArray(d.dates)) return;
+      const k = String(d.posteId);
+      if (!occupied.has(k)) occupied.set(k, new Set());
+      d.dates.forEach(x => occupied.get(k).add(x));
+    });
+
+    const conflits = [];
+    const prepared = [...events].sort((a, b) => a.dtstart.localeCompare(b.dtstart)).map(ev => {
+      const ecart = daysBetween(ev.dtstart, ev.dtend);
+      let data;
+      if (carnassier) {
+        // Journées : la fin d'un événement « journée entière » est exclusive
+        const nbJours = Math.max(1, ev.allDay ? ecart : ecart + 1);
+        const dates = makeDatesArray(ev.dtstart, nbJours);
+        data = { type: 'peche', posteId: 'zone-carnassier', activity: 'carnassier', formule: 'jour',
+                 dateDebut: ev.dtstart, dateFin: dates[dates.length - 1], dates, duree: nbJours };
+      } else {
+        const nuits = Math.max(1, ecart);
+        const dates = makeDatesArray(ev.dtstart, nuits);
+        const existing = existingById.get(docIdOf(ev));
+        let poste = existing && existing.posteId && existing.posteId !== 'zone-carnassier' ? existing.posteId : null;
+        if (poste == null) {
+          poste = postes.find(p => !dates.some(x => (occupied.get(String(p)) || new Set()).has(x)));
+          if (poste == null) { poste = postes[0]; conflits.push(`${ev.nom} (${ev.dtstart}) → poste ${poste} déjà pris`); }
+        }
+        const k = String(poste);
+        if (!occupied.has(k)) occupied.set(k, new Set());
+        dates.forEach(x => occupied.get(k).add(x));
+        data = { type: 'peche', posteId: poste, formule: `nuit-${nuits}`,
+                 dateDebut: ev.dtstart, dateFin: ev.dtend, dates, duree: nuits };
+      }
+      const status = /annul|cancel/i.test(ev.summary || '') ? 'cancelled' : (ev.status || 'confirmed');
+      Object.assign(data, {
+        nom: ev.nom || label, summary: ev.summary || '',
+        tel: ev.telephone || null, email: ev.email || null,
+        nb: ev.adultes || 1,
+        status, source: label, icsUid: ev.uid, icsSourceId: src.id || null,
+        moyenPaiement: 'site',
+        updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
+      });
+      // Payé en ligne sur la plateforme : montant du calendrier s'il est fourni, sinon tarif du lac
+      const montant = ev.totalPrice != null ? ev.totalPrice : calculatePrice(data);
+      data.totalPrice = montant;
+      data.acompte = montant;
+      data.paiements = [{ moyen: 'site', montant }];
+      Object.keys(data).forEach(k => data[k] == null && delete data[k]);
+      return { id: docIdOf(ev), data };
+    });
+
+    let added = 0, updated = 0, annules = 0;
+    const PROTECTED = ['acompte', 'avance', 'resteAPayer', 'noteInterne', 'totalPrice', 'paiements', 'moyenPaiement', 'prenom', 'tel', 'email', 'nb', 'nbAccompagnants'];
+    for (let start = 0; start < prepared.length; start += 400) {
+      const batch = db.batch();
+      prepared.slice(start, start + 400).forEach(({ id, data }) => {
+        const ref = db.collection('reservations').doc(id);
+        const existing = existingById.get(id);
+        if (existing) {
+          PROTECTED.forEach(f => { if (existing[f] != null) delete data[f]; });
+          if (existing.nom && existing.nom !== existing.summary) delete data.nom; // nom corrigé à la main
+          if (data.status !== 'cancelled' && existing.status) delete data.status;
+          batch.update(ref, data); updated++;
+        } else {
+          data.createdAt = firebase.firestore.FieldValue.serverTimestamp();
+          batch.set(ref, data); added++;
+        }
+      });
+      await batch.commit();
+    }
+
+    // Réservations à venir de cette annonce qui ont disparu du calendrier → annulées sur la plateforme
+    if (!src.fromFile && src.id) {
+      const today = new Date().toISOString().slice(0, 10);
+      const batch = db.batch();
+      existingById.forEach((d, id) => {
+        if (d.icsSourceId !== src.id || currentIds.has(id) || d.status === 'cancelled') return;
+        if ((d.dateFin || d.dateDebut || '') < today) return;
+        batch.update(db.collection('reservations').doc(id), { status: 'cancelled', annuleParSync: true, updatedAt: firebase.firestore.FieldValue.serverTimestamp() });
+        annules++;
+      });
+      if (annules) await batch.commit();
+    }
+
+    const importedNames = prepared.map(({ data }) => `${data.nom} (${data.dateDebut}→${data.dateFin} ${data.posteId === 'zone-carnassier' ? 'carnassier' : 'poste ' + data.posteId})`);
+    if (annules) importedNames.push(`${annules} annulée(s) (retirée(s) du calendrier ${label})`);
+    if (conflits.length) skipped.push(...conflits.map(c => '⚠️ ' + c));
+    return { added, updated, errors: 0, parsed: events.length, skipped: skipped.length, skippedList: skipped, importedNames, label };
+  }
+
   async function syncFromText(text, src) {
+    if (src.cible && src.cible !== 'auto') return syncPecheFromText(text, src);
     const { events, skipped } = parseICS(text, src.label);
 
     // Emplacements occupés : réservations manuelles + ICS des AUTRES sources
@@ -4840,6 +5041,8 @@
       const seen = new Map();
       const toDelete = [];
       for (const doc of docs) {
+        // Réservations synchronisées par annonce (Rent a Lake…) : identifiant unique fourni par le calendrier, jamais en double
+        if (doc.icsSourceId) continue;
         const nom = ((doc.nom||'')+(doc.prenom||'')).toLowerCase().replace(/\s/g,'').normalize('NFD').replace(/[̀-ͯ]/g,'');
         const isCarn = doc.activity === 'carnassier' || (doc.posteId && String(doc.posteId).toLowerCase().includes('carn'));
         const posteKey = isCarn ? 'carn' : (doc.posteId || '');
@@ -5002,8 +5205,10 @@
   window.addEventListener('load', () => {
     autoDedup().then(() => autoAssignEmplacements());
     autoFixCanoeTypes();
-    const sources = getIcsSources().filter(s => s.url);
-    if (sources.length) setTimeout(() => runIcsSync(true), 4000);
+    setTimeout(async () => {
+      const sources = (await loadIcsSourcesRemote()).filter(s => s.url);
+      if (sources.length) runIcsSync(true);
+    }, 4000);
   });
   </script>
   <script>
