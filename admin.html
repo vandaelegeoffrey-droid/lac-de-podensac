@@ -1241,7 +1241,7 @@
       <div class="admin-nav__right">
         <span class="admin-user" id="admin-user-email"></span>
         <button type="button" id="admin-install-btn" onclick="installAdminApp()" style="display:none;font-size:0.75rem;padding:4px 8px;border-radius:6px;border:1px solid #3d8a80;background:#3d8a80;color:#fff;cursor:pointer;white-space:nowrap;">📲 Installer l'appli</button>
-        <span id="admin-version" title="Version de l'admin chargée" style="font-size:0.68rem;opacity:0.6;white-space:nowrap;">v 2026-12-18 · 19h15</span>
+        <span id="admin-version" title="Version de l'admin chargée" style="font-size:0.68rem;opacity:0.6;white-space:nowrap;">v 2026-12-18 · 19h50</span>
         <button class="btn-logout" id="messages-btn" onclick="openMessagesModal()">✉️ Messages<span id="messages-badge" style="display:none;margin-left:5px;background:#d64541;color:#fff;border-radius:10px;padding:0 6px;font-size:0.7rem;font-weight:700;"></span></button>
         <button class="btn-logout" id="clients-btn" onclick="openClientsModal()">👤 Clients</button>
         <button class="btn-logout" id="partners-btn" onclick="openPartnersModal()">🤝 Partenaires</button>
@@ -1451,7 +1451,7 @@
             </div>
             <div class="nrm-field">
               <label class="nrm-label">Formule *</label>
-              <select class="nrm-select" id="nrm-formule" onchange="nrmRenderMateriel();nrmUpdatePrice()">
+              <select class="nrm-select" id="nrm-formule" onchange="nrmSyncPecheEnd();nrmRenderMateriel();nrmUpdatePrice()">
                 <option value="demi">Demi-journée — 15 €</option>
                 <option value="jour" selected>Journée — 20 €</option>
                 <option value="nuit-1">24 h — 35 €</option>
@@ -1467,7 +1467,7 @@
           <div class="nrm-row">
             <div class="nrm-field">
               <label class="nrm-label">Date début *</label>
-              <input type="date" class="nrm-input" id="nrm-date-debut" onchange="nrmSyncEnd('nrm-date-debut','nrm-date-fin');nrmUpdatePrice()">
+              <input type="date" class="nrm-input" id="nrm-date-debut" onchange="nrmSyncPecheEnd();nrmUpdatePrice()">
             </div>
             <div class="nrm-field">
               <label class="nrm-label">Date fin *</label>
@@ -3599,11 +3599,19 @@
     const s = document.getElementById(startId).value;
     const endEl = document.getElementById(endId);
     if (!s) return;
-    if (!endEl.value || endEl.value <= s) {
-      const d = new Date(s + 'T00:00:00');
-      d.setDate(d.getDate() + 1);
-      endEl.value = toDateStr(d);
-    }
+    // Canoë : même jour par défaut (1 session) ; la fin ne peut pas précéder le début
+    if (!endEl.value || endEl.value < s) endEl.value = s;
+  };
+
+  // Pêche : la date de fin suit la formule (demi-journée / journée = même jour, N nuits = début + N)
+  window.nrmSyncPecheEnd = function() {
+    const s = document.getElementById('nrm-date-debut').value;
+    if (!s) return;
+    const formule = document.getElementById('nrm-formule').value;
+    const nuits = formule.startsWith('nuit-') ? (parseInt(formule.split('-')[1]) || 1) : 0;
+    const d = new Date(s + 'T00:00:00');
+    d.setDate(d.getDate() + nuits);
+    document.getElementById('nrm-date-fin').value = toDateStr(d);
   };
 
   window.nrmComputeCCFin = function() {
@@ -4029,7 +4037,7 @@
           d.setDate(d.getDate() + nuits);
           return toDateStr(d);
         })();
-        const finalDateFin = dateFin || autoDateFin;
+        const finalDateFin = isNuit ? (dateFin || autoDateFin) : dateDebut;
         const dates = makeDates(dateDebut, isNuit ? nuits : 1);
         const nbP = parseInt(document.getElementById('nrm-nb').value)||1;
         let totalPrice = unitPrice * nbP;
