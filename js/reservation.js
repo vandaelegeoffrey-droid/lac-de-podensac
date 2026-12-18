@@ -805,6 +805,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
       try {
         if (typeof LacDB !== 'undefined') await LacDB.addReservation(booking);
+        if (window.lacTrack) window.lacTrack('reservation_envoyee');
         showToast(toastMsg, 'success');
         bookingForm.reset();
         document.querySelectorAll('input[name="category"]').forEach(r => r.checked = false);
