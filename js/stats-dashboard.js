@@ -193,9 +193,9 @@ function dashList(list) { const k = 'd' + (dashSeq++); window._dashLists[k] = li
 // Barres horizontales : rows = [{label, value, text, sub, list}]
 function hbars(rows, opts = {}) {
   const max = Math.max(...rows.map(r => r.value), 1);
-  if (!rows.length || rows.every(r => !r.value)) return `<div class="viz-empty">Pas encore de données pour ${selectedYear}.</div>`;
+  if (!rows.length || rows.every(r => !r.value)) return `<div class="viz-empty">${opts.empty || `Pas encore de données pour ${selectedYear}.`}</div>`;
   return rows.map(r => {
-    const drill = r.list && r.list.length ? `drill-trigger" data-src="dash" data-key="${dashList(r.list)}" data-label="${escHtml(r.label)} — ${selectedYear}` : '';
+    const drill = r.list && r.list.length && !opts.noDrill ? `drill-trigger" data-src="dash" data-key="${dashList(r.list)}" data-label="${escHtml(r.label)} — ${selectedYear}` : '';
     return `<div class="hb-row ${drill}" data-tip="${escHtml(r.tip || `<b>${r.label}</b><br>${r.text}`)}">
       <div class="hb-label">${r.label}</div>
       <div class="hb-val">${r.text}${r.sub ? `<small>${r.sub}</small>` : ''}</div>

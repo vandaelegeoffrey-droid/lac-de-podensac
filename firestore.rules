@@ -32,6 +32,18 @@ service cloud.firestore {
       allow read, update, delete: if isAdmin();
     }
 
+    // Mesure d'audience (js/visites.js) : un document par jour (visites/AAAA-MM-JJ)
+    // qui ne contient que des compteurs, sans aucune donnée personnelle.
+    // Le public peut seulement incrémenter le compteur du jour ; lecture = admin.
+    match /visites/{jour} {
+      allow create, update: if jour.matches('^20[0-9]{2}-[01][0-9]-[0-3][0-9]$')
+        && math.abs(request.time.toMillis()
+             - timestamp.date(int(jour.split('-')[0]), int(jour.split('-')[1]), int(jour.split('-')[2])).toMillis()) < 172800000
+        && request.resource.data.size() < 40
+        && request.resource.data.get('pv', 0) - (resource == null ? 0 : resource.data.get('pv', 0)) <= 1;
+      allow read, delete: if isAdmin();
+    }
+
     // Codes partenaires : le site vérifie UN code précis, l'admin gère la liste.
     match /partenaires/{code} {
       allow get: if true;

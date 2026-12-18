@@ -227,6 +227,7 @@
   <div class="toast-container" id="toast-container"></div>
 
   <script src="js/main.js?v=20261212"></script>
+  <script src="js/visites.js?v=20261218" defer></script>
   <script src="js/social.js?v=20261212"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
@@ -249,6 +250,7 @@
       try {
         if (typeof db === 'undefined') throw new Error('Firebase indisponible');
         await db.collection('messages').add({ ...data, createdAt: firebase.firestore.FieldValue.serverTimestamp() });
+        if (window.lacTrack) window.lacTrack('message_contact_envoye');
         const p = data.prenom.replace(/[<>&"]/g, '');
         showToast(`✓ Message envoyé ! Merci ${p}, nous vous répondons rapidement.`, 'success', '📨');
         this.reset();
