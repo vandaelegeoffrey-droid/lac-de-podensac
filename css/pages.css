@@ -19,3 +19,6 @@
 .theme-links a { display: block; padding: 14px 18px; border-radius: 14px; background: var(--white); box-shadow: var(--shadow-md); font-weight: 600; color: var(--primary); text-decoration: none; }
 .theme-links a:hover { transform: translateY(-2px); }
 [data-theme="dark"] .theme-prices td:last-child, [data-theme="dark"] .theme-links a { color: #8fd3c1; }
+.theme-video { position: relative; display: block; border-radius: 18px; overflow: hidden; box-shadow: var(--shadow-md); margin: 8px 0 14px; }
+.theme-video img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; }
+.theme-video__play { position: absolute; inset: 0; margin: auto; width: 72px; height: 50px; border-radius: 14px; background: rgba(220,0,0,0.88); color: #fff; font-size: 1.5rem; display: flex; align-items: center; justify-content: center; }
