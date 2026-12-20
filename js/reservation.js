@@ -234,7 +234,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
   // ── Calcul prix options pêche ─────────────────────────────────
   function calcOptionsPrice(fType, duree, nbAccomp, has4canne) {
-    const accomp = window.TARIF_ACCOMPAGNANT || { demi:5, jour:10, nuit:10 };
+    const accomp = window.TARIF_ACCOMPAGNANT || { demi:5, jour:5, nuit:5 };
     let accompPrice = 0, canne4Price = 0;
     if (fType === 'demi') {
       accompPrice = accomp.demi * nbAccomp;
@@ -336,10 +336,10 @@ document.addEventListener('DOMContentLoaded', function () {
 
     // Options accompagnant / 4ème canne
     if (cfg.optionsPeche) {
-      const accomp = window.TARIF_ACCOMPAGNANT || { demi:5, jour:10, nuit:10 };
+      const accomp = window.TARIF_ACCOMPAGNANT || { demi:5, jour:5, nuit:5 };
       const optAccompPrice = el('opt-accompagnant-price');
       if (optAccompPrice) {
-        if (!rawFormule)         optAccompPrice.textContent = `+${accomp.demi}–${Math.max(accomp.jour, accomp.nuit)} € / pers.`;
+        if (!rawFormule) { const mx = Math.max(accomp.jour, accomp.nuit); optAccompPrice.textContent = mx > accomp.demi ? `+${accomp.demi}–${mx} € / pers.` : `+${accomp.demi} € / pers.`; }
         else if (fType==='demi') optAccompPrice.textContent = `+${accomp.demi} € / pers.`;
         else if (fType==='jour') optAccompPrice.textContent = `+${accomp.jour} € / pers.`;
         else                     optAccompPrice.textContent = `+${accomp.nuit} € / pers. / nuit`;

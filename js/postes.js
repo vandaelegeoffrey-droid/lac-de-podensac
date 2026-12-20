@@ -24,7 +24,7 @@ const CARTES_JOURS = [
 const TARIFS_GROUPE = { demi: 10, jour: 15, nuit: 25 };
 
 // Accompagnants (hors pêcheur, conjoint, enfant) — par personne
-const TARIF_ACCOMPAGNANT = { demi: 5, jour: 10, nuit: 10 }; // ×nbNuits pour les séjours nuit
+const TARIF_ACCOMPAGNANT = { demi: 5, jour: 5, nuit: 5 }; // ×nbNuits pour les séjours nuit
 // 4ème canne (3 incluses par défaut) — formule max(20, duree×10) pour les nuits
 const TARIF_4EME_CANNE = { jour: 10, nuit: 20 };
 
