@@ -86,7 +86,8 @@
       { k: 'moteur-electrique', label: 'Moteur électrique', unite: '/ jour' },
       { k: 'epuisette', label: 'Épuisette', unite: '/ jour' },
       { k: 'tapis', label: 'Tapis de réception', unite: '/ jour' },
-      { k: 'toilettes-seches', label: 'Kit toilettes sèches', unite: '/ jour' },
+      { k: 'toilettes-seches', label: 'Kit toilettes sèches', unite: '/ jour',
+        note: 'Rappel : un kit est obligatoire sur les postes 1 à 6. Soit vous avez le vôtre, soit vous devez en louer un à l\'accueil.' },
     ] },
   ];
 
