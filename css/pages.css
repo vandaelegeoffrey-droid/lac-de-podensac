@@ -22,3 +22,7 @@
 .theme-video { position: relative; display: block; border-radius: 18px; overflow: hidden; box-shadow: var(--shadow-md); margin: 8px 0 14px; }
 .theme-video img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; }
 .theme-video__play { position: absolute; inset: 0; margin: auto; width: 72px; height: 50px; border-radius: 14px; background: rgba(220,0,0,0.88); color: #fff; font-size: 1.5rem; display: flex; align-items: center; justify-content: center; }
+.species-photos { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: -8px 0 28px; }
+.species-photos--3 { grid-template-columns: repeat(3, 1fr); margin-top: 8px; }
+.species-photos img { display: block; width: 100%; height: auto; border-radius: 14px; box-shadow: var(--shadow-md); }
+@media (max-width: 600px) { .species-photos { gap: 8px; } .species-photos img { border-radius: 10px; } }
