@@ -7116,10 +7116,12 @@ match /cartesCadeaux/{carteId} {
     // Pied
     ctx.fillStyle = C.forest; ctx.fillRect(0, H - footH, W, footH);
     ctx.textAlign = 'center'; ctx.fillStyle = '#fff';
-    ctx.font = `700 ${Math.round(footH * 0.3)}px ${SANS}`;
-    ctx.fillText('Réservation : lacdepodensac.fr · 06 72 51 47 14', W / 2, H - footH * 0.52);
-    ctx.fillStyle = C.sage; ctx.font = `400 ${Math.round(footH * 0.2)}px ${SANS}`;
-    ctx.fillText('Ouvert tous les jours de 8 h à 21 h · Lac privé, sans carte de pêche', W / 2, H - footH * 0.2);
+    const fitFont = (txt, weight, size) => { let z = size; do { ctx.font = `${weight} ${z}px ${SANS}`; z -= 1; } while (ctx.measureText(txt).width > W - 80 && z > 10); };
+    const l1 = 'Réservation : lacdepodensac.fr · 06 72 51 47 14', l2 = 'Ouvert tous les jours de 8 h à 21 h · Lac privé, sans carte de pêche';
+    fitFont(l1, 700, Math.round(footH * 0.3));
+    ctx.fillText(l1, W / 2, H - footH * 0.52);
+    ctx.fillStyle = C.sage; fitFont(l2, 400, Math.round(footH * 0.2));
+    ctx.fillText(l2, W / 2, H - footH * 0.2);
   }
   function txFileName() {
     const f = document.getElementById('tx-format').value;

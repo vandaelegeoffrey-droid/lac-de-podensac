@@ -55,7 +55,7 @@
       { k: 'demi', label: 'Demi-journée, moteur + batterie' },
       { k: 'jour', label: 'Journée, moteur + batterie' },
     ] },
-    { key: 'barquePoste', titre: 'Barque avec un poste de pêche', emoji: '⛵', items: [
+    { key: 'barquePoste', titre: 'Barque avec un poste', emoji: '⛵', items: [
       { k: 'j1', label: '1 jour', unite: '/ jour' },
       { k: 'j2', label: '2 jours', unite: '/ jour' },
       { k: 'j3', label: '3 jours et plus', unite: '/ jour' },
@@ -64,7 +64,7 @@
       { k: 'demi', label: 'Demi-journée' },
       { k: 'jour', label: 'Journée' },
     ] },
-    { key: 'emplacement', titre: 'Tente, van, caravane, camping-car', emoji: '⛺', items: [
+    { key: 'emplacement', titre: 'Tente, van, camping-car', emoji: '⛺', items: [
       { k: 'nuit', label: 'Emplacement', unite: '/ nuit' },
     ] },
     { key: 'bbq', titre: 'Emplacement barbecue', emoji: '🔥', items: [
