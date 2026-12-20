@@ -104,6 +104,7 @@
     .bar-track { flex: 1; background: var(--bg); border-radius: 6px; height: 22px; overflow: hidden; }
     .bar-fill { height: 100%; border-radius: 6px; background: var(--primary); display: flex; align-items: center; padding: 0 8px; transition: width .4s; min-width: 0; }
     .bar-label { font-size: 0.72rem; font-weight: 700; color: #fff; white-space: nowrap; }
+    .month-gift { display: block; font-size: 0.66rem; color: var(--accent); font-weight: 800; }
     .month-euro { width: 70px; text-align: right; font-weight: 700; color: var(--primary-dark); flex-shrink: 0; }
 
     .drill-trigger { cursor: pointer; }
@@ -272,6 +273,8 @@
     .cal-nb { font-size: 0.74rem; font-weight: 700; color: #1a2b29; }
     .cal-ca { font-size: 0.95rem; font-weight: 900; color: var(--primary-dark); }
     .cal-none { font-size: 0.8rem; color: #c3cdcb; }
+    .cal-gift { font-size: 0.72rem; font-weight: 800; color: #b35f00; }
+    .cal-day.lvl-4 .cal-gift { color: #ffe1b8; }
     .cal-nights { position: absolute; top: 5px; right: 6px; font-size: 0.66rem; font-weight: 700; color: var(--primary-dark); }
     .cal-foot { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 12px; flex-wrap: wrap; font-size: 0.72rem; color: var(--gray); }
     .cal-scale { display: flex; align-items: center; gap: 3px; }
@@ -478,6 +481,11 @@
       <div id="viz-canal"></div>
     </div>
     <div class="viz-card">
+      <h4>🎁 Cartes cadeaux</h4>
+      <div class="viz-help">Une carte compte dans le CA le jour où elle est vendue. Quand le client l'utilise, on ne la compte pas une 2e fois.</div>
+      <div id="viz-cartes"></div>
+    </div>
+    <div class="viz-card">
       <h4>👥 Clients</h4>
       <div class="viz-help">Fidélité et meilleurs clients de l'année. Touchez un client pour son historique.</div>
       <div id="viz-clients"></div>
@@ -546,7 +554,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="js/firebase-config.js"></script>
 <script src="js/postes.js"></script>
-<script src="js/stats-dashboard.js?v=20261218"></script>
+<script src="js/stats-dashboard.js?v=20261220"></script>
 <script src="js/stats-visites.js?v=20261218"></script>
 <script>
 let allReservations = [];
@@ -641,6 +649,7 @@ window.refreshStats = function() {
   const btn = document.getElementById('btn-refresh');
   if (btn) { btn.textContent = '⏳ Chargement…'; btn.disabled = true; }
   if (typeof loadVisites === 'function' && visitesDocs !== null) loadVisites(true);
+  if (typeof loadCartes === 'function') loadCartes(true);
   fetchFromFirestore().then(data => {
     hideCacheBanner();
     applyStatsData(data);
@@ -777,7 +786,7 @@ function renderStats() {
     <div class="kpi-card success drill-trigger" data-src="kpi" data-key="confirmed" data-label="Confirmées ${selectedYear}"><div class="kpi-value">${confirmed}</div><div class="kpi-label">✓ Confirmées</div></div>
     <div class="kpi-card warning drill-trigger" data-src="kpi" data-key="pending" data-label="En attente ${selectedYear}"><div class="kpi-value">${pending}</div><div class="kpi-label">⏳ En attente</div></div>
     <div class="kpi-card danger drill-trigger" data-src="kpi" data-key="cancelled" data-label="Annulées ${selectedYear}"><div class="kpi-value">${cancelled}</div><div class="kpi-label">✗ Annulées</div></div>
-    <div class="kpi-card accent drill-trigger" data-src="kpi" data-key="ca" data-label="CA estimé ${selectedYear}"><div class="kpi-value">${ca}€</div><div class="kpi-label">💰 CA estimé</div></div>
+    <div class="kpi-card accent drill-trigger" data-src="kpi" data-key="ca" data-label="CA estimé ${selectedYear}"><div class="kpi-value">${ca}€</div><div class="kpi-label">💰 CA prestations</div></div>
     <div class="kpi-card success drill-trigger" data-src="kpi" data-key="encaisse" data-label="Acomptes encaissés ${selectedYear}"><div class="kpi-value">${encaisse}€</div><div class="kpi-label">💵 Encaissé (acomptes)</div></div>
     <div class="kpi-card primary drill-trigger" data-src="kpi" data-key="solde" data-label="Soldes restants ${selectedYear}"><div class="kpi-value">${Math.round(solde)}€</div><div class="kpi-label">📋 Soldes restants</div></div>
   `;
@@ -799,6 +808,7 @@ function renderStats() {
     prevByMonth[parseInt(s.slice(5,7))-1] += calculatePrice(r);
   });
   const hasPrevYear = prevByMonth.some(v => v > 0);
+  const giftByMonth = typeof cartesByMonth === 'function' ? cartesByMonth(selectedYear) : Array(12).fill(0);
   const maxCA = Math.max(...byMonth.map(m=>m.ca), ...prevByMonth, 1);
   document.getElementById('month-bars').innerHTML = (hasPrevYear ? `<div class="month-legend"><span><i style="background:var(--primary)"></i>${selectedYear}</span><span><i style="background:#b9c4c2;height:5px"></i>${selectedYear-1}</span></div>` : '') + byMonth.map((m,i) => {
     const pct = m.ca/maxCA*100;
@@ -806,6 +816,7 @@ function renderStats() {
     const evo = prev > 0 ? Math.round((m.ca-prev)/prev*100) : null;
     const tip = `<b>${MOIS_COURT[i]} ${selectedYear}</b><br>${m.nb} réservation${m.nb>1?'s':''} · ${Math.round(m.ca)} €`
       + (hasPrevYear ? `<br>${selectedYear-1} : ${Math.round(prev)} €${evo!=null?` <b class="${evo>=0?'up':'down'}">(${evo>=0?'+':''}${evo} %)</b>`:''}` : '')
+      + (giftByMonth[i] ? `<br>🎁 Cartes cadeaux vendues : ${Math.round(giftByMonth[i])} €` : '')
       + '<br><i>Touchez pour le calendrier du mois</i>';
     return `<div class="month-row drill-trigger" data-src="cal" data-idx="${i}" data-tip="${tip.replace(/"/g,'&quot;')}">
       <div class="month-name">${MOIS_COURT[i]}</div>
@@ -817,7 +828,7 @@ function renderStats() {
         </div>
         ${hasPrevYear ? `<div class="bar-prev-track"><div class="bar-prev" style="width:${prev/maxCA*100}%"></div></div>` : ''}
       </div>
-      <div class="month-euro">${m.ca>0?Math.round(m.ca*100)/100+'€':'—'}</div>
+      <div class="month-euro">${m.ca>0?Math.round(m.ca*100)/100+'€':'—'}${giftByMonth[i]?`<small class="month-gift">🎁 +${Math.round(giftByMonth[i])}€</small>`:''}</div>
     </div>`;
   }).join('');
 
@@ -998,7 +1009,7 @@ function drillOpen(label, list) {
       <td>${duree}</td>
       <td>${STATUS_BADGE[status]||''}</td>
       <td style="text-align:right;font-weight:700;color:var(--primary-dark)">${ca>0?Math.round(ca*100)/100+'€':'—'}</td>
-      <td><a class="drill-edit-btn" href="admin.html?edit=${r.id}" target="_blank">✏️</a></td>
+      <td>${r._noEdit ? '' : `<a class="drill-edit-btn" href="admin.html?edit=${r.id}" target="_blank">✏️</a>`}</td>
     </tr>`;
   }).join('') || '<tr><td colspan="6" style="padding:14px;text-align:center;color:var(--gray)">Aucune réservation</td></tr>';
   document.getElementById('drill-overlay').classList.add('open');
@@ -1217,6 +1228,7 @@ function showApp() {
   document.getElementById('app').style.display = 'block';
   initTypeChips();
   startWatching();
+  if (typeof loadCartes === 'function') loadCartes();
   let tab = 'activite';
   try { tab = sessionStorage.getItem('stats_tab') || 'activite'; } catch (e) {}
   if (tab === 'visites') showStatsTab('visites');
