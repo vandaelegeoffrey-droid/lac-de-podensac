@@ -48,6 +48,49 @@ function addDays(iso, n) {
   return isoOf(d);
 }
 
+// ── Cartes cadeaux (collection cartesCadeaux) ──
+// Le montant d'une carte compte comme chiffre d'affaires le jour de sa VENTE.
+// Quand elle sert ensuite à payer une réservation, cette part (r.carteCadeau.montant)
+// est retirée du « CA total » pour ne pas compter deux fois le même argent.
+window._cartes = [];
+const CARTES_CACHE_KEY = 'stats_cartes_cache';
+function giftPart(r) { return (r && r.carteCadeau && Number(r.carteCadeau.montant)) || 0; }
+function applyCartes(list) {
+  window._cartes = list;
+  if (typeof allReservations !== 'undefined' && allReservations.length) renderStats();
+  if (document.getElementById('cal-overlay')?.classList.contains('open')) renderCalendar();
+}
+window.loadCartes = function (force) {
+  if (!force) {
+    try {
+      const c = JSON.parse(localStorage.getItem(CARTES_CACHE_KEY) || 'null');
+      if (c && Date.now() - c.ts < 3600000) { applyCartes(c.data); return; }
+    } catch (e) {}
+  }
+  db.collection('cartesCadeaux').get().then(snap => {
+    const data = snap.docs.map(d => {
+      const g = d.data();
+      const ms = createdMs(g);
+      return { id: d.id, code: g.code || '', clientNom: g.clientNom || '', pour: g.pour || '', montant: Number(g.montant) || 0,
+        montantUtilise: Number(g.montantUtilise) || 0, prestation: g.prestation || '', vente: ms ? isoOf(new Date(ms)) : '' };
+    });
+    try { localStorage.setItem(CARTES_CACHE_KEY, JSON.stringify({ ts: Date.now(), data })); } catch (e) {}
+    applyCartes(data);
+  }).catch(err => console.warn('[Cartes cadeaux]', err.code || err.message));
+};
+function cartesSold(prefix) { return (window._cartes || []).filter(c => c.vente && c.vente.startsWith(prefix)); }
+function cartesSum(list) { return list.reduce((t, c) => t + c.montant, 0); }
+window.cartesByMonth = function (y) {
+  const out = Array(12).fill(0);
+  cartesSold(y + '-').forEach(c => { out[parseInt(c.vente.slice(5, 7)) - 1] += c.montant; });
+  return out;
+};
+// Ligne affichable dans la liste détaillée (même format qu'une réservation, sans bouton ✏️)
+function carteRow(c) {
+  return { _noEdit: true, id: c.id, prenom: `🎁 Carte ${c.code}`.trim() + ' —', nom: c.clientNom || c.pour || '',
+    dateDebut: c.vente, totalPrice: c.montant, status: 'confirmed', type: 'carte' };
+}
+
 const activeRes = () => allReservations.filter(r => r.status !== 'cancelled' && startOf(r));
 
 // ── Infobulle partagée ──
@@ -87,12 +130,13 @@ let calYear = null, calMonth = null;
 function monthData(y, m) {
   const prefix = `${y}-${pad2(m + 1)}-`;
   const nbDays = new Date(y, m + 1, 0).getDate();
-  const days = Array.from({ length: nbDays }, (_, i) => ({ iso: prefix + pad2(i + 1), arrivals: [], ca: 0, nights: [] }));
+  const days = Array.from({ length: nbDays }, (_, i) => ({ iso: prefix + pad2(i + 1), arrivals: [], ca: 0, nights: [], cartes: [], caCartes: 0, partCarte: 0 }));
+  cartesSold(prefix).forEach(c => { const d = days[parseInt(c.vente.slice(8, 10)) - 1]; if (d) { d.cartes.push(c); d.caCartes += c.montant; } });
   activeRes().forEach(r => {
     const s = startOf(r);
     if (s.startsWith(prefix)) {
       const d = days[parseInt(s.slice(8, 10)) - 1];
-      if (d) { d.arrivals.push(r); d.ca += calculatePrice(r); }
+      if (d) { d.arrivals.push(r); d.ca += calculatePrice(r); d.partCarte += giftPart(r); }
     }
     const n = nightsOf(r);
     for (let i = 0; i < n; i++) {
@@ -135,10 +179,16 @@ function renderCalendar() {
   const prevCa = monthData(y - 1, m).reduce((s, d) => s + d.ca, 0);
   const evo = prevCa > 0 ? Math.round((ca - prevCa) / prevCa * 100) : null;
   const maxCa = Math.max(...days.map(d => d.ca), 1);
+  const caCartes = days.reduce((s, d) => s + d.caCartes, 0);
+  const nbCartes = days.reduce((s, d) => s + d.cartes.length, 0);
+  const partCarte = days.reduce((s, d) => s + d.partCarte, 0);
+  const caTotal = ca - partCarte + caCartes;
 
   document.getElementById('cal-title').textContent = `${MOIS_LONG[m]} ${y}`;
   document.getElementById('cal-summary').innerHTML = `
-    <div class="cal-kpi"><b>${eurRound(ca)}</b><span>CA du mois</span></div>
+    <div class="cal-kpi"><b>${eurRound(ca)}</b><span>CA prestations</span></div>
+    <div class="cal-kpi" data-tip="${escHtml(`Montant des cartes cadeaux vendues ce mois-ci (${nbCartes} carte${nbCartes > 1 ? 's' : ''})`)}"><b>${eurRound(caCartes)}</b><span>🎁 cartes vendues${nbCartes ? ' (' + nbCartes + ')' : ''}</span></div>
+    <div class="cal-kpi" data-tip="${escHtml(`Prestations ${eurRound(ca)} − déjà payé par carte cadeau ${eurRound(partCarte)} + cartes vendues ${eurRound(caCartes)}. Chaque euro n'est compté qu'une fois.`)}"><b>${eurRound(caTotal)}</b><span>🧾 CA total du mois</span></div>
     <div class="cal-kpi"><b>${nb}</b><span>réservation${nb > 1 ? 's' : ''}</span></div>
     <div class="cal-kpi"><b>${nb ? eurRound(ca / nb) : '—'}</b><span>panier moyen</span></div>
     <div class="cal-kpi"><b>${nuitees}</b><span>nuitée${nuitees > 1 ? 's' : ''} occupée${nuitees > 1 ? 's' : ''}</span></div>
@@ -158,12 +208,14 @@ function renderCalendar() {
     const tip = `<b>${JOURS_COURT[dow]} ${i + 1} ${MOIS_COURT[m].toLowerCase()}</b><br>${n} réservation${n > 1 ? 's' : ''} · ${eur(d.ca)}`
       + (d.nights.length ? `<br>🌙 ${d.nights.length} nuitée${d.nights.length > 1 ? 's' : ''}` : '')
       + d.arrivals.slice(0, 6).map(r => `<br>· ${escHtml(clientName(r))} — ${CAT_SHORT[resCategory(r)] || r.type}`).join('')
-      + (n > 6 ? `<br>… et ${n - 6} autre(s)` : '');
-    const clickable = n || d.nights.length;
+      + (n > 6 ? `<br>… et ${n - 6} autre(s)` : '')
+      + d.cartes.map(c => `<br>🎁 Carte ${escHtml(c.code)} vendue : ${eur(c.montant)}`).join('');
+    const clickable = n || d.nights.length || d.cartes.length;
     html += `<div class="cal-day lvl-${lvl}${dow >= 5 ? ' we' : ''}${d.iso === today ? ' today' : ''}${clickable ? ' clickable' : ''}"
         ${clickable ? `onclick="openCalDay(${i})"` : ''} data-tip="${escHtml(tip)}">
       <div class="cal-num">${i + 1}</div>
-      ${n ? `<div class="cal-nb">${n} rés.</div><div class="cal-ca">${eurRound(d.ca)}</div>` : '<div class="cal-none">—</div>'}
+      ${n ? `<div class="cal-nb">${n} rés.</div><div class="cal-ca">${eurRound(d.ca)}</div>` : d.cartes.length ? '' : '<div class="cal-none">—</div>'}
+      ${d.cartes.length ? `<div class="cal-gift">🎁 ${eurRound(d.caCartes)}</div>` : ''}
       ${d.nights.length ? `<div class="cal-nights" title="Nuitées occupées">🌙 ${d.nights.length}</div>` : ''}
     </div>`;
   });
@@ -174,7 +226,7 @@ window.openCalDay = function(i) {
   const d = (window._calDays || [])[i];
   if (!d) return;
   const ids = new Set(d.arrivals.map(r => r.id));
-  const list = d.arrivals.concat(d.nights.filter(r => !ids.has(r.id)));
+  const list = d.arrivals.concat(d.nights.filter(r => !ids.has(r.id)), d.cartes.map(carteRow));
   hideTip();
   drillOpen(`${parseInt(d.iso.slice(8))} ${MOIS_LONG[calMonth].toLowerCase()} ${calYear}`, list);
 };
@@ -316,8 +368,16 @@ function renderDashboard() {
   const aVenir = activeRes().filter(r => startOf(r) >= today);
   const caVenir = aVenir.reduce((s, r) => s + calculatePrice(r), 0);
   const nuitees = res.reduce((s, r) => s + nightsOf(r), 0);
+  const ventes = cartesSold(y + '-');
+  const caCartes = cartesSum(ventes);
+  const partCarte = res.reduce((s, r) => s + giftPart(r), 0);
+  const caTotal = ca - partCarte + caCartes;
   const kpi = document.getElementById('kpi-grid');
   kpi.insertAdjacentHTML('beforeend', `
+    <div class="kpi-card accent drill-trigger" data-src="dash" data-key="${dashList(ventes.map(carteRow))}" data-label="Cartes cadeaux vendues ${y}" data-tip="Montant des cartes cadeaux vendues en ${y}, compté le jour de la vente">
+      <div class="kpi-value">${eurRound(caCartes)}</div><div class="kpi-label">🎁 Cartes cadeaux vendues (${ventes.length})</div></div>
+    <div class="kpi-card success" data-tip="${escHtml(`Prestations ${eurRound(ca)} − part déjà payée par carte cadeau ${eurRound(partCarte)} + cartes vendues ${eurRound(caCartes)}. Une carte compte le jour où elle est vendue, pas une 2e fois quand elle est utilisée.`)}">
+      <div class="kpi-value">${eurRound(caTotal)}</div><div class="kpi-label">🧾 CA total (avec cartes cadeaux)</div></div>
     <div class="kpi-card accent" data-tip="CA estimé ÷ nombre de réservations non annulées"><div class="kpi-value">${eurRound(panier)}</div><div class="kpi-label">🧺 Panier moyen</div></div>
     <div class="kpi-card ${evo == null ? '' : evo >= 0 ? 'success' : 'danger'}" data-tip="CA ${y} comparé au CA ${y - 1} ${isCurrent ? 'à la même date (du 1er janvier au ' + now.getDate() + ' ' + MOIS_COURT[now.getMonth()].toLowerCase() + ')' : 'sur l\'année entière'} : ${eurRound(caTo)} contre ${eurRound(caPrevTo)}">
       <div class="kpi-value ${evo == null ? '' : evo >= 0 ? 'up' : 'down'}">${evo == null ? '—' : (evo >= 0 ? '+' : '') + evo + ' %'}</div><div class="kpi-label">📈 vs ${y - 1} ${isCurrent ? 'à date' : ''}</div></div>
@@ -368,7 +428,7 @@ function renderDashboard() {
   }))) + (leadN ? `<div class="viz-note">En moyenne, on réserve <b>${Math.round(leadSum / leadN)} jours</b> avant de venir (${leadN} réservations datées).</div>` : '');
 
   // ── Moyens de paiement (montants encaissés) ──
-  const MOYENS = { especes: '💵 Espèces', tpe: '💳 TPE', lien: '🔗 Lien de paiement', virement: '🏦 Virement', site: '🌐 Plateforme en ligne', carte: '🎁 Carte cadeau', autre: '❔ Non précisé' };
+  const MOYENS = { especes: '💵 Espèces', tpe: '💳 TPE', lien: '🔗 Lien de paiement', virement: '🏦 Virement', site: '🌐 Plateforme en ligne', carte: '🎁 Carte cadeau (encaissée à la vente)', autre: '❔ Non précisé' };
   const byMoyen = {};
   const addPay = (k, v, r) => { if (!(v > 0)) return; const e = (byMoyen[k] = byMoyen[k] || { v: 0, list: [] }); e.v += v; if (!e.list.includes(r)) e.list.push(r); };
   res.forEach(r => {
@@ -393,6 +453,24 @@ function renderDashboard() {
   document.getElementById('viz-canal').innerHTML = hbars(Object.entries(byCanal).sort((a, b) => b[1].ca - a[1].ca).map(([k, d]) => ({
     label: escHtml(k), value: d.ca, text: eurRound(d.ca), sub: `${d.list.length} rés.`, list: d.list,
   })));
+
+  // ── Cartes cadeaux ──
+  const giftEl = document.getElementById('viz-cartes');
+  if (giftEl) {
+    const all = window._cartes || [];
+    const reste = all.reduce((t, c) => t + Math.max(0, c.montant - c.montantUtilise), 0);
+    const byM = cartesByMonth(y);
+    const usedList = res.filter(r => giftPart(r) > 0);
+    giftEl.innerHTML = `
+      <div class="cl-kpis">
+        <div class="drill-trigger" data-src="dash" data-key="${dashList(ventes.map(carteRow))}" data-label="Cartes cadeaux vendues ${y}"><b>${eurRound(caCartes)}</b><span>vendues en ${y} (${ventes.length})</span></div>
+        <div class="drill-trigger" data-src="dash" data-key="${dashList(usedList)}" data-label="Réservations ${y} payées par carte cadeau"><b>${eurRound(partCarte)}</b><span>utilisées en ${y}</span></div>
+        <div data-tip="Toutes cartes confondues : montant vendu pas encore utilisé par les clients"><b>${eurRound(reste)}</b><span>restent à utiliser</span></div>
+      </div>
+      ${hbars(byM.map((v, i) => ({ label: MOIS_COURT[i], value: v, text: v ? eurRound(v) : '—',
+        sub: v ? `${cartesSold(y + '-' + pad2(i + 1) + '-').length} carte(s)` : '', list: cartesSold(y + '-' + pad2(i + 1) + '-').map(carteRow) })),
+        { empty: `Aucune carte cadeau vendue en ${y}.` })}`;
+  }
 
   // ── Clients : fidélité et meilleurs clients ──
   const keyOf = r => {
