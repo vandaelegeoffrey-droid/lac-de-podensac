@@ -44,6 +44,7 @@
       </a>
       <div class="nav__menu">
         <a href="peche.html" class="nav__link active">Postes de Pêche</a>
+        <a href="tarifs.html" class="nav__link">Tarifs</a>
         <a href="galerie.html" class="nav__link">Galerie</a>
         <a href="contact.html" class="nav__link">Contact</a>
         <a href="reglement.html" class="nav__link">Règlement</a>
@@ -55,6 +56,7 @@
   </nav>
   <div class="nav__mobile" id="mobile-menu">
     <a href="peche.html" class="nav__link">🎣 Postes de Pêche</a>
+    <a href="tarifs.html" class="nav__link">💶 Tarifs</a>
     <a href="galerie.html" class="nav__link">📸 Galerie</a>
     <a href="contact.html" class="nav__link">📍 Contact</a>
     <a href="reglement.html" class="nav__link">📋 Règlement</a>
@@ -86,7 +88,7 @@
       <div class="stats-bar__grid">
         <div class="stats-bar__item"><div class="stats-bar__value" id="available-count">—</div><div class="stats-bar__label">Disponibles aujourd'hui</div></div>
         <div class="stats-bar__item"><div class="stats-bar__value">15</div><div class="stats-bar__label">Espèces de poissons</div></div>
-        <div class="stats-bar__item"><div class="stats-bar__value">15€</div><div class="stats-bar__label">Demi-journée à partir de</div></div>
+        <div class="stats-bar__item"><div class="stats-bar__value"><span data-tarif="peche.demi">15</span>€</div><div class="stats-bar__label">Demi-journée à partir de</div></div>
         <div class="stats-bar__item"><div class="stats-bar__value">No-kill</div><div class="stats-bar__label">Pêche responsable</div></div>
       </div>
     </div>
@@ -224,57 +226,57 @@
           <tbody>
             <tr style="border-bottom:1px solid var(--gray-bg);">
               <td style="padding:14px 20px;font-weight:600;">☀️ Demi-journée</td>
-              <td style="padding:14px 20px;text-align:center;font-weight:700;color:var(--primary);font-size:1.05rem;">15 €</td>
-              <td style="padding:14px 20px;text-align:center;color:var(--gray);">5 €</td>
+              <td style="padding:14px 20px;text-align:center;font-weight:700;color:var(--primary);font-size:1.05rem;"><span data-tarif="peche.demi">15</span> €</td>
+              <td style="padding:14px 20px;text-align:center;color:var(--gray);"><span data-tarif="accompagnant.demi">5</span> €</td>
               <td class="col-canne" style="padding:14px 20px;text-align:center;color:var(--gray);">—</td>
             </tr>
             <tr style="border-bottom:1px solid var(--gray-bg);">
               <td style="padding:14px 20px;font-weight:600;">🌤️ Journée <span class="tarif-detail" style="font-size:0.8rem;font-weight:400;color:var(--gray);">(lever → coucher du soleil)</span></td>
-              <td style="padding:14px 20px;text-align:center;font-weight:700;color:var(--primary);font-size:1.05rem;">20 €</td>
-              <td style="padding:14px 20px;text-align:center;color:var(--gray);">10 €</td>
-              <td class="col-canne" style="padding:14px 20px;text-align:center;color:var(--gray);">10 €</td>
+              <td style="padding:14px 20px;text-align:center;font-weight:700;color:var(--primary);font-size:1.05rem;"><span data-tarif="peche.jour">20</span> €</td>
+              <td style="padding:14px 20px;text-align:center;color:var(--gray);"><span data-tarif="accompagnant.jour">10</span> €</td>
+              <td class="col-canne" style="padding:14px 20px;text-align:center;color:var(--gray);"><span data-tarif="canne4.jour">10</span> €</td>
             </tr>
             <tr style="border-bottom:1px solid var(--gray-bg);background:rgba(61,138,128,0.03);">
               <td style="padding:14px 20px;font-weight:600;">🌙 24 heures <span class="tarif-detail" style="font-size:0.8rem;font-weight:400;color:var(--gray);">(12h00 → 12h00)</span> <span style="background:var(--accent);color:var(--ink);font-weight:700;font-size:0.7rem;padding:2px 8px;border-radius:50px;margin-left:6px;">Populaire</span></td>
-              <td style="padding:14px 20px;text-align:center;font-weight:700;color:var(--primary);font-size:1.05rem;">35 €</td>
-              <td style="padding:14px 20px;text-align:center;color:var(--gray);">10 €</td>
-              <td class="col-canne" style="padding:14px 20px;text-align:center;color:var(--gray);">10 €</td>
+              <td style="padding:14px 20px;text-align:center;font-weight:700;color:var(--primary);font-size:1.05rem;"><span data-tarif="peche.n1">35</span> €</td>
+              <td style="padding:14px 20px;text-align:center;color:var(--gray);"><span data-tarif="accompagnant.nuit">10</span> €</td>
+              <td class="col-canne" style="padding:14px 20px;text-align:center;color:var(--gray);"><span data-tarif="canne4.nuit">10</span> €</td>
             </tr>
             <tr style="border-bottom:1px solid var(--gray-bg);">
               <td style="padding:14px 20px;font-weight:600;">🌙🌙 48 heures <span class="tarif-detail" style="font-size:0.8rem;font-weight:400;color:var(--gray);">(12h00 → 12h00)</span></td>
-              <td style="padding:14px 20px;text-align:center;font-weight:700;color:var(--primary);font-size:1.05rem;">70 €</td>
-              <td style="padding:14px 20px;text-align:center;color:var(--gray);">20 €</td>
-              <td class="col-canne" style="padding:14px 20px;text-align:center;color:var(--gray);">20 €</td>
+              <td style="padding:14px 20px;text-align:center;font-weight:700;color:var(--primary);font-size:1.05rem;"><span data-tarif="peche.n2">70</span> €</td>
+              <td style="padding:14px 20px;text-align:center;color:var(--gray);"><span data-tarif="accompagnant.nuit" data-mult="2">20</span> €</td>
+              <td class="col-canne" style="padding:14px 20px;text-align:center;color:var(--gray);"><span data-tarif="canne4.nuit" data-mult="2">20</span> €</td>
             </tr>
             <tr style="border-bottom:1px solid var(--gray-bg);">
               <td style="padding:14px 20px;font-weight:600;">🌙🌙🌙 72 heures <span class="tarif-detail" style="font-size:0.8rem;font-weight:400;color:var(--gray);">(12h00 → 12h00)</span></td>
-              <td style="padding:14px 20px;text-align:center;font-weight:700;color:var(--primary);font-size:1.05rem;">90 €</td>
-              <td style="padding:14px 20px;text-align:center;color:var(--gray);">30 €</td>
-              <td class="col-canne" style="padding:14px 20px;text-align:center;color:var(--gray);">30 €</td>
+              <td style="padding:14px 20px;text-align:center;font-weight:700;color:var(--primary);font-size:1.05rem;"><span data-tarif="peche.n3">90</span> €</td>
+              <td style="padding:14px 20px;text-align:center;color:var(--gray);"><span data-tarif="accompagnant.nuit" data-mult="3">30</span> €</td>
+              <td class="col-canne" style="padding:14px 20px;text-align:center;color:var(--gray);"><span data-tarif="canne4.nuit" data-mult="3">30</span> €</td>
             </tr>
             <tr style="border-bottom:1px solid var(--gray-bg);">
               <td style="padding:14px 20px;font-weight:600;">🌙🌙🌙🌙 96 heures <span class="tarif-detail" style="font-size:0.8rem;font-weight:400;color:var(--gray);">(12h00 → 12h00)</span></td>
-              <td style="padding:14px 20px;text-align:center;font-weight:700;color:var(--primary);font-size:1.05rem;">110 €</td>
-              <td style="padding:14px 20px;text-align:center;color:var(--gray);">40 €</td>
-              <td class="col-canne" style="padding:14px 20px;text-align:center;color:var(--gray);">40 €</td>
+              <td style="padding:14px 20px;text-align:center;font-weight:700;color:var(--primary);font-size:1.05rem;"><span data-tarif="peche.n4">110</span> €</td>
+              <td style="padding:14px 20px;text-align:center;color:var(--gray);"><span data-tarif="accompagnant.nuit" data-mult="4">40</span> €</td>
+              <td class="col-canne" style="padding:14px 20px;text-align:center;color:var(--gray);"><span data-tarif="canne4.nuit" data-mult="4">40</span> €</td>
             </tr>
             <tr style="border-bottom:1px solid var(--gray-bg);">
               <td style="padding:14px 20px;font-weight:600;">🌙🌙🌙🌙🌙 120 heures <span class="tarif-detail" style="font-size:0.8rem;font-weight:400;color:var(--gray);">(12h00 → 12h00)</span></td>
-              <td style="padding:14px 20px;text-align:center;font-weight:700;color:var(--primary);font-size:1.05rem;">130 €</td>
-              <td style="padding:14px 20px;text-align:center;color:var(--gray);">50 €</td>
-              <td class="col-canne" style="padding:14px 20px;text-align:center;color:var(--gray);">50 €</td>
+              <td style="padding:14px 20px;text-align:center;font-weight:700;color:var(--primary);font-size:1.05rem;"><span data-tarif="peche.n5">130</span> €</td>
+              <td style="padding:14px 20px;text-align:center;color:var(--gray);"><span data-tarif="accompagnant.nuit" data-mult="5">50</span> €</td>
+              <td class="col-canne" style="padding:14px 20px;text-align:center;color:var(--gray);"><span data-tarif="canne4.nuit" data-mult="5">50</span> €</td>
             </tr>
             <tr style="border-bottom:1px solid var(--gray-bg);">
               <td style="padding:14px 20px;font-weight:600;">🌙×6 144 heures <span class="tarif-detail" style="font-size:0.8rem;font-weight:400;color:var(--gray);">(12h00 → 12h00)</span></td>
-              <td style="padding:14px 20px;text-align:center;font-weight:700;color:var(--primary);font-size:1.05rem;">150 €</td>
-              <td style="padding:14px 20px;text-align:center;color:var(--gray);">60 €</td>
-              <td class="col-canne" style="padding:14px 20px;text-align:center;color:var(--gray);">60 €</td>
+              <td style="padding:14px 20px;text-align:center;font-weight:700;color:var(--primary);font-size:1.05rem;"><span data-tarif="peche.n6">150</span> €</td>
+              <td style="padding:14px 20px;text-align:center;color:var(--gray);"><span data-tarif="accompagnant.nuit" data-mult="6">60</span> €</td>
+              <td class="col-canne" style="padding:14px 20px;text-align:center;color:var(--gray);"><span data-tarif="canne4.nuit" data-mult="6">60</span> €</td>
             </tr>
             <tr style="background:rgba(232,149,30,0.05);">
               <td style="padding:14px 20px;font-weight:700;">🏆 168 heures <span class="tarif-detail" style="font-size:0.8rem;font-weight:400;color:var(--gray);">(1 semaine — 12h00 → 12h00)</span></td>
-              <td style="padding:14px 20px;text-align:center;font-weight:800;color:var(--accent-text);font-size:1.1rem;">170 €</td>
-              <td style="padding:14px 20px;text-align:center;color:var(--gray);">70 €</td>
-              <td class="col-canne" style="padding:14px 20px;text-align:center;color:var(--gray);">70 €</td>
+              <td style="padding:14px 20px;text-align:center;font-weight:800;color:var(--accent-text);font-size:1.1rem;"><span data-tarif="peche.n7">170</span> €</td>
+              <td style="padding:14px 20px;text-align:center;color:var(--gray);"><span data-tarif="accompagnant.nuit" data-mult="7">70</span> €</td>
+              <td class="col-canne" style="padding:14px 20px;text-align:center;color:var(--gray);"><span data-tarif="canne4.nuit" data-mult="7">70</span> €</td>
             </tr>
           </tbody>
         </table>
@@ -288,15 +290,15 @@
           <div style="display:flex;flex-direction:column;gap:10px;">
             <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 14px;background:var(--gray-bg);border-radius:10px;">
               <span style="font-size:0.88rem;font-weight:600;">Carte 5 nuitées</span>
-              <span style="font-weight:800;color:var(--primary);">160 € <small style="color:var(--success);">(-9%)</small></span>
+              <span style="font-weight:800;color:var(--primary);"><span data-tarif="cartesNuits.c5">160</span> € <small style="color:var(--success);" data-remise="cartesNuits.c5:peche.n1:5"></small></span>
             </div>
             <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 14px;background:var(--gray-bg);border-radius:10px;">
               <span style="font-size:0.88rem;font-weight:600;">Carte 10 nuitées</span>
-              <span style="font-weight:800;color:var(--primary);">300 € <small style="color:var(--success);">(-14%)</small></span>
+              <span style="font-weight:800;color:var(--primary);"><span data-tarif="cartesNuits.c10">300</span> € <small style="color:var(--success);" data-remise="cartesNuits.c10:peche.n1:10"></small></span>
             </div>
             <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 14px;background:rgba(61,138,128,0.08);border-radius:10px;border:1px solid rgba(61,138,128,0.2);">
               <span style="font-size:0.88rem;font-weight:700;">Carte 20 nuitées</span>
-              <span style="font-weight:800;color:var(--primary);">550 € <small style="color:var(--success);">(-21%)</small></span>
+              <span style="font-weight:800;color:var(--primary);"><span data-tarif="cartesNuits.c20">550</span> € <small style="color:var(--success);" data-remise="cartesNuits.c20:peche.n1:20"></small></span>
             </div>
           </div>
         </div>
@@ -306,15 +308,15 @@
           <div style="display:flex;flex-direction:column;gap:10px;">
             <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 14px;background:var(--gray-bg);border-radius:10px;">
               <span style="font-size:0.88rem;font-weight:600;">Carte 5 journées</span>
-              <span style="font-weight:800;color:var(--primary);">95 € <small style="color:var(--success);">(-5%)</small></span>
+              <span style="font-weight:800;color:var(--primary);"><span data-tarif="cartesJours.c5">95</span> € <small style="color:var(--success);" data-remise="cartesJours.c5:peche.jour:5"></small></span>
             </div>
             <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 14px;background:var(--gray-bg);border-radius:10px;">
               <span style="font-size:0.88rem;font-weight:600;">Carte 10 journées</span>
-              <span style="font-weight:800;color:var(--primary);">180 € <small style="color:var(--success);">(-10%)</small></span>
+              <span style="font-weight:800;color:var(--primary);"><span data-tarif="cartesJours.c10">180</span> € <small style="color:var(--success);" data-remise="cartesJours.c10:peche.jour:10"></small></span>
             </div>
             <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 14px;background:rgba(61,138,128,0.08);border-radius:10px;border:1px solid rgba(61,138,128,0.2);">
               <span style="font-size:0.88rem;font-weight:700;">Carte 20 journées</span>
-              <span style="font-weight:800;color:var(--primary);">350 € <small style="color:var(--success);">(-13%)</small></span>
+              <span style="font-weight:800;color:var(--primary);"><span data-tarif="cartesJours.c20">350</span> € <small style="color:var(--success);" data-remise="cartesJours.c20:peche.jour:20"></small></span>
             </div>
           </div>
         </div>
@@ -325,15 +327,15 @@
           <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:14px;">
             <div style="display:flex;justify-content:space-between;padding:8px 12px;background:var(--gray-bg);border-radius:8px;">
               <span style="font-size:0.85rem;">Demi-journée (6h)</span>
-              <span style="font-weight:700;color:var(--primary);">10 €/pêcheur</span>
+              <span style="font-weight:700;color:var(--primary);"><span data-tarif="groupe.demi">10</span> €/pêcheur</span>
             </div>
             <div style="display:flex;justify-content:space-between;padding:8px 12px;background:var(--gray-bg);border-radius:8px;">
               <span style="font-size:0.85rem;">Journée (12h)</span>
-              <span style="font-weight:700;color:var(--primary);">15 €/pêcheur</span>
+              <span style="font-weight:700;color:var(--primary);"><span data-tarif="groupe.jour">15</span> €/pêcheur</span>
             </div>
             <div style="display:flex;justify-content:space-between;padding:8px 12px;background:var(--gray-bg);border-radius:8px;">
               <span style="font-size:0.85rem;">Nuitée (24h)</span>
-              <span style="font-weight:700;color:var(--primary);">25 €/pêcheur</span>
+              <span style="font-weight:700;color:var(--primary);"><span data-tarif="groupe.nuit">25</span> €/pêcheur</span>
             </div>
           </div>
           <div style="padding:10px 14px;background:rgba(232,149,30,0.1);border-radius:10px;border:1px solid rgba(232,149,30,0.25);">
@@ -364,7 +366,7 @@
           <div class="materiel-card__body">
             <div class="materiel-card__label">Sondeur live</div>
             <div class="materiel-card__note">1 unité disponible</div>
-            <div class="materiel-card__prices"><span class="prix-tag prix-tag--jour">☀️ 30 € / jour</span></div>
+            <div class="materiel-card__prices"><span class="prix-tag prix-tag--jour">☀️ <span data-tarif="materiel.sondeur-live">30</span> € / jour</span></div>
           </div>
         </div>
         <div class="materiel-card">
@@ -372,7 +374,7 @@
           <div class="materiel-card__body">
             <div class="materiel-card__label">Canne carnassier + leurres</div>
             <div class="materiel-card__note">Boîte de leurres incluse</div>
-            <div class="materiel-card__prices"><span class="prix-tag prix-tag--jour">☀️ 20 € / jour</span></div>
+            <div class="materiel-card__prices"><span class="prix-tag prix-tag--jour">☀️ <span data-tarif="materiel.canne-carnassier">20</span> € / jour</span></div>
           </div>
         </div>
         <div class="materiel-card">
@@ -380,7 +382,7 @@
           <div class="materiel-card__body">
             <div class="materiel-card__label">Canne carpe batterie</div>
             <div class="materiel-card__note">Session nuit & batterie</div>
-            <div class="materiel-card__prices"><span class="prix-tag prix-tag--jour">☀️ 20 € / jour</span></div>
+            <div class="materiel-card__prices"><span class="prix-tag prix-tag--jour">☀️ <span data-tarif="materiel.canne-carpe-bat">20</span> € / jour</span></div>
           </div>
         </div>
         <div class="materiel-card">
@@ -388,7 +390,7 @@
           <div class="materiel-card__body">
             <div class="materiel-card__label">Canne au coup + 1 ligne</div>
             <div class="materiel-card__note">Ligne montée prête à l'emploi</div>
-            <div class="materiel-card__prices"><span class="prix-tag prix-tag--jour">☀️ 20 € / jour</span></div>
+            <div class="materiel-card__prices"><span class="prix-tag prix-tag--jour">☀️ <span data-tarif="materiel.canne-coup">20</span> € / jour</span></div>
           </div>
         </div>
         <div class="materiel-card">
@@ -396,7 +398,7 @@
           <div class="materiel-card__body">
             <div class="materiel-card__label">Batterie lithium</div>
             <div class="materiel-card__note">3 disponibles</div>
-            <div class="materiel-card__prices"><span class="prix-tag prix-tag--jour">☀️ 10 € / jour</span></div>
+            <div class="materiel-card__prices"><span class="prix-tag prix-tag--jour">☀️ <span data-tarif="materiel.batterie-lithium">10</span> € / jour</span></div>
           </div>
         </div>
         <div class="materiel-card">
@@ -404,7 +406,7 @@
           <div class="materiel-card__body">
             <div class="materiel-card__label">Moteur électrique</div>
             <div class="materiel-card__note">3 disponibles</div>
-            <div class="materiel-card__prices"><span class="prix-tag prix-tag--jour">☀️ 10 € / jour</span></div>
+            <div class="materiel-card__prices"><span class="prix-tag prix-tag--jour">☀️ <span data-tarif="materiel.moteur-electrique">10</span> € / jour</span></div>
           </div>
         </div>
         <div class="materiel-card">
@@ -412,7 +414,7 @@
           <div class="materiel-card__body">
             <div class="materiel-card__label">Épuisette</div>
             <div class="materiel-card__note">1 disponible</div>
-            <div class="materiel-card__prices"><span class="prix-tag prix-tag--jour">☀️ 10 € / jour</span></div>
+            <div class="materiel-card__prices"><span class="prix-tag prix-tag--jour">☀️ <span data-tarif="materiel.epuisette">10</span> € / jour</span></div>
           </div>
         </div>
         <div class="materiel-card">
@@ -420,7 +422,7 @@
           <div class="materiel-card__body">
             <div class="materiel-card__label">Tapis de réception</div>
             <div class="materiel-card__note">1 disponible</div>
-            <div class="materiel-card__prices"><span class="prix-tag prix-tag--jour">☀️ 10 € / jour</span></div>
+            <div class="materiel-card__prices"><span class="prix-tag prix-tag--jour">☀️ <span data-tarif="materiel.tapis">10</span> € / jour</span></div>
           </div>
         </div>
         <div class="materiel-card">
@@ -428,7 +430,7 @@
           <div class="materiel-card__body">
             <div class="materiel-card__label">Kit toilettes sèches</div>
             <div class="materiel-card__note">Confort longue session</div>
-            <div class="materiel-card__prices"><span class="prix-tag prix-tag--jour">☀️ 10 € / jour</span></div>
+            <div class="materiel-card__prices"><span class="prix-tag prix-tag--jour">☀️ <span data-tarif="materiel.toilettes-seches">10</span> € / jour</span></div>
           </div>
         </div>
         <div class="materiel-card">
@@ -436,7 +438,7 @@
           <div class="materiel-card__body">
             <div class="materiel-card__label">Canne au coup + ligne & matériel</div>
             <div class="materiel-card__note">Matériel complet inclus</div>
-            <div class="materiel-card__prices"><span class="prix-tag prix-tag--jour">☀️ 20 € / jour</span></div>
+            <div class="materiel-card__prices"><span class="prix-tag prix-tag--jour">☀️ <span data-tarif="materiel.canne-coup-mat">20</span> € / jour</span></div>
           </div>
         </div>
       </div>
@@ -553,7 +555,7 @@
                   <label class="act-card">
                     <input type="radio" name="activity" value="emplacement-camping">
                     <span class="act-card__icon">⛺</span>
-                    <span class="act-card__body"><span class="act-card__name">Tente / Van / Camping-car</span><span class="act-card__note">10 emplacements · 15 €/nuit</span></span>
+                    <span class="act-card__body"><span class="act-card__name">Tente / Van / Camping-car</span><span class="act-card__note">10 emplacements · <span data-tarif="emplacement.nuit">15</span> €/nuit</span></span>
                   </label>
                 </div>
                 <div class="act-group" data-cat="nautique">
@@ -740,7 +742,7 @@
                 </select>
               </div>
               <div class="form-group">
-                <label>Nombre de personnes * <span style="font-size:0.82rem;color:var(--gray);font-weight:400;">— 5 € / pers.</span></label>
+                <label>Nombre de personnes * <span style="font-size:0.82rem;color:var(--gray);font-weight:400;">— <span data-tarif="bbq.personne">5</span> € / pers.</span></label>
                 <select class="form-control" id="f-bbq-nb">
                   <option value="1">1 personne</option>
                   <option value="2">2 personnes</option>
@@ -769,32 +771,32 @@
                 <div class="boat-options-grid">
                   <div class="boat-option-item bbq-opt-item">
                     <span class="boat-option-item__icon" aria-hidden="true">🎪</span>
-                    <span class="boat-option-item__label">Barnum / chapiteau 3 m × 3 m<small class="bbq-opt-item__meta">30 € l'unité · 2 disponibles</small></span>
+                    <span class="boat-option-item__label">Barnum / chapiteau 3 m × 3 m<small class="bbq-opt-item__meta"><span data-tarif="bbq.barnum">30</span> € l'unité · 2 disponibles</small></span>
                     <select class="form-control bbq-opt-qty" id="bbqopt-barnum" data-price="30" data-label="Barnum 3×3 m" aria-label="Quantité : Barnum / chapiteau 3 m × 3 m"><option value="0">0</option><option value="1">1</option><option value="2">2</option></select>
                   </div>
                   <div class="boat-option-item bbq-opt-item">
                     <span class="boat-option-item__icon" aria-hidden="true">🍽️</span>
-                    <span class="boat-option-item__label">Tables pliantes<small class="bbq-opt-item__meta">10 € l'unité · 10 disponibles</small></span>
+                    <span class="boat-option-item__label">Tables pliantes<small class="bbq-opt-item__meta"><span data-tarif="bbq.tables">10</span> € l'unité · 10 disponibles</small></span>
                     <select class="form-control bbq-opt-qty" id="bbqopt-tables" data-price="10" data-label="Table pliante" aria-label="Quantité : Tables pliantes"><option value="0">0</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option></select>
                   </div>
                   <div class="boat-option-item bbq-opt-item">
                     <span class="boat-option-item__icon" aria-hidden="true">🪑</span>
-                    <span class="boat-option-item__label">Bancs pliants<small class="bbq-opt-item__meta">5 € l'unité · 20 disponibles</small></span>
+                    <span class="boat-option-item__label">Bancs pliants<small class="bbq-opt-item__meta"><span data-tarif="bbq.bancs">5</span> € l'unité · 20 disponibles</small></span>
                     <select class="form-control bbq-opt-qty" id="bbqopt-bancs" data-price="5" data-label="Banc pliant" aria-label="Quantité : Bancs pliants"><option value="0">0</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option><option value="11">11</option><option value="12">12</option><option value="13">13</option><option value="14">14</option><option value="15">15</option><option value="16">16</option><option value="17">17</option><option value="18">18</option><option value="19">19</option><option value="20">20</option></select>
                   </div>
                   <div class="boat-option-item bbq-opt-item">
                     <span class="boat-option-item__icon" aria-hidden="true">🧊</span>
-                    <span class="boat-option-item__label">Glacière 50 L<small class="bbq-opt-item__meta">10 € la journée · 1 disponible</small></span>
+                    <span class="boat-option-item__label">Glacière 50 L<small class="bbq-opt-item__meta"><span data-tarif="bbq.glaciere">10</span> € la journée · 1 disponible</small></span>
                     <select class="form-control bbq-opt-qty" id="bbqopt-glaciere" data-price="10" data-label="Glacière 50 L" aria-label="Quantité : Glacière 50 L"><option value="0">0</option><option value="1">1</option></select>
                   </div>
                   <div class="boat-option-item bbq-opt-item">
                     <span class="boat-option-item__icon" aria-hidden="true">🔊</span>
-                    <span class="boat-option-item__label">Enceinte Bluetooth<small class="bbq-opt-item__meta">10 € la journée · 1 disponible</small></span>
+                    <span class="boat-option-item__label">Enceinte Bluetooth<small class="bbq-opt-item__meta"><span data-tarif="bbq.bluetooth">10</span> € la journée · 1 disponible</small></span>
                     <select class="form-control bbq-opt-qty" id="bbqopt-bluetooth" data-price="10" data-label="Enceinte Bluetooth" aria-label="Quantité : Enceinte Bluetooth"><option value="0">0</option><option value="1">1</option></select>
                   </div>
                   <div class="boat-option-item bbq-opt-item">
                     <span class="boat-option-item__icon" aria-hidden="true">🔥</span>
-                    <span class="boat-option-item__label">Brasero<small class="bbq-opt-item__meta">30 € la journée · 1 disponible</small></span>
+                    <span class="boat-option-item__label">Brasero<small class="bbq-opt-item__meta"><span data-tarif="bbq.brasero">30</span> € la journée · 1 disponible</small></span>
                     <select class="form-control bbq-opt-qty" id="bbqopt-brasero" data-price="30" data-label="Brasero" aria-label="Quantité : Brasero"><option value="0">0</option><option value="1">1</option></select>
                   </div>
                 </div>
@@ -896,7 +898,7 @@
                     <div class="materiel-opt-card__icon">⛵</div>
                     <div class="materiel-opt-card__body">
                       <div class="materiel-opt-card__name">Location de barque</div>
-                      <div class="materiel-opt-card__note">Tarif dégressif : 30 €/j · 20 €/j × 2j · 15 €/j × 3j+</div>
+                      <div class="materiel-opt-card__note">Tarif dégressif : <span data-tarif="barquePoste.j1">30</span> €/j · <span data-tarif="barquePoste.j2">20</span> €/j × 2j · <span data-tarif="barquePoste.j3">15</span> €/j × 3j+</div>
                       <div class="materiel-opt-card__price" id="mprice-barque-location">30 €</div>
                     </div>
                     <label class="option-toggle"><input type="checkbox" class="materiel-cb" data-id="barque-location" data-barque="true"><span class="option-toggle__sw"></span></label>
@@ -1048,7 +1050,7 @@
           <p class="footer__tagline">Pêche, détente et expériences uniques à 30km au sud de Bordeaux.</p>
           <div class="footer__social"><a href="https://www.facebook.com/profile.php?id=61556716980611" target="_blank" rel="noopener" class="footer__social-link" aria-label="Facebook">📘</a><a href="https://www.instagram.com/peche.au.lac.de.podensac/" target="_blank" rel="noopener" class="footer__social-link" aria-label="Instagram">📸</a><a href="https://www.tiktok.com/@lacdepodensac" target="_blank" rel="noopener" class="footer__social-link" aria-label="TikTok">🎵</a></div>
         </div>
-        <div><div class="footer__col-title">Navigation</div><div class="footer__links"><a href="/" class="footer__link">Accueil</a><a href="peche.html" class="footer__link">Postes de pêche</a><a href="galerie.html" class="footer__link">Galerie</a><a href="contact.html" class="footer__link">Contact</a><a href="reglement.html" class="footer__link">Règlement</a></div></div>
+        <div><div class="footer__col-title">Navigation</div><div class="footer__links"><a href="/" class="footer__link">Accueil</a><a href="peche.html" class="footer__link">Postes de pêche</a><a href="tarifs.html" class="footer__link">Tarifs</a><a href="galerie.html" class="footer__link">Galerie</a><a href="contact.html" class="footer__link">Contact</a><a href="reglement.html" class="footer__link">Règlement</a></div></div>
         <div><div class="footer__col-title">Activités</div><div class="footer__links"><a href="peche-carpe.html" class="footer__link">Pêche de la carpe</a><a href="peche-carnassier.html" class="footer__link">Pêche des carnassiers</a><a href="peche-black-bass.html" class="footer__link">Black bass</a><a href="peche-brochet.html" class="footer__link">Brochet</a><a href="peche-sandre.html" class="footer__link">Sandre</a><a href="peche-silure.html" class="footer__link">Silure</a><a href="peche-perche.html" class="footer__link">Perche</a><a href="peche-esturgeon.html" class="footer__link">Esturgeon</a><a href="peche-au-coup.html" class="footer__link">Pêche au coup</a><a href="barque-canoe.html" class="footer__link">Barque et canoë</a><a href="camping-bord-du-lac.html" class="footer__link">Tente, van, camping-car</a><a href="barbecue-groupes.html" class="footer__link">Barbecue et groupes</a><a href="questions-frequentes.html" class="footer__link">Questions fréquentes</a><a href="youtubeurs-peche.html" class="footer__link">Vu sur YouTube</a></div></div>
         <div><div class="footer__col-title">Contact</div><div class="footer__contact-item"><span class="footer__contact-icon">📍</span><span>33720 Podensac, Gironde</span></div><div class="footer__contact-item"><span class="footer__contact-icon">📞</span><span>06 72 51 47 14</span></div><div class="footer__contact-item"><span class="footer__contact-icon">✉️</span><span>contact@escalesflottantes.fr</span></div></div>
       </div>
@@ -1062,10 +1064,11 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
   <script src="js/firebase-config.js?v=20261212"></script>
   <script src="js/postes.js?v=20261214g"></script>
+  <script src="js/tarifs.js?v=20261220"></script>
   <script src="js/main.js?v=20261212"></script>
   <script src="js/visites.js?v=20261218" defer></script>
   <script src="js/social.js?v=20261212"></script>
-  <script src="js/reservation.js?v=20261218"></script>
+  <script src="js/reservation.js?v=20261220"></script>
   <script src="js/postes-liste.js?v=20261214g"></script>
   <script>
     function emplSyncDuree() {

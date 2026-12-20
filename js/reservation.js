@@ -39,28 +39,34 @@ function parseFormule(formule) {
   return { type: formule, duree: 1 };
 }
 
-// Tarif par pêcheur. À partir de 5 pêcheurs : tarif groupe (demi 10 €, journée 15 €,
-// 25 € par nuitée), sauf si le tarif normal est plus avantageux (longs séjours).
+// Tous les prix viennent de js/tarifs.js (LacTarifs), modifiables dans l'admin.
+// Tarif par pêcheur. À partir de 5 pêcheurs : tarif groupe, sauf si le tarif
+// normal est plus avantageux (longs séjours).
+const _T = () => (window.LacTarifs ? window.LacTarifs.get() : null);
 // Locations nautiques à tarif propre (par embarcation). Les formules absentes sont masquées.
 const TARIFS_LOCATION = {
-  'canoe':             { demi: 15, jour: 20 },
-  'barque-sans-peche': { demi: 20, jour: 30 },
+  get 'canoe'()             { const t = _T(); return t ? t.canoe : { demi: 15, jour: 20 }; },
+  get 'barque-sans-peche'() { const t = _T(); return t ? t.barque : { demi: 20, jour: 30 }; },
 };
 
 // Options louées avec l'emplacement barbecue (quantités choisies > 0)
 function bbqOptions() {
   return Array.from(document.querySelectorAll('.bbq-opt-qty'))
-    .map(sel => ({ label: sel.dataset.label || sel.id, price: parseInt(sel.dataset.price) || 0, qty: parseInt(sel.value) || 0 }))
+    .map(sel => ({ label: sel.dataset.label || sel.id, price: parseFloat(sel.dataset.price) || 0, qty: parseInt(sel.value) || 0 }))
     .filter(o => o.qty > 0);
 }
 // Emplacement tente / van / camping-car, par nuit et par unité
-const TARIF_EMPLACEMENT_NUIT = 15;
-const TARIF_GROUPE = { seuil: 5, demi: 10, jour: 15, nuit: 25 };
+const tarifEmplacementNuit = () => { const t = _T(); return t ? t.emplacement.nuit : 15; };
+const tarifBbqPersonne = () => { const t = _T(); return t ? t.bbq.personne : 5; };
+const TARIF_GROUPE_SEUIL = 5;
+const tarifCanne4 = () => { const t = _T(); return t ? t.canne4 : { jour: 10, nuit: 10 }; };
+const tarifGroupe = () => { const t = _T(); return t ? t.groupe : { demi: 10, jour: 15, nuit: 25 }; };
 function prixParPecheur(fType, duree, nb, groupeApplicable) {
   const tarifs = window.TARIFS_NUITS || { 1:35,2:70,3:90,4:110,5:130,6:150,7:170 };
-  const normal = fType === 'nuit' ? (tarifs[duree] || duree * 35) : (fType === 'demi' ? 15 : 20);
-  if (!groupeApplicable || nb < TARIF_GROUPE.seuil) return { prix: normal, groupe: false };
-  const groupe = fType === 'nuit' ? TARIF_GROUPE.nuit * duree : (fType === 'demi' ? TARIF_GROUPE.demi : TARIF_GROUPE.jour);
+  const normal = fType === 'nuit' ? (tarifs[duree] || duree * tarifs[1]) : (fType === 'demi' ? (window.TARIF_DEMI || 15) : (window.TARIF_JOUR || 20));
+  if (!groupeApplicable || nb < TARIF_GROUPE_SEUIL) return { prix: normal, groupe: false };
+  const G = tarifGroupe();
+  const groupe = fType === 'nuit' ? G.nuit * duree : (fType === 'demi' ? G.demi : G.jour);
   return groupe < normal ? { prix: groupe, groupe: true } : { prix: normal, groupe: false };
 }
 
@@ -234,10 +240,10 @@ document.addEventListener('DOMContentLoaded', function () {
       accompPrice = accomp.demi * nbAccomp;
     } else if (fType === 'jour') {
       accompPrice = accomp.jour * nbAccomp;
-      canne4Price = has4canne ? 10 : 0;
+      canne4Price = has4canne ? tarifCanne4().jour : 0;
     } else if (fType === 'nuit') {
       accompPrice = accomp.nuit * duree * nbAccomp;
-      canne4Price = has4canne ? 10 * duree : 0;
+      canne4Price = has4canne ? tarifCanne4().nuit * duree : 0;
     }
     return { accompPrice, canne4Price, total: accompPrice + canne4Price };
   }
@@ -254,7 +260,7 @@ document.addEventListener('DOMContentLoaded', function () {
       const date   = el('f-bbq-date')?.value;
       const creneau = el('f-bbq-creneau')?.value || '';
       const nb     = parseInt(el('f-bbq-nb')?.value || 1);
-      const basePrice = 5 * nb;
+      const basePrice = tarifBbqPersonne() * nb;
 
       const optsPrice = bbqOptions().reduce((s, o) => s + o.qty * o.price, 0);
       const total = basePrice + optsPrice;
@@ -266,7 +272,7 @@ document.addEventListener('DOMContentLoaded', function () {
       if (matLine) matLine.style.display = optsPrice > 0 ? '' : 'none';
       if (el('sum-materiel')) el('sum-materiel').textContent = optsPrice > 0 ? `+${optsPrice} €` : '—';
       if (el('sum-par-pers-line')) el('sum-par-pers-line').style.display = '';
-      if (el('sum-par-pers')) el('sum-par-pers').textContent = '5 €/pers.';
+      if (el('sum-par-pers')) el('sum-par-pers').textContent = `${tarifBbqPersonne()} €/pers.`;
       return;
     }
 
@@ -277,7 +283,7 @@ document.addEventListener('DOMContentLoaded', function () {
       const duree   = (date && dateFin) ? Math.max(1, Math.round((new Date(dateFin) - new Date(date)) / 86400000)) : 1;
       const unites  = parseInt(el('f-empl-unites')?.value || 1);
       const materielPrice = calcMaterielPrice();
-      const emplBase  = duree * unites * TARIF_EMPLACEMENT_NUIT;
+      const emplBase  = duree * unites * tarifEmplacementNuit();
       const emplTotal = emplBase + materielPrice;
 
       if (el('sum-date'))  el('sum-date').textContent  = date ? formatDateFR(date) : '—';
@@ -289,7 +295,7 @@ document.addEventListener('DOMContentLoaded', function () {
       if (el('sum-empl-unites')) el('sum-empl-unites').textContent = `${unites} unité${unites > 1 ? 's' : ''}`;
       const emplLine = el('sum-empl-line');
       if (emplLine) emplLine.style.display = dateFin ? '' : 'none';
-      if (el('sum-empl')) el('sum-empl').textContent = dateFin ? `${duree} nuits × ${unites} unité${unites>1?'s':''} × ${TARIF_EMPLACEMENT_NUIT} € = ${emplBase} €` : '—';
+      if (el('sum-empl')) el('sum-empl').textContent = dateFin ? `${duree} nuits × ${unites} unité${unites>1?'s':''} × ${tarifEmplacementNuit()} € = ${emplBase} €` : '—';
       const matLine = el('sum-materiel-line');
       if (matLine) matLine.style.display = materielPrice > 0 ? '' : 'none';
       if (el('sum-materiel')) el('sum-materiel').textContent = materielPrice > 0 ? `+${materielPrice} €` : '—';
@@ -333,7 +339,7 @@ document.addEventListener('DOMContentLoaded', function () {
       const accomp = window.TARIF_ACCOMPAGNANT || { demi:5, jour:10, nuit:10 };
       const optAccompPrice = el('opt-accompagnant-price');
       if (optAccompPrice) {
-        if (!rawFormule)         optAccompPrice.textContent = '+5–10 € / pers.';
+        if (!rawFormule)         optAccompPrice.textContent = `+${accomp.demi}–${Math.max(accomp.jour, accomp.nuit)} € / pers.`;
         else if (fType==='demi') optAccompPrice.textContent = `+${accomp.demi} € / pers.`;
         else if (fType==='jour') optAccompPrice.textContent = `+${accomp.jour} € / pers.`;
         else                     optAccompPrice.textContent = `+${accomp.nuit} € / pers. / nuit`;
@@ -349,8 +355,8 @@ document.addEventListener('DOMContentLoaded', function () {
         } else {
           opt4canneCard.classList.remove('disabled');
           if (opt4cannePrice) opt4cannePrice.textContent = fType === 'jour'
-            ? '+10 €'
-            : `+${10 * duree} € (${duree} × 10 €/nuit)`;
+            ? `+${tarifCanne4().jour} €`
+            : `+${tarifCanne4().nuit * duree} € (${duree} × ${tarifCanne4().nuit} €/nuit)`;
         }
       }
       const accompCard = el('opt-accompagnant-card');
@@ -431,10 +437,12 @@ document.addEventListener('DOMContentLoaded', function () {
     });
   });
 
+  function barqueParJour(duree) {
+    const t = _T(); const b = t ? t.barquePoste : { j1: 30, j2: 20, j3: 15 };
+    return duree <= 1 ? b.j1 : duree === 2 ? b.j2 : b.j3;
+  }
   function calcBarquePrice(duree) {
-    if (duree <= 1) return 30;
-    if (duree === 2) return 40;
-    return 15 * duree;
+    return barqueParJour(duree) * Math.max(1, duree);
   }
 
   function calcMaterielPrice() {
@@ -442,7 +450,7 @@ document.addEventListener('DOMContentLoaded', function () {
     let total = 0;
     document.querySelectorAll('.materiel-cb:checked').forEach(cb => {
       if (cb.dataset.barque) total += calcBarquePrice(duree);
-      else total += (parseInt(cb.dataset.jour) || 0) * duree;
+      else total += (parseFloat(cb.dataset.jour) || 0) * duree;
     });
     return total;
   }
@@ -468,10 +476,10 @@ document.addEventListener('DOMContentLoaded', function () {
       if (!priceEl) return;
       if (cb.dataset.barque) {
         const bp = calcBarquePrice(duree);
-        const perJ = duree <= 1 ? 30 : duree === 2 ? 20 : 15;
+        const perJ = barqueParJour(duree);
         priceEl.textContent = duree > 1 ? `${bp} € (${duree}j × ${perJ} €/j)` : `${bp} €`;
       } else {
-        const pJour = parseInt(cb.dataset.jour) || 0;
+        const pJour = parseFloat(cb.dataset.jour) || 0;
         priceEl.textContent = duree > 1 ? `${pJour * duree} € (${duree}j)` : `${pJour} €/j`;
       }
     });
@@ -688,7 +696,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
         const opts      = bbqOptions();
         const optsPrice = opts.reduce((s, o) => s + o.qty * o.price, 0);
-        const basePrice = 5 * nb;
+        const basePrice = tarifBbqPersonne() * nb;
         total = basePrice + optsPrice;
 
         Object.assign(booking, {
@@ -715,7 +723,7 @@ document.addEventListener('DOMContentLoaded', function () {
         }
 
         const materielPrice = calcMaterielPrice();
-        const tarifNuit = TARIF_EMPLACEMENT_NUIT;
+        const tarifNuit = tarifEmplacementNuit();
         const unites = parseInt(el('f-empl-unites')?.value || 1);
         total = tarifNuit * duree * unites + materielPrice;
 
@@ -835,6 +843,34 @@ document.addEventListener('DOMContentLoaded', function () {
       if (card) card.classList.toggle('selected', (parseInt(this.value) || 0) > 0);
     });
   });
+
+  // Prix modifiables dans l'admin (js/tarifs.js) : on recopie les tarifs
+  // dans les attributs lus par les calculs, puis on recalcule l'affichage.
+  function syncTarifs() {
+    const T = _T();
+    if (!T) return;
+    document.querySelectorAll('.bbq-opt-qty').forEach(sel => {
+      const v = T.bbq[sel.id.replace(/^bbqopt-/, '')];
+      if (v != null) sel.dataset.price = v;
+    });
+    document.querySelectorAll('.materiel-cb[data-id]').forEach(cb => {
+      const v = T.materiel[cb.dataset.id];
+      if (v != null) cb.dataset.jour = v;
+    });
+    document.querySelectorAll('input[name="formule"]').forEach(r => {
+      const priceEl = r.closest('label')?.querySelector('.form-radio__price');
+      if (!priceEl) return;
+      const { type: fType, duree } = parseFormule(r.value);
+      const p = fType === 'demi' ? T.peche.demi : fType === 'jour' ? T.peche.jour : window.LacTarifs.nuits(duree);
+      priceEl.dataset.orig = `${window.LacTarifs.fmt(p)} €`;
+    });
+    const activity = document.querySelector('input[name="activity"]:checked')?.value;
+    updateFormuleCards(activity);
+    updateMaterielUI();
+    updateSummary();
+  }
+  document.addEventListener('lac:tarifs', syncTarifs);
+  syncTarifs();
 
   updateSummary();
 });
