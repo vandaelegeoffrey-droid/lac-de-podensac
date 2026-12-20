@@ -55,7 +55,7 @@
       { k: 'demi', label: 'Demi-journée, moteur + batterie' },
       { k: 'jour', label: 'Journée, moteur + batterie' },
     ] },
-    { key: 'barquePoste', titre: 'Barque avec un poste', emoji: '⛵', items: [
+    { key: 'barquePoste', titre: 'Supplément barque avec poste de pêche', emoji: '⛵', items: [
       { k: 'j1', label: '1 jour', unite: '/ jour' },
       { k: 'j2', label: '2 jours', unite: '/ jour' },
       { k: 'j3', label: '3 jours et plus', unite: '/ jour' },

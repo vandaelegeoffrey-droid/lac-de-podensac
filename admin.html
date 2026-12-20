@@ -1844,7 +1844,7 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
   <script src="js/firebase-config.js?v=20261212"></script>
   <script src="js/postes.js?v=20261214g"></script>
-  <script src="js/tarifs.js?v=20261220b"></script>
+  <script src="js/tarifs.js?v=20261220c"></script>
   <script src="js/partenaires.js?v=20261212"></script>
   <script>
   // ================================================================
@@ -7083,8 +7083,10 @@ match /cartesCadeaux/{carteId} {
         ctx.fillStyle = '#fff';
         ctx.beginPath(); (ctx.roundRect ? ctx.roundRect(x, y, colW, h, 18) : ctx.rect(x, y, colW, h)); ctx.fill();
         ctx.fillStyle = C.green; ctx.fillRect(x, y + 18, 6, unit * 1.4);
-        ctx.font = `700 ${unit * 1.05}px ${SERIF}`; ctx.fillStyle = C.green; ctx.textAlign = 'left';
+        ctx.fillStyle = C.green; ctx.textAlign = 'left';
         let titre = `${s.emoji} ${s.titre}`;
+        let tz = unit * 1.05;
+        do { ctx.font = `700 ${tz}px ${SERIF}`; tz -= 0.5; } while (ctx.measureText(titre).width > colW - 40 && tz > unit * 0.72);
         while (ctx.measureText(titre).width > colW - 40 && titre.length > 4) titre = titre.slice(0, -2).trimEnd() + '…';
         ctx.fillText(titre.replace(/……$/, '…'), x + 22, y + unit * 1.75);
         let ry = y + unit * 2.3 + unit * 1.1;
