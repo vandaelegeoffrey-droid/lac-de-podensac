@@ -1241,10 +1241,11 @@
       <div class="admin-nav__right">
         <span class="admin-user" id="admin-user-email"></span>
         <button type="button" id="admin-install-btn" onclick="installAdminApp()" style="display:none;font-size:0.75rem;padding:4px 8px;border-radius:6px;border:1px solid #3d8a80;background:#3d8a80;color:#fff;cursor:pointer;white-space:nowrap;">📲 Installer l'appli</button>
-        <span id="admin-version" title="Version de l'admin chargée" style="font-size:0.68rem;opacity:0.6;white-space:nowrap;">v 2026-12-19 · 20h15</span>
+        <span id="admin-version" title="Version de l'admin chargée" style="font-size:0.68rem;opacity:0.6;white-space:nowrap;">v 2026-12-20 · 10h00</span>
         <button class="btn-logout" id="messages-btn" onclick="openMessagesModal()">✉️ Messages<span id="messages-badge" style="display:none;margin-left:5px;background:#d64541;color:#fff;border-radius:10px;padding:0 6px;font-size:0.7rem;font-weight:700;"></span></button>
         <button class="btn-logout" id="clients-btn" onclick="openClientsModal()">👤 Clients</button>
         <button class="btn-logout" id="partners-btn" onclick="openPartnersModal()">🤝 Partenaires</button>
+        <button class="btn-logout" id="tarifs-btn" onclick="openTarifsModal()">💶 Tarifs</button>
         <a href="stats.html" class="btn-logout" style="text-decoration:none;">📊 Stats</a>
         <a href="index.html" class="btn-logout" style="text-decoration:none;">← Site</a>
         <button class="btn-logout" id="logout-btn">Déconnexion</button>
@@ -1843,6 +1844,7 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
   <script src="js/firebase-config.js?v=20261212"></script>
   <script src="js/postes.js?v=20261214g"></script>
+  <script src="js/tarifs.js?v=20261220"></script>
   <script src="js/partenaires.js?v=20261212"></script>
   <script>
   // ================================================================
@@ -3749,17 +3751,17 @@
     if (nrmType === 'peche') {
       const formule = document.getElementById('nrm-formule').value;
       const activity = document.getElementById('nrm-activity').value;
-      const TARIFS_NUITS = {1:35,2:70,3:90,4:110,5:130,6:150,7:170};
+      const TARIFS_NUITS = window.TARIFS_NUITS; const _TA = LacTarifs.get();
       const nuits = nrmPecheNuits(formule, document.getElementById('nrm-date-debut').value, document.getElementById('nrm-date-fin').value);
       const isNuit = nuits > 0;
-      const unitPrice = isNuit ? (TARIFS_NUITS[nuits] || nuits * 35) : (formule === 'demi' ? 15 : 20);
+      const unitPrice = isNuit ? (TARIFS_NUITS[nuits] || nuits * TARIFS_NUITS[1]) : (formule === 'demi' ? _TA.peche.demi : _TA.peche.jour);
       const nb = parseInt(document.getElementById('nrm-nb').value)||1;
       calcPrice = unitPrice * nb;
       const accomp = parseInt(document.getElementById('nrm-accomp').value)||0;
-      const aT = formule === 'demi' ? 5 : 10;
+      const aT = formule === 'demi' ? _TA.accompagnant.demi : _TA.accompagnant.jour;
       calcPrice += aT * accomp;
       if (document.getElementById('nrm-canne4').checked && formule !== 'demi') {
-        calcPrice += isNuit ? Math.max(20, nuits * 10) : 10;
+        calcPrice += isNuit ? Math.max(2 * _TA.canne4.nuit, nuits * _TA.canne4.nuit) : _TA.canne4.jour;
       }
       // Barque checkbox: shown for postes (all formulas); hidden for carnassier-barque (auto-included)
       const barqueRow = document.getElementById('nrm-barque-row');
@@ -3789,7 +3791,7 @@
       const diff = nrmDaysBetween('nrm-date-canoe-debut', 'nrm-date-canoe-fin');
       const duree = Math.max(1, diff > 0 ? diff + 1 : 1);
       dureeTxt = diff > 0 ? `${duree} session${duree>1?'s':''}` : '';
-      calcPrice = (formule==='demi'?15:20) * duree;
+      calcPrice = (formule==='demi' ? LacTarifs.get().canoe.demi : LacTarifs.get().canoe.jour) * duree;
       const el = document.getElementById('nrm-canoe-duree');
       el.textContent = dureeTxt; el.style.display = dureeTxt ? '' : 'none';
 
@@ -3858,8 +3860,8 @@
     document.getElementById('nrm-acompte').value = 0;
     document.getElementById('nrm-price-override').value = '';
     // Tarif emplacement tente / van / camping-car en vigueur (15 €/nuit depuis le 14/12/2026)
-    document.getElementById('nrm-cc-tarif').value = 15;
-    document.getElementById('nrm-tente-tarif').value = 15;
+    document.getElementById('nrm-cc-tarif').value = LacTarifs.get().emplacement.nuit;
+    document.getElementById('nrm-tente-tarif').value = LacTarifs.get().emplacement.nuit;
     document.querySelector('input[name="nrm-status"][value="pending"]').checked = true;
     nrmPaiements = []; document.getElementById('nrm-paiements').innerHTML = '';
     document.querySelectorAll('.nrm-moyen-btn').forEach(b => b.classList.remove('active'));
@@ -4046,11 +4048,11 @@
         const dateDebut = document.getElementById('nrm-date-debut').value;
         const dateFin   = document.getElementById('nrm-date-fin').value;
         if (!dateDebut) { toast('Date début requise','error'); btn.disabled=false; btn.textContent='Enregistrer'; return; }
-        const TARIFS_NUITS = {1:35,2:70,3:90,4:110,5:130,6:150,7:170};
+        const TARIFS_NUITS = window.TARIFS_NUITS; const _TA = LacTarifs.get();
         // 23 → 27 = 4 nuits, même si la formule est restée sur « Journée »
         const nuits = nrmPecheNuits(formule, dateDebut, dateFin);
         const isNuit = nuits > 0;
-        const unitPrice = isNuit ? (TARIFS_NUITS[nuits] || nuits * 35) : (formule === 'demi' ? 15 : 20);
+        const unitPrice = isNuit ? (TARIFS_NUITS[nuits] || nuits * TARIFS_NUITS[1]) : (formule === 'demi' ? _TA.peche.demi : _TA.peche.jour);
         // Auto-compute dateFin: for nuit, departure = dateDebut + nuits; for jour/demi, same day
         const autoDateFin = (() => {
           if (!isNuit || nuits <= 0) return dateDebut;
@@ -4063,10 +4065,10 @@
         const nbP = parseInt(document.getElementById('nrm-nb').value)||1;
         let totalPrice = unitPrice * nbP;
         const accomp=parseInt(document.getElementById('nrm-accomp').value)||0;
-        const aT = formule==='demi' ? 5 : 10;
+        const aT = formule==='demi' ? _TA.accompagnant.demi : _TA.accompagnant.jour;
         totalPrice += aT * accomp;
         const canne4=document.getElementById('nrm-canne4').checked;
-        if(canne4 && formule!=='demi') totalPrice += isNuit ? Math.max(20, nuits * 10) : 10;
+        if(canne4 && formule!=='demi') totalPrice += isNuit ? Math.max(2 * _TA.canne4.nuit, nuits * _TA.canne4.nuit) : _TA.canne4.jour;
         const nrmActivity = document.getElementById('nrm-activity').value;
         const isCarnassier = nrmActivity.startsWith('carnassier');
         const isCarnBarque = nrmActivity === 'carnassier-barque';
@@ -4101,7 +4103,7 @@
         const formule=document.getElementById('nrm-formule-canoe').value;
         const diff=dateFin!==dateDebut?nrmDaysBetween('nrm-date-canoe-debut','nrm-date-canoe-fin'):0;
         const duree=Math.max(1,diff+1);
-        const totalPrice=(formule==='demi'?15:20)*duree;
+        const totalPrice=(formule==='demi' ? LacTarifs.get().canoe.demi : LacTarifs.get().canoe.jour)*duree;
         Object.assign(data,{type:'canoe',formule,dateDebut,dateFin,dates:makeDates(dateDebut,duree),duree,nb:parseInt(document.getElementById('nrm-nb-canoe').value)||2,totalPrice});
 
       } else if (nrmType === 'campingcar') {
@@ -6878,6 +6880,267 @@ match /cartesCadeaux/{carteId} {
     if (user) startMessagesListener();
     else if (unsubMessages) { unsubMessages(); unsubMessages = null; MESSAGES = []; updateMessagesBadge(); }
   });
+  </script>
+  <!-- TARIFS : grille modifiable, publiée dans public/tarifs (lue par tout le site) -->
+  <div id="tarifs-modal" style="display:none;position:fixed;inset:0;z-index:9000;background:rgba(0,0,0,0.55);align-items:flex-start;justify-content:center;overflow-y:auto;">
+    <div style="background:#fff;border-radius:16px;padding:22px;max-width:880px;width:96%;margin:3vh 0;box-shadow:0 8px 40px rgba(0,0,0,0.18);position:relative;">
+      <button onclick="closeTarifsModal()" aria-label="Fermer" style="position:absolute;top:12px;right:14px;border:none;background:none;font-size:1.5rem;cursor:pointer;color:#666;">×</button>
+      <h3 style="margin:0 0 4px;font-size:1.15rem;">💶 Tarifs</h3>
+      <p style="font-size:0.83rem;color:#666;margin:0 0 6px;">Modifiez un prix puis « Enregistrer » : il change partout, sur la page Tarifs du site, le formulaire de réservation, les pages activités et la nouvelle réservation de l'admin.</p>
+      <p id="tarifs-maj" style="font-size:0.78rem;color:#3d8a80;margin:0 0 14px;"></p>
+      <div id="tarifs-form" class="tarifs-form"></div>
+      <div style="position:sticky;bottom:-22px;background:#fff;padding:12px 0 4px;border-top:1px solid #eee;margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+        <button type="button" id="tarifs-save" onclick="saveTarifs()" style="padding:10px 18px;border:none;border-radius:10px;background:#2f6b57;color:#fff;font-weight:700;cursor:pointer;">💾 Enregistrer</button>
+        <button type="button" onclick="renderTarifsForm()" style="padding:10px 14px;border:1px solid #ccc;border-radius:10px;background:#fff;cursor:pointer;">Annuler mes modifications</button>
+        <button type="button" onclick="openTarifsExport()" style="padding:10px 14px;border:1px solid #2f6b57;border-radius:10px;background:#fff;color:#2f6b57;font-weight:700;cursor:pointer;margin-left:auto;">🖼️ Export tarifs</button>
+        <a href="tarifs.html" target="_blank" rel="noopener" style="font-size:0.82rem;color:#3d8a80;">Voir la page du site →</a>
+      </div>
+    </div>
+  </div>
+  <div id="tarifs-export-modal" style="display:none;position:fixed;inset:0;z-index:9100;background:rgba(0,0,0,0.6);align-items:flex-start;justify-content:center;overflow-y:auto;">
+    <div style="background:#fff;border-radius:16px;padding:20px;max-width:880px;width:96%;margin:3vh 0;position:relative;">
+      <button onclick="closeTarifsExport()" aria-label="Fermer" style="position:absolute;top:10px;right:14px;border:none;background:none;font-size:1.5rem;cursor:pointer;color:#666;">×</button>
+      <h3 style="margin:0 0 10px;font-size:1.1rem;">🖼️ Export de la grille tarifaire</h3>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin-bottom:10px;font-size:0.84rem;">
+        <label style="display:flex;flex-direction:column;gap:3px;">Titre<input id="tx-titre" type="text" style="padding:7px 9px;border:1px solid #ccc;border-radius:8px;min-width:180px;"></label>
+        <label style="display:flex;flex-direction:column;gap:3px;">Format<select id="tx-format" style="padding:7px 9px;border:1px solid #ccc;border-radius:8px;">
+          <option value="post">Publication Instagram / Facebook (1080 × 1350)</option>
+          <option value="story">Story / statut WhatsApp (1080 × 1920)</option>
+          <option value="a4">A4 à imprimer ou envoyer (PNG)</option>
+        </select></label>
+      </div>
+      <div id="tx-sections" style="display:flex;flex-wrap:wrap;gap:6px 14px;font-size:0.82rem;margin-bottom:12px;"></div>
+      <div style="background:#f3f3f3;border-radius:10px;padding:10px;text-align:center;"><canvas id="tx-canvas" style="max-width:100%;max-height:62vh;box-shadow:0 2px 12px rgba(0,0,0,0.15);"></canvas></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;">
+        <button type="button" onclick="downloadTarifsImage()" style="padding:10px 18px;border:none;border-radius:10px;background:#2f6b57;color:#fff;font-weight:700;cursor:pointer;">⬇️ Télécharger l'image</button>
+        <button type="button" id="tx-share" onclick="shareTarifsImage()" style="display:none;padding:10px 18px;border:1px solid #2f6b57;border-radius:10px;background:#fff;color:#2f6b57;font-weight:700;cursor:pointer;">📤 Partager (WhatsApp, réseaux…)</button>
+      </div>
+    </div>
+  </div>
+  <style>
+    .tarifs-form { display:grid; grid-template-columns:repeat(auto-fill,minmax(250px,1fr)); gap:12px; }
+    .tarifs-form fieldset { border:1px solid #e3e3e3; border-radius:12px; padding:10px 12px 8px; margin:0; }
+    .tarifs-form legend { font-weight:700; font-size:0.86rem; padding:0 4px; color:#2f6b57; }
+    .tarifs-form label { display:flex; align-items:center; gap:8px; font-size:0.82rem; padding:3px 0; }
+    .tarifs-form label span { flex:1; }
+    .tarifs-form input { width:74px; padding:5px 6px; border:1px solid #ccc; border-radius:7px; text-align:right; font-size:0.88rem; }
+    .tarifs-form input.changed { border-color:#f2a541; background:#fff8ec; }
+    .tarifs-form small { color:#888; white-space:nowrap; }
+  </style>
+  <script>
+  // ── Tarifs (js/tarifs.js) : édition + export image ───────────
+  let _tarifsUnsub = null;
+  function tEsc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+  function startTarifsListener() {
+    if (_tarifsUnsub) return;
+    _tarifsUnsub = db.collection('public').doc('tarifs').onSnapshot(doc => {
+      const d = doc.exists ? doc.data() : null;
+      if (d && d.json) { try { LacTarifs.set(JSON.parse(d.json)); } catch (e) {} }
+      const maj = document.getElementById('tarifs-maj');
+      if (maj) maj.textContent = d && d.maj && d.maj.toDate
+        ? 'Dernière modification : ' + d.maj.toDate().toLocaleString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' })
+        : 'Tarifs d\'origine du site (jamais modifiés depuis l\'admin).';
+    }, err => { console.warn('[Tarifs]', err.code, err.message); _tarifsUnsub = null; });
+  }
+  auth.onAuthStateChanged(user => { if (user) startTarifsListener(); });
+
+  function renderTarifsForm() {
+    const T = LacTarifs.get();
+    document.getElementById('tarifs-form').innerHTML = LacTarifs.SCHEMA.map(sec => `
+      <fieldset><legend>${sec.emoji} ${tEsc(sec.titre)}</legend>
+        ${sec.items.map(it => `<label><span>${tEsc(it.label)}</span>
+          <input type="number" inputmode="decimal" min="0" step="0.5" data-sec="${sec.key}" data-k="${tEsc(it.k)}" value="${T[sec.key][it.k]}">
+          <small>€ ${tEsc(it.unite || '')}</small></label>`).join('')}
+      </fieldset>`).join('');
+    document.querySelectorAll('#tarifs-form input').forEach(inp => inp.addEventListener('input', () => {
+      inp.classList.toggle('changed', Number(inp.value) !== LacTarifs.get()[inp.dataset.sec][inp.dataset.k]);
+    }));
+  }
+  function readTarifsForm() {
+    const out = JSON.parse(JSON.stringify(LacTarifs.get()));
+    let bad = null;
+    document.querySelectorAll('#tarifs-form input').forEach(inp => {
+      const v = Number(String(inp.value).replace(',', '.'));
+      if (inp.value === '' || !isFinite(v) || v < 0) { bad = bad || inp; return; }
+      out[inp.dataset.sec][inp.dataset.k] = Math.round(v * 100) / 100;
+    });
+    return { out, bad };
+  }
+  async function saveTarifs() {
+    const { out, bad } = readTarifsForm();
+    if (bad) { bad.focus(); toast('Prix vide ou invalide : corrigez la case en orange.', 'error'); bad.classList.add('changed'); return; }
+    const btn = document.getElementById('tarifs-save');
+    btn.disabled = true; btn.textContent = 'Enregistrement…';
+    try {
+      await db.collection('public').doc('tarifs').set({ json: JSON.stringify(out), maj: firebase.firestore.FieldValue.serverTimestamp() });
+      LacTarifs.set(out);
+      renderTarifsForm();
+      toast('Tarifs enregistrés ✔ Le site est à jour.');
+    } catch (e) {
+      toast('Erreur : ' + e.message, 'error');
+      if (e.code === 'permission-denied') showRulesBanner();
+    } finally { btn.disabled = false; btn.textContent = '💾 Enregistrer'; }
+  }
+  function openTarifsModal() { renderTarifsForm(); document.getElementById('tarifs-modal').style.display = 'flex'; }
+  function closeTarifsModal() { document.getElementById('tarifs-modal').style.display = 'none'; }
+  document.getElementById('tarifs-modal').addEventListener('click', e => { if (e.target.id === 'tarifs-modal') closeTarifsModal(); });
+
+  // ── Export image ──────────────────────────────────────────────
+  const TX_FORMATS = { post: [1080, 1350], story: [1080, 1920], a4: [1240, 1754] };
+  const TX_DEFAULT_OFF = { post: ['materiel', 'barquePoste', 'canne4', 'cartesJours'], story: ['materiel'], a4: [] };
+  let _txLogo = null, _txFontsReady = null;
+  function txLoadAssets() {
+    if (!_txFontsReady) {
+      if (!document.getElementById('tx-fonts')) {
+        const l = document.createElement('link');
+        l.id = 'tx-fonts'; l.rel = 'stylesheet';
+        l.href = 'https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,700&family=Inter:wght@400;600;700&display=swap';
+        document.head.appendChild(l);
+      }
+      const fonts = Promise.all(['700 40px Fraunces', '400 20px Inter', '700 20px Inter'].map(f => document.fonts.load(f).catch(() => null)));
+      const logo = new Promise(res => { const i = new Image(); i.onload = () => { _txLogo = i; res(); }; i.onerror = () => res(); i.src = 'images/Logo lac de podensac.png'; });
+      _txFontsReady = Promise.race([Promise.all([fonts, logo]), new Promise(r => setTimeout(r, 3000))]);
+    }
+    return _txFontsReady;
+  }
+  function txSelected() {
+    return Array.from(document.querySelectorAll('#tx-sections input:checked')).map(i => i.value);
+  }
+  function txRenderSections(format) {
+    const off = TX_DEFAULT_OFF[format] || [];
+    document.getElementById('tx-sections').innerHTML = LacTarifs.SCHEMA.map(s =>
+      `<label style="display:flex;gap:4px;align-items:center;cursor:pointer;"><input type="checkbox" value="${s.key}" ${off.includes(s.key) ? '' : 'checked'}> ${s.emoji} ${tEsc(s.titre)}</label>`).join('');
+    document.querySelectorAll('#tx-sections input').forEach(i => i.addEventListener('change', drawTarifsImage));
+  }
+  async function openTarifsExport() {
+    const { out, bad } = readTarifsForm();
+    if (bad) { toast('Corrigez d\'abord la case en orange.', 'error'); return; }
+    window._txTarifs = out; // l'export suit ce qui est saisi, même pas encore enregistré
+    const d = new Date();
+    const t = document.getElementById('tx-titre');
+    if (!t.value) t.value = 'Tarifs ' + (d.getMonth() >= 9 ? d.getFullYear() + 1 : d.getFullYear());
+    const f = document.getElementById('tx-format');
+    txRenderSections(f.value);
+    f.onchange = () => { txRenderSections(f.value); drawTarifsImage(); };
+    t.oninput = drawTarifsImage;
+    document.getElementById('tx-share').style.display = (navigator.canShare && navigator.share) ? '' : 'none';
+    document.getElementById('tarifs-export-modal').style.display = 'flex';
+    await txLoadAssets();
+    drawTarifsImage();
+  }
+  function closeTarifsExport() { document.getElementById('tarifs-export-modal').style.display = 'none'; }
+  document.getElementById('tarifs-export-modal').addEventListener('click', e => { if (e.target.id === 'tarifs-export-modal') closeTarifsExport(); });
+
+  function drawTarifsImage() {
+    const T = window._txTarifs || LacTarifs.get();
+    const format = document.getElementById('tx-format').value;
+    const [W, H] = TX_FORMATS[format];
+    const cv = document.getElementById('tx-canvas');
+    cv.width = W; cv.height = H;
+    const ctx = cv.getContext('2d');
+    const SERIF = 'Fraunces, Georgia, serif', SANS = 'Inter, Arial, sans-serif';
+    const C = { cream: '#f6f0e4', forest: '#12302a', green: '#2f6b57', sage: '#7bb79e', amber: '#f2a541', ink: '#1d2a26', gray: '#5d6b66' };
+    const secs = LacTarifs.SCHEMA.filter(s => txSelected().includes(s.key));
+
+    // Fond + bandeau
+    ctx.fillStyle = C.cream; ctx.fillRect(0, 0, W, H);
+    const headH = Math.round(H * (format === 'story' ? 0.16 : 0.15));
+    ctx.fillStyle = C.forest; ctx.fillRect(0, 0, W, headH);
+    ctx.fillStyle = C.amber; ctx.fillRect(0, headH, W, 8);
+    const logoS = Math.round(headH * 0.62);
+    let tx = 56;
+    if (_txLogo) {
+      ctx.save(); ctx.beginPath(); ctx.arc(56 + logoS / 2, headH / 2, logoS / 2, 0, Math.PI * 2); ctx.fillStyle = '#fff'; ctx.fill(); ctx.clip();
+      ctx.drawImage(_txLogo, 56, headH / 2 - logoS / 2, logoS, logoS); ctx.restore();
+      tx = 56 + logoS + 28;
+    }
+    ctx.fillStyle = '#fff'; ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'left';
+    ctx.font = `700 ${Math.round(headH * 0.3)}px ${SERIF}`;
+    ctx.fillText(document.getElementById('tx-titre').value || 'Tarifs', tx, headH * 0.5);
+    ctx.fillStyle = C.sage; ctx.font = `600 ${Math.round(headH * 0.14)}px ${SANS}`;
+    ctx.fillText('Lac de Podensac · Gironde', tx, headH * 0.5 + headH * 0.22);
+
+    // Mise en page : 2 colonnes, taille de texte ajustée pour tout faire tenir
+    const footH = Math.round(H * 0.085);
+    const top = headH + 40, bottom = H - footH - 24, pad = 48, gap = 28;
+    const colW = (W - pad * 2 - gap) / 2;
+    const blockH = (s, u) => u * (2.3 + s.items.length * 1.55 + 0.9);
+    let unit = 30, cols;
+    for (; unit > 12; unit -= 0.5) {
+      // Répartition équilibrée dans l'ordre de la grille
+      const total = secs.reduce((t, s) => t + blockH(s, unit) + gap, 0);
+      cols = [[], []]; let h0 = 0;
+      secs.forEach(s => { const b = blockH(s, unit) + gap; if (h0 + b / 2 <= total / 2 || !cols[0].length) { cols[0].push(s); h0 += b; } else cols[1].push(s); });
+      const hs = cols.map(c => c.reduce((t, s) => t + blockH(s, unit) + gap, -gap));
+      if (Math.max(...hs) <= bottom - top) break;
+    }
+    const fmtP = v => LacTarifs.fmt(v) + ' €';
+    cols.forEach((col, ci) => {
+      let y = top;
+      const x = pad + ci * (colW + gap);
+      col.forEach(s => {
+        const h = blockH(s, unit);
+        ctx.fillStyle = '#fff';
+        ctx.beginPath(); (ctx.roundRect ? ctx.roundRect(x, y, colW, h, 18) : ctx.rect(x, y, colW, h)); ctx.fill();
+        ctx.fillStyle = C.green; ctx.fillRect(x, y + 18, 6, unit * 1.4);
+        ctx.font = `700 ${unit * 1.05}px ${SERIF}`; ctx.fillStyle = C.green; ctx.textAlign = 'left';
+        let titre = `${s.emoji} ${s.titre}`;
+        while (ctx.measureText(titre).width > colW - 40 && titre.length > 4) titre = titre.slice(0, -2).trimEnd() + '…';
+        ctx.fillText(titre.replace(/……$/, '…'), x + 22, y + unit * 1.75);
+        let ry = y + unit * 2.3 + unit * 1.1;
+        s.items.forEach((it, i) => {
+          const price = fmtP(T[s.key][it.k]);
+          const unite = it.unite ? ' ' + it.unite : '';
+          ctx.font = `700 ${unit * 0.92}px ${SANS}`;
+          const pw = ctx.measureText(price).width;
+          ctx.font = `400 ${unit * 0.62}px ${SANS}`;
+          const uw = unite ? ctx.measureText(unite).width : 0;
+          ctx.font = `400 ${unit * 0.8}px ${SANS}`; ctx.fillStyle = C.ink;
+          let label = it.label;
+          const maxL = colW - 44 - pw - uw - 16;
+          while (ctx.measureText(label).width > maxL && label.length > 4) label = label.slice(0, -2);
+          if (label !== it.label) label = label.trimEnd() + '…';
+          ctx.fillText(label, x + 22, ry);
+          ctx.textAlign = 'right';
+          if (unite) { ctx.font = `400 ${unit * 0.62}px ${SANS}`; ctx.fillStyle = C.gray; ctx.fillText(unite, x + colW - 22, ry); }
+          ctx.font = `700 ${unit * 0.92}px ${SANS}`; ctx.fillStyle = C.green;
+          ctx.fillText(price, x + colW - 22 - uw, ry);
+          ctx.textAlign = 'left';
+          if (i < s.items.length - 1) { ctx.fillStyle = '#ece6d8'; ctx.fillRect(x + 22, ry + unit * 0.55, colW - 44, 1.5); }
+          ry += unit * 1.55;
+        });
+        y += h + gap;
+      });
+    });
+
+    // Pied
+    ctx.fillStyle = C.forest; ctx.fillRect(0, H - footH, W, footH);
+    ctx.textAlign = 'center'; ctx.fillStyle = '#fff';
+    ctx.font = `700 ${Math.round(footH * 0.3)}px ${SANS}`;
+    ctx.fillText('Réservation : lacdepodensac.fr · 06 72 51 47 14', W / 2, H - footH * 0.52);
+    ctx.fillStyle = C.sage; ctx.font = `400 ${Math.round(footH * 0.2)}px ${SANS}`;
+    ctx.fillText('Ouvert tous les jours de 8 h à 21 h · Lac privé, sans carte de pêche', W / 2, H - footH * 0.2);
+  }
+  function txFileName() {
+    const f = document.getElementById('tx-format').value;
+    return `tarifs-lac-de-podensac-${f}.png`;
+  }
+  function downloadTarifsImage() {
+    document.getElementById('tx-canvas').toBlob(b => {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(b); a.download = txFileName();
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    }, 'image/png');
+  }
+  function shareTarifsImage() {
+    document.getElementById('tx-canvas').toBlob(async b => {
+      const file = new File([b], txFileName(), { type: 'image/png' });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        try { await navigator.share({ files: [file], title: 'Tarifs du lac de Podensac' }); } catch (e) {}
+      } else downloadTarifsImage();
+    }, 'image/png');
+  }
   </script>
 </body>
 </html>

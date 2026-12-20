@@ -46,6 +46,7 @@
       </a>
       <div class="nav__menu">
         <a href="peche.html" class="nav__link">Postes de Pêche</a>
+        <a href="tarifs.html" class="nav__link">Tarifs</a>
         <a href="galerie.html" class="nav__link">Galerie</a>
         <a href="contact.html" class="nav__link">Contact</a>
         <a href="reglement.html" class="nav__link">Règlement</a>
@@ -59,6 +60,7 @@
   </nav>
   <div class="nav__mobile" id="mobile-menu">
     <a href="peche.html" class="nav__link">🎣 Postes de Pêche</a>
+    <a href="tarifs.html" class="nav__link">💶 Tarifs</a>
     <a href="galerie.html" class="nav__link">📸 Galerie</a>
     <a href="contact.html" class="nav__link">📍 Contact</a>
     <a href="reglement.html" class="nav__link">📋 Règlement</a>
@@ -153,7 +155,7 @@
           <div class="stats-bar__label">Poissons disponibles</div>
         </div>
         <div class="stats-bar__item">
-          <div class="stats-bar__value">15 € / nuit</div>
+          <div class="stats-bar__value"><span data-tarif="emplacement.nuit">15</span> € / nuit</div>
           <div class="stats-bar__label">Tente, van, camping-car</div>
         </div>
         <div class="stats-bar__item">
@@ -178,7 +180,7 @@
           <div class="act-tile__body">
             <h3 class="act-tile__title">Pêche à la carpe</h3>
             <p class="act-tile__text">En batterie sur les postes 1 à 6, à la journée ou en nuits. Carpes communes, miroirs et koïs.</p>
-            <div class="act-tile__foot"><span class="act-tile__price">Dès 15 € / pêcheur</span><span class="act-tile__cta">Réserver →</span></div>
+            <div class="act-tile__foot"><span class="act-tile__price">Dès <span data-tarif="peche.demi">15</span> € / pêcheur</span><span class="act-tile__cta">Réserver →</span></div>
           </div>
         </a>
         <a href="peche-carnassier.html" class="act-tile">
@@ -186,7 +188,7 @@
           <div class="act-tile__body">
             <h3 class="act-tile__title">Pêche aux carnassiers</h3>
             <p class="act-tile__text">Du bord, au posé, en barque équipée ou avec votre propre embarcation (float-tube, bateau…).</p>
-            <div class="act-tile__foot"><span class="act-tile__price">Dès 15 € / pêcheur</span><span class="act-tile__cta">Réserver →</span></div>
+            <div class="act-tile__foot"><span class="act-tile__price">Dès <span data-tarif="peche.demi">15</span> € / pêcheur</span><span class="act-tile__cta">Réserver →</span></div>
           </div>
         </a>
         <a href="peche-au-coup.html" class="act-tile">
@@ -194,7 +196,7 @@
           <div class="act-tile__body">
             <h3 class="act-tile__title">Pêche au coup &amp; feeder</h3>
             <p class="act-tile__text">Une pêche fine et conviviale, idéale pour débuter ou pêcher en famille. Matériel en location sur place.</p>
-            <div class="act-tile__foot"><span class="act-tile__price">Dès 15 € / pêcheur</span><span class="act-tile__cta">Réserver →</span></div>
+            <div class="act-tile__foot"><span class="act-tile__price">Dès <span data-tarif="peche.demi">15</span> € / pêcheur</span><span class="act-tile__cta">Réserver →</span></div>
           </div>
         </a>
         <a href="barque-canoe.html" class="act-tile">
@@ -202,7 +204,7 @@
           <div class="act-tile__body">
             <h3 class="act-tile__title">Location de barque</h3>
             <p class="act-tile__text">Barque à la demi-journée ou à la journée, moteur électrique et batterie lithium inclus.</p>
-            <div class="act-tile__foot"><span class="act-tile__price">20 € la ½ journée · 30 € / jour</span><span class="act-tile__cta">Réserver →</span></div>
+            <div class="act-tile__foot"><span class="act-tile__price"><span data-tarif="barque.demi">20</span> € la ½ journée · <span data-tarif="barque.jour">30</span> € / jour</span><span class="act-tile__cta">Réserver →</span></div>
           </div>
         </a>
         <a href="barque-canoe.html" class="act-tile">
@@ -210,7 +212,7 @@
           <div class="act-tile__body">
             <h3 class="act-tile__title">Balade en canoë</h3>
             <p class="act-tile__text">Pour 2 adultes et 1 enfant : la meilleure façon de découvrir le lac au calme, au ras de l'eau.</p>
-            <div class="act-tile__foot"><span class="act-tile__price">15 € la ½ journée · 20 € / jour</span><span class="act-tile__cta">Réserver →</span></div>
+            <div class="act-tile__foot"><span class="act-tile__price"><span data-tarif="canoe.demi">15</span> € la ½ journée · <span data-tarif="canoe.jour">20</span> € / jour</span><span class="act-tile__cta">Réserver →</span></div>
           </div>
         </a>
         <a href="camping-bord-du-lac.html" class="act-tile">
@@ -218,7 +220,7 @@
           <div class="act-tile__body">
             <h3 class="act-tile__title">Tente, van &amp; camping-car</h3>
             <p class="act-tile__text">10 emplacements au bord de l'eau pour dormir face au lac, seul, en couple ou en famille.</p>
-            <div class="act-tile__foot"><span class="act-tile__price">15 € / nuit</span><span class="act-tile__cta">Réserver →</span></div>
+            <div class="act-tile__foot"><span class="act-tile__price"><span data-tarif="emplacement.nuit">15</span> € / nuit</span><span class="act-tile__cta">Réserver →</span></div>
           </div>
         </a>
         <a href="barbecue-groupes.html" class="act-tile">
@@ -226,7 +228,7 @@
           <div class="act-tile__body">
             <h3 class="act-tile__title">Emplacement barbecue</h3>
             <p class="act-tile__text">Une table au bord du lac pour un repas entre amis. Barnum, tables, chaises et glacière en option.</p>
-            <div class="act-tile__foot"><span class="act-tile__price">5 € / personne</span><span class="act-tile__cta">Réserver →</span></div>
+            <div class="act-tile__foot"><span class="act-tile__price"><span data-tarif="bbq.personne">5</span> € / personne</span><span class="act-tile__cta">Réserver →</span></div>
           </div>
         </a>
         <a href="barbecue-groupes.html" class="act-tile">
@@ -377,7 +379,7 @@
           <div class="footer__links">
             <a href="peche.html" class="footer__link">Postes de pêche</a>
             <a href="peche.html#carte" class="footer__link">Carte du lac</a>
-            <a href="galerie.html" class="footer__link">Galerie photos</a>
+            <a href="tarifs.html" class="footer__link">Tarifs</a><a href="galerie.html" class="footer__link">Galerie photos</a>
             <a href="contact.html" class="footer__link">Nous contacter</a>
             <a href="reglement.html" class="footer__link">Règlement intérieur</a>
           </div>
@@ -475,6 +477,7 @@
     }
   </script>
   <script src="js/postes.js?v=20261214g"></script>
+  <script src="js/tarifs.js?v=20261220"></script>
   <script>
     // Re-render after postes loaded
     if (previewGrid) {
