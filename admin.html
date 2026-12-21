@@ -1241,7 +1241,7 @@
       <div class="admin-nav__right">
         <span class="admin-user" id="admin-user-email"></span>
         <button type="button" id="admin-install-btn" onclick="installAdminApp()" style="display:none;font-size:0.75rem;padding:4px 8px;border-radius:6px;border:1px solid #3d8a80;background:#3d8a80;color:#fff;cursor:pointer;white-space:nowrap;">📲 Installer l'appli</button>
-        <span id="admin-version" title="Version de l'admin chargée" style="font-size:0.68rem;opacity:0.6;white-space:nowrap;">v 2026-12-21 · 17h45</span>
+        <span id="admin-version" title="Version de l'admin chargée" style="font-size:0.68rem;opacity:0.6;white-space:nowrap;">v 2026-12-21 · 18h00</span>
         <button class="btn-logout" id="messages-btn" onclick="openMessagesModal()">✉️ Messages<span id="messages-badge" style="display:none;margin-left:5px;background:#d64541;color:#fff;border-radius:10px;padding:0 6px;font-size:0.7rem;font-weight:700;"></span></button>
         <button class="btn-logout" id="clients-btn" onclick="openClientsModal()">👤 Clients</button>
         <button class="btn-logout" id="partners-btn" onclick="openPartnersModal()">🤝 Partenaires</button>
@@ -1725,6 +1725,7 @@
             </div>
           </div>
         </div>
+        <div id="nrm-gift-detail" style="display:none;margin-top:6px;padding:8px 10px;border-radius:8px;background:#eef7f1;border:1px solid #cfe7d8;font-size:0.8rem;line-height:1.5;color:#1d3b2c;"></div>
         <div class="nrm-label" style="margin-top:12px;">Paiements reçus <span style="text-transform:none;font-weight:400;color:var(--gray);">· un clic ajoute le reste à payer avec ce moyen, modifiable pour répartir</span></div>
         <div class="nrm-moyen-row">
           <button type="button" class="nrm-moyen-btn" data-moyen="especes" onclick="nrmSetMoyen('especes')">💵 Espèces</button>
@@ -6067,6 +6068,26 @@ match /cartesCadeaux/{carteId} {
     nInput.disabled = !s;
     if (s) { nInput.max = s.max; nInput.value = s.sessions; }
     out.textContent = s ? `− ${giftEuro(s.montant)}` : '—';
+    const det = document.getElementById('nrm-gift-detail');
+    if (det) {
+      if (!s) { det.style.display = 'none'; det.innerHTML = ''; }
+      else {
+        const g = s.carte;
+        // Sessions et montant déjà pris par d'AUTRES réservations (celles de cette réservation sont rendues)
+        const back = nrmGiftPrev && nrmGiftPrev.carteId === g.id ? nrmGiftPrev : null;
+        const dejaN = Math.max(0, (g.sessionsUtilisees || 0) - (back ? back.sessions || 0 : 0));
+        const dejaM = Math.max(0, giftRound((g.montantUtilise || 0) - (back ? back.montant || 0 : 0)));
+        const resteN = Math.max(0, (g.nbSessions || 0) - dejaN - s.sessions);
+        const resteM = Math.max(0, giftRound((g.montant || 0) - dejaM - s.montant));
+        const pl = n => n > 1 ? 's' : '';
+        det.innerHTML = `<b>🎁 Carte ${pEsc(g.code || '')}</b>${g.clientNom ? ' · ' + pEsc(g.clientNom) : ''}<br>`
+          + `Solde d'origine : <b>${giftEuro(g.montant)}</b> = ${g.nbSessions} session${pl(g.nbSessions)} de ${giftEuro(giftValue(g))}<br>`
+          + `Déjà utilisé : <b>${dejaN} session${pl(dejaN)}</b> (${giftEuro(dejaM)})<br>`
+          + `Cette réservation : <b>${s.sessions} session${pl(s.sessions)}</b> (− ${giftEuro(s.montant)})<br>`
+          + `Restera ensuite : <b>${resteN} session${pl(resteN)}</b> (${giftEuro(resteM)})`;
+        det.style.display = 'block';
+      }
+    }
     if (typeof nrmUpdatePrice === 'function' && document.getElementById('new-res-overlay').classList.contains('open')) nrmUpdatePrice();
   }
 
