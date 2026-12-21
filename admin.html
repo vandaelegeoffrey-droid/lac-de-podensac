@@ -1241,7 +1241,7 @@
       <div class="admin-nav__right">
         <span class="admin-user" id="admin-user-email"></span>
         <button type="button" id="admin-install-btn" onclick="installAdminApp()" style="display:none;font-size:0.75rem;padding:4px 8px;border-radius:6px;border:1px solid #3d8a80;background:#3d8a80;color:#fff;cursor:pointer;white-space:nowrap;">📲 Installer l'appli</button>
-        <span id="admin-version" title="Version de l'admin chargée" style="font-size:0.68rem;opacity:0.6;white-space:nowrap;">v 2026-12-21 · 17h30</span>
+        <span id="admin-version" title="Version de l'admin chargée" style="font-size:0.68rem;opacity:0.6;white-space:nowrap;">v 2026-12-21 · 17h45</span>
         <button class="btn-logout" id="messages-btn" onclick="openMessagesModal()">✉️ Messages<span id="messages-badge" style="display:none;margin-left:5px;background:#d64541;color:#fff;border-radius:10px;padding:0 6px;font-size:0.7rem;font-weight:700;"></span></button>
         <button class="btn-logout" id="clients-btn" onclick="openClientsModal()">👤 Clients</button>
         <button class="btn-logout" id="partners-btn" onclick="openPartnersModal()">🤝 Partenaires</button>
@@ -4172,7 +4172,7 @@
       if (typeof applyGiftToReservation === 'function') await applyGiftToReservation(savedResId);
       closeNewResModal();
     } catch(err) {
-      toast('Erreur : '+err.message,'error');
+      toast('Erreur : '+(err && err.code === 'resource-exhausted' ? fsErrMsg(err) : err.message),'error');
     } finally {
       btn.disabled=false; btn.textContent='Enregistrer';
     }
@@ -4727,6 +4727,7 @@
           PROTECTED.forEach(f => { if (existing[f] != null) delete data[f]; });
           if (existing.nom && existing.nom !== existing.summary) delete data.nom; // nom corrigé à la main
           if (data.status !== 'cancelled' && existing.status) delete data.status;
+          if (!icsChanged(existing, data)) return; // rien de neuf : aucune écriture (quota Firestore)
           batch.update(ref, data); updated++;
         } else {
           data.createdAt = firebase.firestore.FieldValue.serverTimestamp();
@@ -4755,6 +4756,19 @@
     return { added, updated, errors: 0, parsed: events.length, skipped: skipped.length, skippedList: skipped, importedNames, label };
   }
 
+  // Vrai si l'import ICS change quelque chose sur une réservation déjà en base
+  // (updatedAt/createdAt ignorés). Sans ce test, chaque synchro réécrivait toutes les réservations.
+  function icsChanged(existing, data) {
+    return Object.keys(data).some(k => k !== 'updatedAt' && k !== 'createdAt'
+      && JSON.stringify(existing[k] ?? null) !== JSON.stringify(data[k] ?? null));
+  }
+
+  // Message clair quand le quota gratuit Firestore du jour est dépassé
+  function fsErrMsg(err) {
+    if (err && err.code === 'resource-exhausted') return 'quota Firestore du jour dépassé (offre gratuite). Tout revient vers 9 h du matin';
+    return (err && (err.code || err.message)) || 'erreur';
+  }
+
   async function syncFromText(text, src) {
     if (src.cible && src.cible !== 'auto') return syncPecheFromText(text, src);
     const { events, skipped } = parseICS(text, src.label);
@@ -4764,10 +4778,12 @@
     const occupiedTente = new Map(); // tente : clés "1"-"5"
     // UIDs de la source courante (pour ne pas se bloquer soi-même)
     const currentUids = new Set(events.map(ev => 'ics_' + ev.uid.replace(/[^a-zA-Z0-9]/g,'_')));
+    const existingCC = new Map(); // réservations déjà en base, pour éviter une lecture par événement
     try {
       const fsSnap = await db.collection('reservations')
         .where('type', 'in', ['campingcar', 'tente']).get();
       fsSnap.forEach(doc => {
+        existingCC.set(doc.id, doc.data());
         if (currentUids.has(doc.id)) return; // même source : sera réassignée
         const d = doc.data();
         if (!d.emplacement || !d.dateDebut || !d.dateFin) return;
@@ -4835,7 +4851,8 @@
       for (const ev of events.slice(start, start + 400)) {
         const docId = 'ics_' + ev.uid.replace(/[^a-zA-Z0-9]/g,'_');
         const ref = db.collection('reservations').doc(docId);
-        const snap = await ref.get();
+        let existing = existingCC.get(docId);
+        if (existing === undefined) { const snap = await ref.get(); existing = snap.exists ? snap.data() : null; }
         const nbNuits = Math.max(1, daysBetween(ev.dtstart, ev.dtend));
         const data = {
           ...ev,
@@ -4849,8 +4866,7 @@
         delete data.dtstart; delete data.dtend;
         Object.keys(data).forEach(k => data[k] === null && delete data[k]);
 
-        if (snap.exists) {
-          const existing = snap.data();
+        if (existing) {
           // Préserver les champs saisis manuellement — ne jamais les écraser à l'import
           const PROTECTED = ['acompte', 'avance', 'resteAPayer', 'noteInterne', 'totalPrice', 'tarifNuit'];
           PROTECTED.forEach(f => { if (existing[f] != null) delete data[f]; });
@@ -4859,6 +4875,7 @@
           // Statut : préserver si confirmé manuellement ; écraser seulement si l'ICS annule
           if (ev.status === 'cancelled') data.status = 'cancelled';
           else if (existing.status) delete data.status;
+          if (!icsChanged(existing, data)) continue; // rien de neuf : aucune écriture (quota Firestore)
           batch.update(ref, data); updated++;
         } else {
           data.createdAt = firebase.firestore.FieldValue.serverTimestamp();
@@ -5235,10 +5252,23 @@
   }
 
   // Auto-sync 4s après chargement
+  // Limité dans le temps sur chaque appareil : ces vérifications relisent toute la base,
+  // et les refaire à chaque ouverture de l'admin épuisait le quota gratuit Firestore.
+  function autoDue(key, heures) {
+    try {
+      const last = Number(localStorage.getItem(key)) || 0;
+      if (Date.now() - last < heures * 3600e3) return false;
+      localStorage.setItem(key, String(Date.now()));
+    } catch (_) {}
+    return true;
+  }
   window.addEventListener('load', () => {
-    autoDedup().then(() => autoAssignEmplacements());
-    autoFixCanoeTypes();
+    if (autoDue('lac_auto_maint', 24)) {
+      autoDedup().then(() => autoAssignEmplacements());
+      autoFixCanoeTypes();
+    }
     setTimeout(async () => {
+      if (!autoDue('lac_auto_ics', 3)) return;
       const sources = (await loadIcsSourcesRemote()).filter(s => s.url);
       if (sources.length) runIcsSync(true);
     }, 4000);
@@ -6102,7 +6132,7 @@ match /cartesCadeaux/{carteId} {
         lastErr = err;
         console.error('[Cartes cadeaux] déduction, essai ' + (essai + 1), err);
         // Erreur « métier » (plus assez de sessions, carte supprimée) : inutile de réessayer
-        if (!err.code) break;
+        if (!err.code || err.code === 'resource-exhausted') break;
         await new Promise(r => setTimeout(r, 1500 * (essai + 1)));
       }
     }
@@ -6112,7 +6142,7 @@ match /cartesCadeaux/{carteId} {
       if (snap.exists && same(snap.data().carteCadeau || null, next)) { done(); return; }
     } catch (e) { /* toujours hors ligne : on signale l'échec ci-dessous */ }
     showClientsRulesHelp(lastErr);
-    toast('Réservation enregistrée, mais carte cadeau non déduite : ' + (lastErr.code || lastErr.message) + (lastErr.code ? '. Vérifiez la carte, puis rouvrez la réservation et enregistrez-la à nouveau.' : ''), 'error');
+    toast('Réservation enregistrée, mais carte cadeau non déduite : ' + fsErrMsg(lastErr) + (lastErr.code ? '. Vérifiez la carte, puis rouvrez la réservation et enregistrez-la à nouveau.' : ''), 'error');
   }
 
   // Rend les sessions d'une carte quand on supprime la réservation
