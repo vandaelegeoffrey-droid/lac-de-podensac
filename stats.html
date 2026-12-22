@@ -554,6 +554,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="js/firebase-config.js"></script>
 <script src="js/postes.js"></script>
+<script src="js/copie-locale.js?v=20261222"></script>
 <script src="js/stats-dashboard.js?v=20261220"></script>
 <script src="js/stats-visites.js?v=20261218"></script>
 <script>
@@ -658,29 +659,15 @@ window.refreshStats = function() {
   }).catch(err => {
     console.error('Firestore:', err);
     if (btn) { btn.disabled = false; btn.textContent = '🔄 Rafraîchir'; }
-    const stale = loadStatsCache(true);
+    const stale = statsSecours();
     if (stale) { applyStatsData(stale.data); showCacheBanner(stale.ageMin); }
     else alert('Firestore indisponible : ' + err.message);
   });
 };
 
-const STATS_CACHE_KEY = 'stats_reservations_cache';
-const STATS_CACHE_TTL = 60 * 60 * 1000; // 1 heure
-
-function saveStatsCache(data) {
-  try { localStorage.setItem(STATS_CACHE_KEY, JSON.stringify({ ts: Date.now(), data })); } catch(_) {}
-}
-
-function loadStatsCache(allowStale = false) {
-  try {
-    const raw = localStorage.getItem(STATS_CACHE_KEY);
-    if (!raw) return null;
-    const { ts, data } = JSON.parse(raw);
-    const age = Date.now() - ts;
-    if (!allowStale && age > STATS_CACHE_TTL) return null;
-    return { data, ageMin: Math.round(age / 60000), stale: age > STATS_CACHE_TTL };
-  } catch(_) { return null; }
-}
+// Même copie locale que l'admin (js/copie-locale.js) : seuls les changements sont lus.
+// Écran déjà affiché avec la copie de l'appareil si le serveur ne répond pas.
+let statsHorsLigne = null; // { liste, majLe }
 
 function applyStatsData(data) {
   allReservations = data;
@@ -689,11 +676,18 @@ function applyStatsData(data) {
 }
 
 function fetchFromFirestore() {
-  return db.collection('reservations').orderBy('createdAt','desc').get().then(snap => {
-    const data = snap.docs.map(d => ({id:d.id,...d.data()}));
-    saveStatsCache(data);
-    return data;
-  });
+  statsHorsLigne = null;
+  let derniere = [];
+  return new Promise((ok, ko) => {
+    CopieResas.start({
+      onData(liste) { derniere = liste; },
+      onError(err, info) { statsHorsLigne = info; ko(err); },
+    }).then(() => ok(derniere), ko);
+  }).finally(() => CopieResas.stop()); // zéro abonnement permanent
+}
+function statsSecours() {
+  const h = statsHorsLigne;
+  return h && h.liste.length ? { data: h.liste, ageMin: Math.round((Date.now() - (h.majLe || Date.now())) / 60000) } : null;
 }
 
 function showCacheBanner(ageMin) {
@@ -715,27 +709,17 @@ function hideCacheBanner() {
 }
 
 function startWatching() {
-  const cached = loadStatsCache();
-  if (cached) {
-    // Cache valide : affichage immédiat, zéro lecture Firestore
-    applyStatsData(cached.data);
-    const btn = document.getElementById('btn-refresh');
-    if (btn) btn.title = `Cache de ${cached.ageMin} min — cliquez pour rafraîchir`;
-  } else {
-    // Cache expiré ou absent : lecture Firestore, fallback sur cache périmé si erreur
-    fetchFromFirestore().then(data => { hideCacheBanner(); applyStatsData(data); }).catch(err => {
-      console.error('Firestore:', err);
-      const stale = loadStatsCache(true);
-      if (stale) {
-        applyStatsData(stale.data);
-        showCacheBanner(stale.ageMin);
-      } else {
-        document.getElementById('kpi-grid').innerHTML =
-          `<div style="grid-column:1/-1;padding:20px;color:#c0392b;font-weight:700;">⚠️ Firestore indisponible et aucun cache local.<br><small>${err.message}</small></div>`;
-      }
-    });
-  }
-  // Pas de listener onSnapshot — zéro abonnement permanent
+  fetchFromFirestore().then(data => { hideCacheBanner(); applyStatsData(data); }).catch(err => {
+    console.error('Firestore:', err);
+    const stale = statsSecours();
+    if (stale) {
+      applyStatsData(stale.data);
+      showCacheBanner(stale.ageMin);
+    } else {
+      document.getElementById('kpi-grid').innerHTML =
+        `<div style="grid-column:1/-1;padding:20px;color:#c0392b;font-weight:700;">⚠️ Firestore indisponible et aucun cache local.<br><small>${err.message}</small></div>`;
+    }
+  });
 }
 
 function getYear(r) {

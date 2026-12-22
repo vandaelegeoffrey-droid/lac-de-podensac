@@ -1241,7 +1241,7 @@
       <div class="admin-nav__right">
         <span class="admin-user" id="admin-user-email"></span>
         <button type="button" id="admin-install-btn" onclick="installAdminApp()" style="display:none;font-size:0.75rem;padding:4px 8px;border-radius:6px;border:1px solid #3d8a80;background:#3d8a80;color:#fff;cursor:pointer;white-space:nowrap;">📲 Installer l'appli</button>
-        <span id="admin-version" title="Version de l'admin chargée" style="font-size:0.68rem;opacity:0.6;white-space:nowrap;">v 2026-12-21 · 18h00</span>
+        <span id="admin-version" title="Version de l'admin chargée" style="font-size:0.68rem;opacity:0.6;white-space:nowrap;">v 2026-12-22 · 10h30</span>
         <button class="btn-logout" id="messages-btn" onclick="openMessagesModal()">✉️ Messages<span id="messages-badge" style="display:none;margin-left:5px;background:#d64541;color:#fff;border-radius:10px;padding:0 6px;font-size:0.7rem;font-weight:700;"></span></button>
         <button class="btn-logout" id="clients-btn" onclick="openClientsModal()">👤 Clients</button>
         <button class="btn-logout" id="partners-btn" onclick="openPartnersModal()">🤝 Partenaires</button>
@@ -1293,6 +1293,8 @@
         <button class="view-toggle-btn" id="view-toggle-cal">📅 Calendrier</button>
         <button class="view-toggle-btn" id="ics-sync-btn" onclick="openIcsModal()" style="margin-left:auto;background:#f0f7ff;border-color:#3d8a80;color:#3d8a80;" title="Synchroniser Pitchup, Campspace, Rent a Lake ou autre agenda ICS">🔄 Sync ICS</button>
       </div>
+
+      <div id="canoe-check" style="display:none;"></div>
 
       <!-- ICS SYNC MODAL -->
       <div id="ics-modal" style="display:none;position:fixed;inset:0;z-index:9000;background:rgba(0,0,0,0.55);align-items:center;justify-content:center;">
@@ -1847,6 +1849,7 @@
   <script src="js/postes.js?v=20261214g"></script>
   <script src="js/tarifs.js?v=20261220d"></script>
   <script src="js/partenaires.js?v=20261212"></script>
+  <script src="js/copie-locale.js?v=20261222"></script>
   <script>
   // ================================================================
   // Admin JS
@@ -1859,7 +1862,6 @@
   let activeSortOrder = 'session-asc';
   let filterUpcoming = true;
   let pendingDeleteId = null;
-  let unsubscribeReservations = null;
 
   // ── Helpers ──────────────────────────────────────────────────
   function toast(msg, type = 'success') {
@@ -2043,7 +2045,9 @@
   });
 
   document.getElementById('logout-btn').addEventListener('click', () => {
-    if (unsubscribeReservations) unsubscribeReservations();
+    // Déconnexion : les données clients ne restent pas sur l'appareil
+    resaUid = null; allReservations = [];
+    CopieResas.oublier(); CopieClients.oublier();
     auth.signOut();
   });
 
@@ -2056,25 +2060,7 @@
     document.getElementById('login-screen').hidden = true;
     document.getElementById('admin-app').hidden = false;
     document.getElementById('admin-user-email').textContent = user.email;
-    startWatching();
-  }
-
-  // ── Cache localStorage (5 min) ────────────────────────────────
-  const ADMIN_CACHE_KEY = 'admin_reservations_cache';
-  const ADMIN_CACHE_TTL = 5 * 60 * 1000;
-
-  function saveAdminCache() {
-    try { localStorage.setItem(ADMIN_CACHE_KEY, JSON.stringify({ ts: Date.now(), data: allReservations })); } catch(_) {}
-  }
-  function loadAdminCache(allowStale = false) {
-    try {
-      const raw = localStorage.getItem(ADMIN_CACHE_KEY);
-      if (!raw) return null;
-      const { ts, data } = JSON.parse(raw);
-      const age = Date.now() - ts;
-      if (!allowStale && age > ADMIN_CACHE_TTL) return null;
-      return { data, ageMin: Math.round(age / 60000), stale: age > ADMIN_CACHE_TTL };
-    } catch(_) { return null; }
+    startWatching(user.uid);
   }
 
   function showAdminCacheBanner(ageMin) {
@@ -2090,44 +2076,28 @@
 
   function renderAll() {
     renderList();
+    renderCanoesAVerifier();
     if (typeof currentViewMode !== 'undefined' && currentViewMode === 'calendar') renderCalendarView();
     if (typeof currentViewMode !== 'undefined' && currentViewMode === 'planning') renderPlanningView();
   }
 
-  // ── Real-time listener ────────────────────────────────────────
-  function startWatching() {
-    if (unsubscribeReservations) unsubscribeReservations();
-
-    // Affichage immédiat depuis le cache si valide
-    const cached = loadAdminCache();
-    if (cached) { allReservations = cached.data; renderAll(); }
-
-    let initialLoad = true;
-    unsubscribeReservations = db.collection('reservations')
-      .orderBy('createdAt', 'desc')
-      .onSnapshot(snap => {
-        if (initialLoad) {
-          // Premier snapshot Firestore : remplace le cache
-          allReservations = snap.docs.map(doc => ({ id: doc.id, ...doc.data() }));
-          initialLoad = false;
-          saveAdminCache();
-        } else {
-          // Mises à jour suivantes : patch incrémental
-          snap.docChanges().forEach(change => {
-            const data = { id: change.doc.id, ...change.doc.data() };
-            if (change.type === 'added' || change.type === 'modified') {
-              const idx = allReservations.findIndex(r => r.id === data.id);
-              if (idx >= 0) allReservations[idx] = data;
-              else allReservations.unshift(data);
-            } else if (change.type === 'removed') {
-              allReservations = allReservations.filter(r => r.id !== change.doc.id);
-            }
-          });
-          saveAdminCache();
-        }
+  // ── Chargement des réservations ───────────────────────────────
+  // Copie gardée sur l'appareil + lecture des seuls changements (js/copie-locale.js).
+  let resaUid = null;
+  function startWatching(uid) {
+    if (resaUid === uid) return; // déjà lancé (la connexion appelle showDashboard deux fois)
+    resaUid = uid;
+    CopieResas.start({
+      onData(liste, { pret }) {
+        // Les plus récentes d'abord ; une écriture en cours n'a pas encore sa date
+        const t = r => r.createdAt && r.createdAt.toMillis ? r.createdAt.toMillis() : Infinity;
+        allReservations = liste.map(r => [t(r), r]).sort((a, b) => a[0] === b[0] ? 0 : b[0] - a[0]).map(x => x[1]);
         renderAll();
+        if (!pret) return; // copie de l'appareil, pas encore comparée au serveur
+        const b = document.getElementById('admin-cache-banner');
+        if (b) b.remove();
         if (window.scheduleOccupationPublish) scheduleOccupationPublish();
-        // Auto-ouvre le formulaire si ?edit=<id> dans l'URL (une seule fois)
+        // Ouvre le formulaire si ?edit=<id> dans l'URL (une seule fois)
         if (!window._editParamHandled) {
           const editId = new URLSearchParams(window.location.search).get('edit');
           if (editId && allReservations.find(r => r.id === editId)) {
@@ -2136,24 +2106,63 @@
             openEditResModal(editId);
           }
         }
-      }, err => {
-        console.error('Firestore:', err);
-        // Fallback : utiliser le cache même périmé
-        const stale = loadAdminCache(true);
-        if (stale) {
-          allReservations = stale.data;
-          renderAll();
-          showAdminCacheBanner(stale.ageMin);
-        } else {
-          document.getElementById('reservations-list').innerHTML = `
-            <div class="empty-state" style="grid-column:1/-1;">
-              <div class="empty-state__icon">⚠️</div>
-              <div class="empty-state__text">Firestore indisponible</div>
-              <div class="empty-state__sub">${err.message}</div>
-            </div>`;
-        }
-      });
+      },
+      onError(err, { liste, majLe }) {
+        if (liste.length) { showAdminCacheBanner(Math.round((Date.now() - (majLe || Date.now())) / 60000)); return; }
+        document.getElementById('reservations-list').innerHTML = `
+          <div class="empty-state" style="grid-column:1/-1;">
+            <div class="empty-state__icon">⚠️</div>
+            <div class="empty-state__text">Firestore indisponible</div>
+            <div class="empty-state__sub">${err.message}</div>
+          </div>`;
+      },
+    });
   }
+
+  // Supprime des réservations en prévenant les copies des autres appareils
+  async function supprimerReservations(ids) {
+    for (let i = 0; i < ids.length; i += 400) {
+      const lot = ids.slice(i, i + 400), batch = db.batch();
+      lot.forEach(id => batch.delete(db.collection('reservations').doc(id)));
+      CopieResas.noterSuppression(batch, lot);
+      await batch.commit();
+    }
+  }
+
+  // ── Canoës à vérifier ─────────────────────────────────────────
+  // Jusqu'au 22/12/2026, une correction automatique passait toutes les réservations « canoë » en
+  // « camping-car ». Une saisie canoë garde sa formule demi-journée / journée, qu'un camping-car n'a jamais.
+  function canoesAVerifier() {
+    return allReservations.filter(r => r.type === 'campingcar' && !r.icsUid && !r.canoeVerifie && (r.formule === 'demi' || r.formule === 'jour'));
+  }
+  function renderCanoesAVerifier() {
+    const box = document.getElementById('canoe-check');
+    if (!box) return;
+    const rs = canoesAVerifier();
+    box.style.display = rs.length ? 'block' : 'none';
+    if (!rs.length) { box.innerHTML = ''; return; }
+    const ouvert = box.querySelector('details')?.open;
+    const e = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const btn = 'padding:5px 10px;border-radius:8px;cursor:pointer;font-size:0.8rem;';
+    box.innerHTML = `<details ${ouvert ? 'open' : ''} style="background:#fff8e6;border:1px solid #f0d48a;border-radius:10px;padding:10px 14px;margin-bottom:12px;font-size:0.85rem;color:#5c4a12;">
+      <summary style="cursor:pointer;font-weight:700;">🛶 ${rs.length} réservation${rs.length > 1 ? 's' : ''} de canoë à vérifier</summary>
+      <p style="margin:8px 0;">Enregistrée${rs.length > 1 ? 's' : ''} en camping-car, mais avec une formule de canoë.</p>
+      ${rs.map(r => `<div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;border-top:1px solid #f0e2b8;padding:8px 0;">
+        <span style="flex:1 1 180px;"><strong>${e(r.prenom)} ${e((r.nom || '').toUpperCase())}</strong> · ${formatDate(r.dateDebut)} · ${r.formule === 'demi' ? '½ journée' : 'journée'}${r.totalPrice ? ' · ' + e(r.totalPrice) + ' €' : ''}</span>
+        <button type="button" onclick="canoeVerifier('${e(r.id)}', true)" style="${btn}border:none;background:#1a6080;color:#fff;font-weight:600;">Remettre en canoë</button>
+        <button type="button" onclick="canoeVerifier('${e(r.id)}', false)" style="${btn}border:1px solid #ccc;background:#fff;">C'est un camping-car</button>
+      </div>`).join('')}
+    </details>`;
+  }
+  window.canoeVerifier = async function(id, canoe) {
+    const FV = firebase.firestore.FieldValue;
+    try {
+      await db.collection('reservations').doc(id).update(canoe
+        ? { type: 'canoe', emplacement: FV.delete(), canoeVerifie: true, updatedAt: FV.serverTimestamp() }
+        : { canoeVerifie: true, updatedAt: FV.serverTimestamp() });
+      toast(canoe ? 'Réservation remise en canoë ✓' : 'Gardée en camping-car ✓');
+    } catch (err) { toast('Erreur : ' + fsErrMsg(err), 'error'); }
+  };
 
   // ── Filters ───────────────────────────────────────────────────
   document.getElementById('filter-tabs').addEventListener('click', e => {
@@ -2392,7 +2401,7 @@
   // ── Actions ───────────────────────────────────────────────────
   window.updateStatus = async function(id, status) {
     try {
-      await db.collection('reservations').doc(id).update({ status });
+      await db.collection('reservations').doc(id).update({ status, updatedAt: firebase.firestore.FieldValue.serverTimestamp() });
       const labels = { confirmed: 'Confirmée ✓', cancelled: 'Annulée ✗', pending: 'Remise en attente' };
       toast('Réservation ' + (labels[status] || status), 'success');
     } catch (err) {
@@ -2417,7 +2426,7 @@
     document.getElementById('delete-modal').classList.remove('open');
     try {
       const deletedRes = allReservations.find(x => x.id === id);
-      await db.collection('reservations').doc(id).delete();
+      await supprimerReservations([id]);
       toast('Réservation supprimée', 'success');
       if (deletedRes && deletedRes.carteCadeau && typeof restoreGiftOnDelete === 'function') restoreGiftOnDelete(deletedRes);
     } catch (err) {
@@ -2543,7 +2552,7 @@
       }
     }
     try {
-      await db.collection('reservations').doc(resId).update(update);
+      await db.collection('reservations').doc(resId).update({ ...update, updatedAt: firebase.firestore.FieldValue.serverTimestamp() });
       toast('Réservation déplacée ✓', 'success');
     } catch(e) {
       toast('Erreur : ' + e.message, 'error');
@@ -4157,7 +4166,7 @@
       if (nrmEditId) {
         // Edit mode: update existing, don't overwrite createdAt
         delete data.createdAt;
-        await db.collection('reservations').doc(nrmEditId).update(data);
+        await db.collection('reservations').doc(nrmEditId).update({ ...data, updatedAt: firebase.firestore.FieldValue.serverTimestamp() });
         savedResId = nrmEditId;
         toast('Réservation modifiée ✓','success');
       } else {
@@ -4204,7 +4213,7 @@
     if (toFix.length === 0) { toast('Aucune correction nécessaire', 'info'); return; }
     if (!confirm(`Corriger ${toFix.length} réservation(s) ?\n\nExemples :\n${toFix.slice(0,5).map(f=>`• "${f.prenom}" + "${f.nom}"`).join('\n')}`)) return;
     const batch = db.batch();
-    toFix.forEach(f => batch.update(db.collection('reservations').doc(f.id), { prenom: f.prenom, nom: f.nom }));
+    toFix.forEach(f => batch.update(db.collection('reservations').doc(f.id), { prenom: f.prenom, nom: f.nom, updatedAt: firebase.firestore.FieldValue.serverTimestamp() }));
     await batch.commit();
     toast(`${toFix.length} réservation(s) corrigée(s) ✓`, 'success');
   };
@@ -4664,15 +4673,15 @@
     // Réservations de pêche déjà en base (pour trouver un poste libre et préserver les choix manuels)
     const existingById = new Map();
     const occupied = new Map(); // posteId → Set(dates)
-    const snap = await db.collection('reservations').where('type', '==', 'peche').get();
-    snap.forEach(doc => {
-      const d = doc.data();
-      existingById.set(doc.id, d);
-      if (currentIds.has(doc.id) || d.status === 'cancelled' || !Array.isArray(d.dates)) return;
+    await CopieResas.pret();
+    allReservations.filter(d => d.type === 'peche').forEach(d => {
+      existingById.set(d.id, d);
+      if (currentIds.has(d.id) || d.status === 'cancelled' || !Array.isArray(d.dates)) return;
       const k = String(d.posteId);
       if (!occupied.has(k)) occupied.set(k, new Set());
       d.dates.forEach(x => occupied.get(k).add(x));
     });
+    await icsLireManquantes(events.map(docIdOf), existingById);
 
     const conflits = [];
     const prepared = [...events].sort((a, b) => a.dtstart.localeCompare(b.dtstart)).map(ev => {
@@ -4757,6 +4766,16 @@
     return { added, updated, errors: 0, parsed: events.length, skipped: skipped.length, skippedList: skipped, importedNames, label };
   }
 
+  // Réservations du calendrier absentes de la copie : lues une par une, pour ne jamais
+  // écraser une fiche existante en la croyant nouvelle.
+  async function icsLireManquantes(ids, connues) {
+    const manquantes = [...new Set(ids)].filter(id => !connues.has(id));
+    for (let i = 0; i < manquantes.length; i += 50) {
+      const snaps = await Promise.all(manquantes.slice(i, i + 50).map(id => db.collection('reservations').doc(id).get({ source: 'server' })));
+      snaps.forEach(s => { if (s.exists) connues.set(s.id, { id: s.id, ...s.data() }); });
+    }
+  }
+
   // Vrai si l'import ICS change quelque chose sur une réservation déjà en base
   // (updatedAt/createdAt ignorés). Sans ce test, chaque synchro réécrivait toutes les réservations.
   function icsChanged(existing, data) {
@@ -4780,13 +4799,11 @@
     // UIDs de la source courante (pour ne pas se bloquer soi-même)
     const currentUids = new Set(events.map(ev => 'ics_' + ev.uid.replace(/[^a-zA-Z0-9]/g,'_')));
     const existingCC = new Map(); // réservations déjà en base, pour éviter une lecture par événement
-    try {
-      const fsSnap = await db.collection('reservations')
-        .where('type', 'in', ['campingcar', 'tente']).get();
-      fsSnap.forEach(doc => {
-        existingCC.set(doc.id, doc.data());
-        if (currentUids.has(doc.id)) return; // même source : sera réassignée
-        const d = doc.data();
+    await CopieResas.pret();
+    {
+      allReservations.filter(d => d.type === 'campingcar' || d.type === 'tente').forEach(d => {
+        existingCC.set(d.id, d);
+        if (currentUids.has(d.id)) return; // même source : sera réassignée
         if (!d.emplacement || !d.dateDebut || !d.dateFin) return;
         const pool = d.type === 'tente' ? occupiedTente : occupiedCC;
         // Normalize legacy "T1"-"T5" tente keys to "1"-"5"
@@ -4795,7 +4812,8 @@
         if (!pool.has(key)) pool.set(key, []);
         pool.get(key).push({ dateDebut: d.dateDebut, dateFin: d.dateFin });
       });
-    } catch(_) {}
+    }
+    await icsLireManquantes([...currentUids], existingCC);
 
     const sorted = [...events].sort((a, b) => (a.dtstart || '').localeCompare(b.dtstart || ''));
     const emplacementMap = new Map();
@@ -4852,8 +4870,7 @@
       for (const ev of events.slice(start, start + 400)) {
         const docId = 'ics_' + ev.uid.replace(/[^a-zA-Z0-9]/g,'_');
         const ref = db.collection('reservations').doc(docId);
-        let existing = existingCC.get(docId);
-        if (existing === undefined) { const snap = await ref.get(); existing = snap.exists ? snap.data() : null; }
+        const existing = existingCC.get(docId);
         const nbNuits = Math.max(1, daysBetween(ev.dtstart, ev.dtend));
         const data = {
           ...ev,
@@ -4900,7 +4917,9 @@
     const details = [];
     for (const src of sources) {
       statusEl.textContent = `⏳ Sync ${src.label}…`; statusEl.style.color = '#3d8a80';
-      const r = await syncOneSource(src);
+      let r;
+      try { r = await syncOneSource(src); }
+      catch (e) { console.error('[ICS]', e); r = { added: 0, updated: 0, errors: 1, label: src.label, err: fsErrMsg(e) }; }
       totalAdded += r.added; totalUpdated += r.updated;
       if (r.errors) {
         errors.push(`${r.label}: ${r.err}`);
@@ -5073,19 +5092,14 @@
     }
     if (!toDelete.length) { statusEl.textContent = '✅ Aucun doublon trouvé.'; return; }
     statusEl.textContent = `⏳ Suppression de ${toDelete.length} doublon(s)…`;
-    for (let i = 0; i < toDelete.length; i += 400) {
-      const batch = db.batch();
-      for (const id of toDelete.slice(i, i+400)) batch.delete(db.collection('reservations').doc(id));
-      await batch.commit();
-    }
+    await supprimerReservations(toDelete);
     statusEl.textContent = `✅ ${toDelete.length} doublon(s) supprimé(s).`;
   };
 
   // Déduplication automatique au chargement
   async function autoDedup() {
     try {
-      const snap = await db.collection('reservations').get();
-      const docs = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+      const docs = [...allReservations].sort((a, b) => a.id < b.id ? -1 : 1);
       // Debug: afficher les carnassier pour comprendre la structure
       const carns = docs.filter(d => d.type === 'peche' && (d.activity === 'carnassier' || d.posteId === 'zone-carnassier' || (d.posteId && String(d.posteId).includes('carn'))));
       console.log('[AutoDedup] Carnassier trouvés:', carns.length, carns.slice(0,3).map(d => ({nom:d.nom,prenom:d.prenom,dateDebut:d.dateDebut,dates:d.dates,posteId:d.posteId,activity:d.activity})));
@@ -5105,11 +5119,7 @@
       }
       console.log('[AutoDedup] Doublons détectés:', toDelete.length);
       if (!toDelete.length) return;
-      for (let i = 0; i < toDelete.length; i += 400) {
-        const batch = db.batch();
-        for (const id of toDelete.slice(i, i+400)) batch.delete(db.collection('reservations').doc(id));
-        await batch.commit();
-      }
+      await supprimerReservations(toDelete);
       console.log(`[AutoDedup] ✅ ${toDelete.length} doublon(s) supprimé(s)`);
     } catch(e) { console.warn('[AutoDedup] Erreur:', e.message); }
   }
@@ -5144,7 +5154,7 @@
       if (icsOnes.length) {
         msg += `<button onclick="fixCanoeExec('ics')" style="padding:4px 10px;border:none;border-radius:6px;background:#1a6080;color:#fff;font-size:0.8rem;cursor:pointer;margin-right:6px;">🔄 ICS uniquement (${icsOnes.length})</button>`;
       }
-      msg += `<button onclick="fixCanoeExec('all')" style="padding:4px 10px;border:none;border-radius:6px;background:#c05000;color:#fff;font-size:0.8rem;cursor:pointer;">⚠️ Toutes (${docs.length})</button>`;
+      else msg += 'rien à convertir, les réservations saisies à la main sont de vrais canoës.';
 
       statusEl.innerHTML = msg;
       statusEl.style.color = '#333';
@@ -5187,8 +5197,7 @@
   // Assigne un emplacement libre aux campingcar/tente sans emplacement
   async function autoAssignEmplacements() {
     try {
-      const snap = await db.collection('reservations').get();
-      const docs = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+      const docs = [...allReservations].sort((a, b) => a.id < b.id ? -1 : 1);
 
       // Construire la carte des emplacements occupés (campingcar)
       const occupiedCC = new Map();
@@ -5215,7 +5224,7 @@
         if (!dtstart) continue;
         const slot = pickFreeEmplacement(dtstart, dtend, occupiedCC);
         if (!slot) continue;
-        batch.update(db.collection('reservations').doc(d.id), { emplacement: slot });
+        batch.update(db.collection('reservations').doc(d.id), { emplacement: slot, updatedAt: firebase.firestore.FieldValue.serverTimestamp() });
         // Marquer ce slot comme pris pour les suivants
         if (!occupiedCC.has(slot)) occupiedCC.set(slot, []);
         occupiedCC.get(slot).push({ dateDebut: dtstart, dateFin: dtend });
@@ -5228,7 +5237,7 @@
         if (!dtstart) continue;
         const slot = pickFreeEmplacement(dtstart, dtend, occupiedTente, 5);
         if (!slot) continue;
-        batch.update(db.collection('reservations').doc(d.id), { emplacement: slot });
+        batch.update(db.collection('reservations').doc(d.id), { emplacement: slot, updatedAt: firebase.firestore.FieldValue.serverTimestamp() });
         if (!occupiedTente.has(slot)) occupiedTente.set(slot, []);
         occupiedTente.get(slot).push({ dateDebut: dtstart, dateFin: dtend });
         count++;
@@ -5236,20 +5245,6 @@
 
       if (count) { await batch.commit(); console.log(`[AutoAssign] ${count} emplacement(s) assigné(s)`); }
     } catch(e) { console.warn('[AutoAssign] Erreur:', e.message); }
-  }
-
-  // Correction silencieuse des type='canoe' mal attribués (camping-car importés comme canoé)
-  async function autoFixCanoeTypes() {
-    try {
-      const snap = await db.collection('reservations').where('type', '==', 'canoe').get();
-      if (snap.empty) return;
-      const batch = db.batch();
-      snap.docs.forEach(doc => {
-        batch.update(doc.ref, { type: 'campingcar', updatedAt: firebase.firestore.FieldValue.serverTimestamp() });
-      });
-      await batch.commit();
-      console.log(`[AutoFixCanoe] ${snap.size} entrée(s) canoe → campingcar corrigée(s)`);
-    } catch(e) { console.warn('[AutoFixCanoe] Erreur:', e.message); }
   }
 
   // Auto-sync 4s après chargement
@@ -5264,11 +5259,10 @@
     return true;
   }
   window.addEventListener('load', () => {
-    if (autoDue('lac_auto_maint', 24)) {
-      autoDedup().then(() => autoAssignEmplacements());
-      autoFixCanoeTypes();
-    }
     setTimeout(async () => {
+      try { await CopieResas.pret(); } catch (_) { return; } // pas connecté ou base injoignable
+      // Seulement après une relecture complète (une fois par 24 h) : jamais sur une copie incomplète
+      if (CopieResas.relueMaintenant() && autoDue('lac_auto_maint', 20)) { await autoDedup(); await autoAssignEmplacements(); }
       if (!autoDue('lac_auto_ics', 3)) return;
       const sources = (await loadIcsSourcesRemote()).filter(s => s.url);
       if (sources.length) runIcsSync(true);
@@ -5468,7 +5462,6 @@
   // pour retrouver un client existant au lieu d'en créer un doublon.
   // ================================================================
   let CLIENTS = [];
-  let unsubClients = null;
   let clientsError = null;
 
   const CLIENT_RULES_TEXT =
@@ -5529,7 +5522,7 @@ match /cartesCadeaux/{carteId} {
       if (!snap.exists) upd.createdAt = FV.serverTimestamp();
       await ref.set(upd, { merge: true });
       if (!snap.exists) toast(`Fiche client créée : ${prenom} ${nom.toUpperCase()}`);
-      if (resId) await db.collection('reservations').doc(resId).update({ clientId: key }).catch(() => {});
+      if (resId) await db.collection('reservations').doc(resId).update({ clientId: key, updatedAt: FV.serverTimestamp() }).catch(() => {});
       return true;
     } catch (err) {
       console.error('[Clients] fiche', err);
@@ -5539,22 +5532,17 @@ match /cartesCadeaux/{carteId} {
     }
   }
 
-  function startClientsListener() {
-    if (unsubClients) return;
-    unsubClients = db.collection('clients').onSnapshot(snap => {
-      clientsError = null;
-      CLIENTS = snap.docs.map(d => ({ id: d.id, ...d.data() }))
-        .sort((a, b) => `${a.nom || ''} ${a.prenom || ''}`.localeCompare(`${b.nom || ''} ${b.prenom || ''}`, 'fr'));
-      renderClients();
-    }, err => showClientsRulesHelp(err));
-  }
-
+  // Fiches clients : même copie sur l'appareil que les réservations
   auth.onAuthStateChanged(user => {
-    if (user) {
-      startClientsListener();
-    } else if (unsubClients) {
-      unsubClients(); unsubClients = null; CLIENTS = [];
-    }
+    if (!user) { CopieClients.stop(); CLIENTS = []; return; }
+    CopieClients.start({
+      onData(liste) {
+        clientsError = null;
+        CLIENTS = liste.sort((a, b) => `${a.nom || ''} ${a.prenom || ''}`.localeCompare(`${b.nom || ''} ${b.prenom || ''}`, 'fr'));
+        renderClients();
+      },
+      onError(err, { liste }) { if (!liste.length || err.code === 'permission-denied') showClientsRulesHelp(err); },
+    });
   });
 
   function openClientsModal() {
@@ -6139,7 +6127,7 @@ match /cartesCadeaux/{carteId} {
         d.montantUtilise = giftRound((d.utilisations || []).reduce((t, u) => t + (u.montant || 0), 0));
         tx.update(db.collection('cartesCadeaux').doc(id), { utilisations: d.utilisations, sessionsUtilisees: d.sessionsUtilisees, montantUtilise: d.montantUtilise });
       }
-      tx.update(resRef, { carteCadeau: resGift });
+      tx.update(resRef, { carteCadeau: resGift, updatedAt: FV.serverTimestamp() });
       return 'ok';
     });
     const done = () => {
@@ -6373,22 +6361,22 @@ match /cartesCadeaux/{carteId} {
 
     const ops = [];
     ops.push(b => b.set(newRef, upd, { merge: true }));
-    if (oldId !== newId && oldSnap.exists) ops.push(b => b.delete(oldRef));
+    if (oldId !== newId && oldSnap.exists) ops.push(b => { b.delete(oldRef); CopieClients.noterSuppression(b, [oldId]); });
     // Réservations de ce client : lien vers la nouvelle fiche + téléphone si absent
     const resIds = new Set(old.reservationIds || []);
     (allReservations || []).forEach(r => { if ((r.clientId || clientKeyOf(r)) === oldId) resIds.add(r.id); });
     resIds.forEach(id => {
       const r = (allReservations || []).find(x => x.id === id);
       if (!r) return;
-      const u = { clientId: newId };
+      const u = { clientId: newId, updatedAt: FV.serverTimestamp() };
       if (!r.tel && !r.telephone) u.tel = upd.tel;
       ops.push(b => b.update(db.collection('reservations').doc(id), u));
     });
     (typeof GIFT_CARDS !== 'undefined' ? GIFT_CARDS : []).filter(g => g.clientId === oldId)
       .forEach(g => ops.push(b => b.update(db.collection('cartesCadeaux').doc(g.id), { clientId: newId })));
-    for (let i = 0; i < ops.length; i += 400) {
+    for (let i = 0; i < ops.length; i += 300) {
       const batch = db.batch();
-      ops.slice(i, i + 400).forEach(f => f(batch));
+      ops.slice(i, i + 300).forEach(f => f(batch));
       await batch.commit();
     }
     return newId;
