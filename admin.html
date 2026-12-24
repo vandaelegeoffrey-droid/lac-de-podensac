@@ -1242,7 +1242,7 @@
       <div class="admin-nav__right">
         <span class="admin-user" id="admin-user-email"></span>
         <button type="button" id="admin-install-btn" onclick="installAdminApp()" style="display:none;font-size:0.75rem;padding:4px 8px;border-radius:6px;border:1px solid #3d8a80;background:#3d8a80;color:#fff;cursor:pointer;white-space:nowrap;">📲 Installer l'appli</button>
-        <span id="admin-version" title="Version de l'admin chargée" style="font-size:0.68rem;opacity:0.6;white-space:nowrap;">v 2026-12-24 · 13h30</span>
+        <span id="admin-version" title="Version de l'admin chargée" style="font-size:0.68rem;opacity:0.6;white-space:nowrap;">v 2026-12-24 · 14h00</span>
         <button class="btn-logout" id="messages-btn" onclick="openMessagesModal()">✉️ Messages<span id="messages-badge" style="display:none;margin-left:5px;background:#d64541;color:#fff;border-radius:10px;padding:0 6px;font-size:0.7rem;font-weight:700;"></span></button>
         <button class="btn-logout" id="clients-btn" onclick="openClientsModal()">👤 Clients</button>
         <button class="btn-logout" id="partners-btn" onclick="openPartnersModal()">🤝 Partenaires</button>
@@ -4794,24 +4794,65 @@
       events.push(ev);
     });
     const { carnassier, postes } = pecheCibleInfo(src.cible);
-    const docIdOf = ev => 'ics_' + ev.uid.replace(/[^a-zA-Z0-9]/g, '_');
-    const currentIds = new Set(events.map(docIdOf));
+    // Durée d'un événement selon l'annonce (journées carnassier ou nuitées)
+    const dureeOf = ev => {
+      const ecart = daysBetween(ev.dtstart, ev.dtend);
+      return carnassier ? Math.max(1, ev.allDay ? ecart : ecart + 1) : Math.max(1, ecart);
+    };
+    const normTxt = v => String(v || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '');
+    // Signature d'une réservation : même annonce, même début, même durée, même titre.
+    // Rent a Lake change l'UID de ses événements à chaque lecture : l'UID ne suffit pas à reconnaître une réservation.
+    const sigOf = (debut, duree, summary) => `${debut}|${duree}|${normTxt(summary)}`;
+    const idStable = (sig, n) => 'ics_' + `${src.id || 'src'}_${sig}`.replace(/[^a-zA-Z0-9]/g, '_') + (n > 1 ? `_${n}` : '');
+    const uidIdOf = ev => 'ics_' + ev.uid.replace(/[^a-zA-Z0-9]/g, '_');
 
     // Réservations de pêche déjà en base (pour trouver un poste libre et préserver les choix manuels)
     const existingById = new Map();
-    const occupied = new Map(); // posteId → Set(dates)
     await CopieResas.pret();
-    allReservations.filter(d => d.type === 'peche').forEach(d => {
-      existingById.set(d.id, d);
-      if (currentIds.has(d.id) || d.status === 'cancelled' || !Array.isArray(d.dates)) return;
+    allReservations.filter(d => d.type === 'peche').forEach(d => existingById.set(d.id, d));
+    const sorted = [...events].sort((a, b) => a.dtstart.localeCompare(b.dtstart) || (a.summary || '').localeCompare(b.summary || ''));
+    await icsLireManquantes([...sorted.map(uidIdOf), ...sorted.map(ev => idStable(sigOf(ev.dtstart, dureeOf(ev), ev.summary), 1))], existingById);
+
+    // Fiches déjà créées par cette annonce, regroupées par signature
+    const memeSource = [...existingById.values()].filter(d => src.id && d.icsSourceId === src.id);
+    const parSig = new Map();
+    memeSource.forEach(d => {
+      const k = sigOf(d.dateDebut, d.duree || 1, d.summary);
+      if (!parSig.has(k)) parSig.set(k, []);
+      parSig.get(k).push(d);
+    });
+    // Garder en priorité la fiche que Geoffrey a complétée (montant, note, poste choisi), sinon la plus ancienne
+    const poids = d => (d.noteInterne ? 4 : 0) + (d.totalPrice != null && !d.paiements ? 2 : 0) + (d.manualEmplacement ? 1 : 0) + (d.status === 'cancelled' ? -8 : 0);
+    parSig.forEach(list => list.sort((a, b) => poids(b) - poids(a) || String(a.id).localeCompare(String(b.id))));
+
+    const idParEv = new Map();
+    const vusSig = new Map();
+    sorted.forEach(ev => {
+      const sig = sigOf(ev.dtstart, dureeOf(ev), ev.summary);
+      const n = (vusSig.get(sig) || 0) + 1;
+      vusSig.set(sig, n);
+      const dejaVu = existingById.get(uidIdOf(ev));
+      const candidats = (parSig.get(sig) || []).filter(d => ![...idParEv.values()].includes(d.id));
+      const keep = (dejaVu && dejaVu.icsSourceId === src.id) ? dejaVu : candidats[0];
+      idParEv.set(ev, keep ? keep.id : idStable(sig, n));
+    });
+    const docIdOf = ev => idParEv.get(ev);
+    const currentIds = new Set(sorted.map(docIdOf));
+    // Doublons créés par les synchros précédentes (même réservation, autre UID) : à supprimer
+    const doublons = memeSource.filter(d => !currentIds.has(d.id) && parSig.has(sigOf(d.dateDebut, d.duree || 1, d.summary))
+      && sorted.some(ev => sigOf(ev.dtstart, dureeOf(ev), ev.summary) === sigOf(d.dateDebut, d.duree || 1, d.summary)));
+    const aSupprimer = new Set(doublons.map(d => d.id));
+
+    const occupied = new Map(); // posteId → Set(dates)
+    existingById.forEach((d, id) => {
+      if (currentIds.has(id) || aSupprimer.has(id) || d.status === 'cancelled' || !Array.isArray(d.dates)) return;
       const k = String(d.posteId);
       if (!occupied.has(k)) occupied.set(k, new Set());
       d.dates.forEach(x => occupied.get(k).add(x));
     });
-    await icsLireManquantes(events.map(docIdOf), existingById);
 
     const conflits = [];
-    const prepared = [...events].sort((a, b) => a.dtstart.localeCompare(b.dtstart)).map(ev => {
+    const prepared = sorted.map(ev => {
       const ecart = daysBetween(ev.dtstart, ev.dtend);
       let data;
       if (carnassier) {
@@ -4888,6 +4929,7 @@
             delete data.prixASaisir;
           }
           if (existing.nom && existing.nom !== existing.summary) delete data.nom; // nom corrigé à la main
+          if (existing.icsUid) delete data.icsUid; // l'UID change à chaque lecture chez Rent a Lake : ne pas réécrire pour ça
           if (data.status !== 'cancelled' && existing.status) delete data.status;
           if (!icsChanged(existing, data)) return; // rien de neuf : aucune écriture (quota Firestore)
           batch.update(ref, data); updated++;
@@ -4899,12 +4941,20 @@
       await batch.commit();
     }
 
+    // Doublons laissés par les synchros précédentes : supprimés (la réservation reste, en un seul exemplaire)
+    let supprimes = 0;
+    if (aSupprimer.size) {
+      const batch = db.batch();
+      aSupprimer.forEach(id => { batch.delete(db.collection('reservations').doc(id)); supprimes++; });
+      await batch.commit();
+    }
+
     // Réservations à venir de cette annonce qui ont disparu du calendrier → annulées sur la plateforme
     if (!src.fromFile && src.id) {
       const today = new Date().toISOString().slice(0, 10);
       const batch = db.batch();
       existingById.forEach((d, id) => {
-        if (d.icsSourceId !== src.id || currentIds.has(id) || d.status === 'cancelled') return;
+        if (d.icsSourceId !== src.id || currentIds.has(id) || aSupprimer.has(id) || d.status === 'cancelled') return;
         if ((d.dateFin || d.dateDebut || '') < today) return;
         batch.update(db.collection('reservations').doc(id), { status: 'cancelled', annuleParSync: true, updatedAt: firebase.firestore.FieldValue.serverTimestamp() });
         annules++;
@@ -4914,6 +4964,7 @@
 
     const importedNames = prepared.map(({ data }) => `${data.nom} (${data.dateDebut}→${data.dateFin} ${data.posteId === 'zone-carnassier' ? 'carnassier' : 'poste ' + data.posteId})`);
     if (annules) importedNames.push(`${annules} annulée(s) (retirée(s) du calendrier ${label})`);
+    if (supprimes) importedNames.push(`${supprimes} doublon(s) supprimé(s)`);
     if (conflits.length) skipped.push(...conflits.map(c => '⚠️ ' + c));
     return { added, updated, errors: 0, parsed: events.length, skipped: skipped.length, skippedList: skipped, importedNames, label };
   }
