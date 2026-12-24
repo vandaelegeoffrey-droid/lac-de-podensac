@@ -7,7 +7,7 @@
 (function () {
   let outils = null, attente = [], publiees = null, arret = null, occupe = false;
   const $ = id => document.getElementById(id);
-  const charger = () => (outils ||= import('./carte-3d/clients.js?v=20261224f'));
+  const charger = () => (outils ||= import('./carte-3d/clients.js?v=20261224g'));
   const LISTE = () => db.collection('public').doc('clones');
   const bouton = (t, coul, plein) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.style.cssText = `min-height:40px;padding:8px 16px;border:1px solid ${coul};border-radius:8px;font-weight:700;cursor:pointer;background:${plein ? coul : '#fff'};color:${plein ? '#fff' : coul};`; return b; };
   const lire = async s => { try { return (await charger()).nettoyer(JSON.parse(s)); } catch (e) { return null; } };
@@ -35,13 +35,24 @@
       const c = document.createElement('div'); c.style.cssText = 'border:1px solid #3d8a80;border-radius:12px;padding:14px;margin-bottom:12px;background:#f4fbf9;';
       const refuser = bouton('Refuser', '#d64541'); refuser.onclick = () => agir(() => refuserPrise(a));
       if (!a.f) { c.append('Envoi illisible. ', refuser); return c; }
-      const im = document.createElement('img'); im.src = a.photo; im.alt = 'Photo envoyée'; im.style.cssText = 'display:block;max-width:100%;max-height:300px;border-radius:8px;margin-bottom:8px;';
-      const peau = document.createElement('div'); peau.title = 'Peau du clone 3D'; peau.style.cssText = `width:100%;max-width:420px;aspect-ratio:1024/288;border-radius:8px;margin-bottom:10px;background:url("${a.texture}") top/100% auto no-repeat;`;
+      const vues = document.createElement('div'); vues.style.cssText = 'display:flex;flex-wrap:wrap;gap:10px;margin-bottom:10px;';
+      const boite = document.createElement('div'); boite.style.cssText = 'flex:1 1 380px;min-width:0;position:relative;aspect-ratio:3/2;border-radius:10px;overflow:hidden;background:linear-gradient(#4f9d8c,#12463f);';
+      const toile = document.createElement('canvas'); toile.style.cssText = 'display:block;width:100%;height:100%;'; toile.setAttribute('aria-label', 'Le poisson en 3D : glissez pour le faire tourner');
+      const aide = document.createElement('div'); aide.style.cssText = 'position:absolute;left:0;right:0;bottom:8px;text-align:center;color:#fff;font-size:0.8rem;pointer-events:none;text-shadow:0 1px 3px #000;'; aide.textContent = 'Glissez pour le faire tourner';
+      boite.append(toile, aide);
+      const im = document.createElement('img'); im.src = a.photo; im.alt = 'Photo envoyée'; im.style.cssText = 'flex:1 1 200px;min-width:0;max-width:100%;max-height:300px;object-fit:contain;border-radius:10px;';
+      vues.append(boite, im);
+      import('./carte-3d/apercu.js?v=20261224g').then(m => { const v = m.creerApercu(toile); if (!v) throw new Error('3D indisponible'); return v.montrer(a.f, a.texture); })
+        .catch(e => { console.warn('[Prises] aperçu 3D', e.message); aide.textContent = 'L\'aperçu 3D ne marche pas sur cet appareil.'; });
       const t = document.createElement('div'); t.style.cssText = 'font-weight:700;margin-bottom:10px;'; t.textContent = ligne(a.f, o);
       const [l1, nom] = champ('Nom affiché', a.f.n, 40), [l2, mot] = champ('Message affiché', a.f.m, 200);
       const publier = bouton('Publier dans le lac', '#2e7d32', true); publier.onclick = () => agir(() => publierPrise(a, { ...a.f, n: nom.value, m: mot.value }));
-      const actions = document.createElement('div'); actions.style.cssText = 'display:flex;gap:10px;flex-wrap:wrap;'; actions.append(publier, refuser);
-      c.append(im, peau, t, l1, l2, actions); return c;
+      const lac = bouton('Le voir dans le lac', '#2f6b57'); lac.onclick = () => {   // comme le pêcheur : visible sur cet appareil seulement
+        o.garder({ fiche: { ...a.f, n: nom.value, m: mot.value }, texture: a.texture, photo: a.photo, envoyee: true });
+        window.open('carte-3d.html#clone-' + a.f.id, '_blank');
+      };
+      const actions = document.createElement('div'); actions.style.cssText = 'display:flex;gap:10px;flex-wrap:wrap;'; actions.append(publier, lac, refuser);
+      c.append(vues, t, l1, l2, actions); return c;
     }));
     if (!n) zone.textContent = 'Aucune prise en attente.';
     $('prises-publiees').replaceChildren(...(publiees || []).map(f => {
@@ -80,11 +91,12 @@
   }
   async function refuserPrise(a) {
     if (!confirm('Refuser et supprimer définitivement cette prise ?')) return;
-    await db.collection('prises').doc(a.id).delete(); toast('Prise supprimée');
+    await db.collection('prises').doc(a.id).delete(); (await charger()).oublier(a.id); toast('Prise supprimée');
   }
   async function retirer(f) {
     const pub = db.collection('public');
     await modifierListe(l => l.filter(x => x.id !== f.id), tr => { tr.delete(pub.doc('clone-' + f.id)); tr.delete(pub.doc('clone-photo-' + f.id)); });
+    (await charger()).oublier(f.id);
     toast('Prise retirée du lac');
   }
 
