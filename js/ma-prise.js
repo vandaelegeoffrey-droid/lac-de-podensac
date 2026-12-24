@@ -3,12 +3,12 @@
 // La photo est traitée dans le navigateur ; seules une copie réduite
 // (sans position GPS) et la peau du poisson sont envoyées.
 // ================================================================
-import { WebGLRenderer, Scene, PerspectiveCamera, Mesh, ShaderMaterial, TextureLoader, Vector2, DoubleSide } from './carte-3d/three-r188.min.js?v=20261224e';
-import { formeDe, fabriquerPrise, SOMMET_PRISE, couleurPrise } from './carte-3d/poissons.js?v=20261224f';
-import { sensDuDos, ajusterContour, boutsDeQueue, contour, derouler } from './carte-3d/decoupe.js?v=20261224f';
-import { silhouette, gabarit, queueType } from './carte-3d/clone.js?v=20261224f';
+import { formeDe } from './carte-3d/poissons.js?v=20261224f';
+import { sensDuDos, ajusterContour, boutsDeQueue, contour, derouler } from './carte-3d/decoupe.js?v=20261224g';
+import { queueType } from './carte-3d/clone.js?v=20261224g';
+import { creerApercu } from './carte-3d/apercu.js?v=20261224g';
 import { chargerRelief } from './carte-3d/relief.js?v=20261224f';
-import { NOMS, CONDITION, nettoyer, nouvelId, presDe, envoyer, garder, mesPrises, oublier } from './carte-3d/clients.js?v=20261224f';
+import { NOMS, CONDITION, nettoyer, nouvelId, presDe, envoyer, garder, mesPrises, oublier } from './carte-3d/clients.js?v=20261224g';
 
 const $ = id => document.getElementById(id);
 const borne = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -105,7 +105,7 @@ function peindre(c, e) {
   }
   if (outil === 'points') points().forEach(p => rond(c, p.p, p.nag ? '#7bb79e' : p.bout ? '#f2a541' : '#fff', e));
 }
-function rond(c, p, t, e) { const q = versEcran(p); c.beginPath(); c.arc(q.x, q.y, 8 * e, 0, 7); c.fillStyle = t; c.fill(); c.lineWidth = 2.5 * e; c.strokeStyle = '#12302a'; c.stroke(); }
+function rond(c, p, t, e) { const q = versEcran(p); c.beginPath(); c.arc(q.x, q.y, (t === '#fff' ? 6.5 : 8) * e, 0, 7); c.fillStyle = t; c.fill(); c.lineWidth = 2.5 * e; c.strokeStyle = '#12302a'; c.stroke(); }
 function dessiner() {
   if (!photo || !vue) return;
   const e = toile.width / (toile.clientWidth || toile.width);
@@ -163,44 +163,13 @@ $('mp-recommencer').onclick = commencer;
 addEventListener('resize', dimensionner);
 
 // ── Aperçu 3D ───────────────────────────────────────────────────
-let rendu = null, scene, cam, poisson = null, g3 = [1, 1, 1], tour = 0;
-const nage = new Vector2(0, .5);
-function lancer3D() {
-  if (rendu) return true;
-  try { rendu = new WebGLRenderer({ canvas: $('mp-3d'), antialias: true, alpha: true }); } catch { $('mp-attente').textContent = 'L\'aperçu 3D ne marche pas sur cet appareil, mais vous pouvez envoyer votre prise.'; return false; }
-  rendu.setClearColor(0, 0); rendu.setPixelRatio(Math.min(2, devicePixelRatio));
-  scene = new Scene(); cam = new PerspectiveCamera(32, 4 / 3, .1, 20); cam.position.set(0, .1, 1.85); cam.lookAt(0, 0, 0);
-  let avant = 0;
-  const image = t => {
-    requestAnimationFrame(image);
-    const dt = Math.min(.05, (t - avant) / 1000); avant = t;
-    if (!poisson || $('mp-atelier').hidden) return;
-    const l = $('mp-3d').clientWidth, h = $('mp-3d').clientHeight;
-    if (rendu.domElement.width !== Math.round(l * rendu.getPixelRatio())) rendu.setSize(l, h, false);
-    tour += dt; nage.x += calme ? 0 : dt * 3.2;
-    poisson.rotation.y = calme ? -.3 : Math.sin(tour * .5) * .75;
-    rendu.render(scene, cam);
-  };
-  requestAnimationFrame(image);
-  return true;
-}
-const FAUSSE_EAU = 'vec3 teinteEau(float a,float b){ return vec3(.1,.3,.28); } float brume(float d){ return 0.; }';
-let numero = 0, attente = 0;
+let apercu, g3 = [], attente = 0;
 function fabriquer(fin = .5) {
   clearTimeout(attente); attente = 0;
   const peau = peler(fin); g3 = peau.g;
-  if (!lancer3D()) return;
-  const n = ++numero;
-  new TextureLoader().load(peau.toile.toDataURL('image/jpeg', .85), robe => {
-    if (n !== numero) return robe.dispose();
-    robe.flipY = false; robe.anisotropy = 4; robe.needsUpdate = true;
-    if (poisson) { scene.remove(poisson); poisson.geometry.dispose(); poisson.material.uniforms.uRobe.value.dispose(); poisson.material.dispose(); }
-    const f = fiche();
-    poisson = new Mesh(fabriquerPrise(silhouette(f)), new ShaderMaterial({ side: DoubleSide, vertexShader: SOMMET_PRISE, fragmentShader: couleurPrise(FAUSSE_EAU, 1000),
-      uniforms: { uRobe: { value: robe }, uGain: { value: 1 }, uNage: { value: nage }, uVise: { value: 0 }, uCamProf: { value: 0 } } }));
-    poisson.scale.z = gabarit(f).large; poisson.frustumCulled = false; scene.add(poisson);
-    $('mp-attente').hidden = true;
-  });
+  if (apercu === undefined) apercu = creerApercu($('mp-3d'));
+  if (!apercu) { $('mp-attente').textContent = 'L\'aperçu 3D ne marche pas sur cet appareil, mais vous pouvez envoyer votre prise.'; return; }
+  apercu.montrer(fiche(), peau.toile.toDataURL('image/jpeg', .85)).then(() => { $('mp-attente').hidden = true; });
 }
 function bientot() { if (!attente) attente = setTimeout(() => fabriquer(.25), 220); }
 function peler(fin) {

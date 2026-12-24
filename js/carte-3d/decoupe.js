@@ -10,7 +10,8 @@
 // Repère du corps : x = 0,5 au nez, xq au départ de la queue.
 // ================================================================
 const LARGEUR = 1024, ROBE = 288, NAGEOIRES = 224, CASE = 200;
-export const REPERES = [.3, .05, -.2];      // où se placent les trois couples de poignées dos / ventre
+export const REPERES = [.4, .29, .16, .02, -.12, -.25];      // où se placent les couples de poignées dos / ventre
+export const REPERES_V1 = [.3, .05, -.2];                    // premières prises publiées : trois couples seulement
 const borne = (v, a, b) => Math.min(b, Math.max(a, v));
 
 /** Hauteur du dos et du ventre à l'abscisse x, d'après le profil de l'espèce. */
@@ -72,7 +73,7 @@ export function ajusterContour(img, nez, queue, dos, coupe) {
     }
     etapes.push({ pt, essais });
   });
-  // Le meilleur enchaînement des trois repères : un poisson n'a pas de bosse isolée
+  // Le meilleur enchaînement des repères : un poisson n'a pas de bosse isolée
   for (let i = 1; i < etapes.length; i++) etapes[i].essais.forEach(e => {
     let top = -1e9;
     for (const a of etapes[i - 1].essais) { const n = a.note - 130 * Math.abs(a.c - e.c) - 110 * Math.abs(a.lg - e.lg); if (n > top) { top = n; e.avant = a; } }
@@ -108,7 +109,7 @@ export function contour(pg, coupe) {
 
 /** Bouts de la nageoire de la queue, d'après la forme de l'espèce. `voile` : points de la queue type. */
 export function boutsDeQueue(pg, coupe, voile) {
-  const r = repere(pg, coupe), m = { x: (pg.hauts[2].x + pg.bas[2].x) / 2, y: (pg.hauts[2].y + pg.bas[2].y) / 2 };
+  const r = repere(pg, coupe), m = { x: (pg.hauts.at(-1).x + pg.bas.at(-1).x) / 2, y: (pg.hauts.at(-1).y + pg.bas.at(-1).y) / 2 };
   const l = Math.hypot(pg.queue.x - m.x, pg.queue.y - m.y) || 1, ax = { x: (pg.queue.x - m.x) / l, y: (pg.queue.y - m.y) / l }, n = { x: -ax.y * pg.dos, y: ax.x * pg.dos };
   return pointes(voile).map(q => { const d = (r.xq - q[0]) * r.ech, h = q[1] * r.ech; return { x: pg.queue.x + ax.x * d + n.x * h, y: pg.queue.y + ax.y * d + n.y * h }; });
 }
@@ -126,17 +127,17 @@ export function uvQueue(voile) {
 
 /**
  * Fabrique la peau du poisson. `gomme(x, y)` : vrai si le pêcheur a gommé ce point (mains, épuisette…).
- * `fin` : 1 = pleine qualité, 0.5 = aperçu rapide. Renvoie { toile, g : corpulence aux trois repères }.
+ * `fin` : 1 = pleine qualité, 0.5 = aperçu rapide. Renvoie { toile, g : corpulence à chaque repère }.
  */
 export function derouler(img, pg, coupe, voile, gomme, fin = 1) {
   const bord = contour(pg, coupe), { xq } = repere(pg, coupe);
   const W = LARGEUR * fin, H = ROBE * fin, px = new Float32Array(W * H * 3), trou = new Uint8Array(W * H);
   let somme = 0, nb = 0;
   for (let i = 0; i < W; i++) {
-    const { d, v, h, b } = bord(xq + (i + .5) / W * (.5 - xq));
+    const { d, v, h, b } = bord(xq + (i + .5) / W * (.49 - xq));
     const ox = (d.x * b + v.x * h) / (h + b), oy = (d.y * b + v.y * h) / (h + b);
     for (let j = 0; j < H; j++) {
-      const w = 1 - 2 * (j + .5) / H, e = w > 0 ? d : v, f = Math.abs(w) * .95;   // on reste un peu à l'intérieur du bord
+      const w = 1 - 2 * (j + .5) / H, e = w > 0 ? d : v, f = Math.abs(w) * .93;   // on reste un peu à l'intérieur du bord
       const x = ox + (e.x - ox) * f, y = oy + (e.y - oy) * f, c = lire(img, x, y), k = j * W + i;
       px[k * 3] = c[0]; px[k * 3 + 1] = c[1]; px[k * 3 + 2] = c[2];
       if (gomme && gomme(x, y)) trou[k] = 1; else { somme += c[0] * .3 + c[1] * .59 + c[2] * .11; nb++; }
@@ -192,26 +193,48 @@ export function derouler(img, pg, coupe, voile, gomme, fin = 1) {
   return { toile, g: REPERES.map(x => { const { d, v, h, b } = bord(x); return +borne(Math.hypot(d.x - v.x, d.y - v.y) / ((h + b) * vraie), .7, 1.5).toFixed(3); }) };
 }
 
-/** Rebouche les zones gommées en prolongeant les écailles voisines, le long du corps. */
+/** Rebouche chaque zone gommée avec le morceau de peau voisin qui s'y raccorde le mieux (comme outils/prises.py). */
 function boucher(px, trou, W, H) {
-  for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
-    if (!trou[j * W + i]) continue;
-    let b = i; while (b < W && trou[j * W + b]) b++;
-    const a = i, lg = b - a;
-    let ng = 0, nd = 0;                      // écailles disponibles de chaque côté, recopiées en miroir
-    while (ng < 60 && a - 1 - ng >= 0 && !trou[j * W + a - 1 - ng]) ng++;
-    while (nd < 60 && b + nd < W && !trou[j * W + b + nd]) nd++;
-    const miroir = (e, m) => { const r = e % (2 * m); return r < m ? r : 2 * m - 1 - r; };
-    if (ng || nd) for (let k = a; k < b; k++) {
-      const t = !ng ? 1 : !nd ? 0 : (k - a + .5) / lg, f = t * t * (3 - 2 * t);
-      const g = ng ? (j * W + a - 1 - miroir(k - a, ng)) * 3 : 0, d = nd ? (j * W + b + miroir(b - 1 - k, nd)) * 3 : 0;
-      for (let c = 0; c < 3; c++) px[(j * W + k) * 3 + c] = px[g + c] * (1 - f) + px[d + c] * f;
+  const zone = new Int32Array(W * H), pas = Math.max(1, W / 256 | 0);
+  let n = 0;
+  for (let k0 = 0; k0 < W * H; k0++) {
+    if (!trou[k0] || zone[k0]) continue;
+    const pile = [k0], pts = [], bord = new Set(); zone[k0] = ++n;
+    let x0 = W, x1 = 0;
+    while (pile.length) {
+      const k = pile.pop(), i = k % W, j = k / W | 0; pts.push(k); x0 = Math.min(x0, i); x1 = Math.max(x1, i);
+      for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const x = i + a, y = j + b, q = y * W + x;
+        if (x < 0 || y < 0 || x >= W || y >= H) continue;
+        if (!trou[q]) bord.add(q); else if (!zone[q]) { zone[q] = n; pile.push(q); }
+      }
     }
-    i = b;
-  }
-  // lignes entièrement gommées : on reprend la ligne valable la plus proche
-  const pleine = j => { for (let i = 0; i < W; i++) if (!trou[j * W + i]) return true; return false; };
-  for (let j = 0; j < H; j++) if (!pleine(j)) {
-    for (let e = 1; e < H; e++) { const s = [j - e, j + e].find(v => v >= 0 && v < H && pleine(v)); if (s !== undefined) { px.copyWithin(j * W * 3, s * W * 3, (s + 1) * W * 3); break; } }
+    // cherche, le long du corps, le décalage dont le pourtour ressemble le plus au nôtre
+    const cadre = [...bord], libre = (l, dx) => { for (let a = 0; a < l.length; a += pas) if (trou[l[a] + dx]) return false; return true; };
+    let mieux = null;
+    for (let dx = -W * .5 | 0; dx < W * .5; dx += pas * 2) {
+      if (x0 + dx < W * .03 || x1 + dx > W * .78 || Math.abs(dx) < 3 || !libre(cadre, dx) || !libre(pts, dx)) continue;
+      const ec = [0, 0, 0]; let e = 0;
+      for (const q of cadre) for (let c = 0; c < 3; c++) { const d = px[q * 3 + c] - px[(q + dx) * 3 + c]; e += Math.abs(d); ec[c] += d; }
+      e = e / cadre.length + Math.abs(dx) / W * 40;
+      if (!mieux || e < mieux.e) mieux = { e, dx, ec: ec.map(v => v / cadre.length) };
+    }
+    if (mieux) {
+      for (const k of pts) for (let c = 0; c < 3; c++) px[k * 3 + c] = px[(k + mieux.dx) * 3 + c] + mieux.ec[c] * .8;
+    } else {                                // zone trop grande : fondu de la peau d'un bord à l'autre
+      const lignes = {}; for (const k of pts) (lignes[k / W | 0] ||= []).push(k % W);
+      for (const j in lignes) {
+        const g = Math.min(...lignes[j]) - 1, d = Math.max(...lignes[j]) + 1;
+        for (const i of lignes[j]) for (let c = 0; c < 3; c++) {
+          const a = g >= 0 ? px[(j * W + g) * 3 + c] : null, b = d < W ? px[(j * W + d) * 3 + c] : null, t = (i - g) / (d - g);
+          px[(j * W + i) * 3 + c] = a === null ? b ?? 128 : b === null ? a : a + (b - a) * t;
+        }
+      }
+    }
+    for (const k of pts) trou[k] = 2;       // rebouché, mais ne sert pas de modèle aux autres zones
+    // adoucit la couture
+    const couture = new Set(); for (const q of cadre) for (let b = -2; b <= 2; b++) for (let a = -2; a <= 2; a++) { const x = q % W + a, y = (q / W | 0) + b; if (x > 0 && y > 0 && x < W - 1 && y < H - 1) couture.add(y * W + x); }
+    const lisse = [...couture].map(q => [q, ...[0, 1, 2].map(c => { let t = 0; for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) t += px[(q + b * W + a) * 3 + c]; return t / 9; })]);
+    for (const [q, r, v, b] of lisse) { px[q * 3] = r; px[q * 3 + 1] = v; px[q * 3 + 2] = b; }
   }
 }

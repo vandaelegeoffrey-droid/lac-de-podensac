@@ -12,8 +12,8 @@ import {
 } from './three-r188.min.js?v=20261224e';
 import { ESPECES, PEUPLEMENT, NOMS_LIEUX, trouverLieux, fabriquerPoisson, formeDe, SOMMET_POISSON, couleurPoisson, fabriquerPrise, SOMMET_PRISE, couleurPrise } from './poissons.js?v=20261224f';
 import { chargerRelief, couleurProf } from './relief.js?v=20261224f';
-import { NOMS, presDe, mesPrises, lireListe, lireImage } from './clients.js?v=20261224f';
-import { silhouette, gabarit } from './clone.js?v=20261224f';
+import { NOMS, presDe, mesPrises, lireListe, lireImage } from './clients.js?v=20261224g';
+import { silhouette, gabarit } from './clone.js?v=20261224g';
 import { PRISES, GROSSIR, faits } from './prises.js?v=20261224f';
 
 const $ = id => document.getElementById(id);

@@ -5,15 +5,15 @@
 // ================================================================
 import { ESPECES, formeDe } from './poissons.js?v=20261224f';
 import { GROSSIR } from './prises.js?v=20261224f';
-import { REPERES, uvQueue } from './decoupe.js?v=20261224f';
-import { longueur, embonpoint } from './clients.js?v=20261224f';
+import { REPERES, REPERES_V1, uvQueue } from './decoupe.js?v=20261224g';
+import { longueur, embonpoint } from './clients.js?v=20261224g';
 
 const borne = (v, a, b) => Math.min(b, Math.max(a, v));
 export const queueType = espece => formeDe(espece).voiles[0][0];
 
 /** Silhouette au format attendu par fabriquerPrise : l'espèce, à la corpulence relevée sur la photo. */
 export function silhouette(fiche) {
-  const type = formeDe(fiche.e).coupe, xq = type[type.length - 1][0], X = [.5, ...REPERES, xq], G = [1, ...fiche.g, 1];
+  const type = formeDe(fiche.e).coupe, xq = type[type.length - 1][0], X = [.5, ...(fiche.g.length === REPERES.length ? REPERES : REPERES_V1), xq], G = [1, ...fiche.g, 1];
   const corpulence = x => {
     let i = 0; while (i < X.length - 2 && x < X[i + 1]) i++;
     const t = borne((X[i] - x) / (X[i] - X[i + 1]), 0, 1); return G[i] + (G[i + 1] - G[i]) * t * t * (3 - 2 * t);
