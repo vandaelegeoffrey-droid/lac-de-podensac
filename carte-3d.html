@@ -20,7 +20,7 @@
   <link rel="icon" href="/favicon.ico" sizes="48x48">
   <link rel="icon" href="/images/favicon-192.png" type="image/png" sizes="192x192">
   <link rel="apple-touch-icon" href="images/apple-touch-icon.png">
-  <link rel="stylesheet" href="css/carte-3d.css?v=20261224e">
+  <link rel="stylesheet" href="css/carte-3d.css?v=20261224f">
 </head>
 <body data-mode="carte">
   <canvas id="scene" aria-label="Relief du fond du lac en 3D"></canvas>
@@ -70,7 +70,7 @@
     <p id="m-lieu"></p>
   </section>
   <div class="actions vue-poisson">
-    <button type="button" id="b-prises">Prises du lac</button>
+    <button type="button" id="b-prises" aria-expanded="false" aria-controls="liste">Prises du lac</button>
     <button type="button" id="b-visite" aria-pressed="false">Visite guidée</button>
     <button type="button" id="b-oeil" aria-pressed="false">Œil du poisson</button>
   </div>
@@ -80,8 +80,18 @@
     <img id="prise-photo" alt="" width="640" height="300">
     <h2 id="prise-nom"></h2>
     <dl id="prise-faits"></dl>
-    <p class="source">Modélisé d'après cette photo, prise au lac.</p>
+    <p class="mot" id="prise-mot" hidden></p>
+    <p class="source" id="prise-source"></p>
     <button type="button" class="action" id="prise-suivante">Prise suivante</button>
+  </section>
+  <!-- Toutes les prises, à retrouver par nom -->
+  <section class="panneau liste vue-poisson" id="liste" hidden aria-label="Prises du lac">
+    <button type="button" class="fermer" id="liste-fermer" aria-label="Fermer la liste">✕</button>
+    <h2>Prises du lac</h2>
+    <input type="search" id="liste-cherche" placeholder="Votre nom, une espèce…" aria-label="Chercher une prise" autocomplete="off">
+    <div id="liste-corps"></div>
+    <p id="liste-vide" hidden>Aucune prise à ce nom.</p>
+    <a class="action" href="ma-prise.html">Ajouter ma prise</a>
   </section>
   <div id="fleches" class="vue-poisson" role="group" aria-label="Diriger la nage">
     <button type="button" data-dir="0,1" aria-label="Monter"><svg viewBox="0 0 24 24"><path d="M5 15l7-7 7 7"/></svg></button>
@@ -98,7 +108,7 @@
   <noscript><p class="secours">Cette carte a besoin de JavaScript. <a href="images/bathymetrie-lac.jpg">Voir le relevé en image</a></p></noscript>
 
   <script src="js/postes.js?v=20261214g"></script>
-  <script type="module" src="js/carte-3d/carte-3d.js?v=20261224e"></script>
+  <script type="module" src="js/carte-3d/carte-3d.js?v=20261224f"></script>
   <script src="js/visites.js?v=20261218" defer></script>
 </body>
 </html>

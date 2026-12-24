@@ -1,0 +1,217 @@
+// ================================================================
+// De la photo au clone : « déroule » le flanc du poisson photographié
+// sur la forme 3D de son espèce. Aucun service extérieur, tout se passe
+// dans le navigateur du pêcheur.
+//
+// Le résultat a le même format que les vraies prises d'outils/prises.py :
+// une image 1024 x 512, robe en haut (queue à gauche, dos en haut), puis
+// des cases de nageoires (0 : queue, 1 : dorsale redessinée).
+//
+// Repère du corps : x = 0,5 au nez, xq au départ de la queue.
+// ================================================================
+const LARGEUR = 1024, ROBE = 288, NAGEOIRES = 224, CASE = 200;
+export const REPERES = [.3, .05, -.2];      // où se placent les trois couples de poignées dos / ventre
+const borne = (v, a, b) => Math.min(b, Math.max(a, v));
+
+/** Hauteur du dos et du ventre à l'abscisse x, d'après le profil de l'espèce. */
+function profil(coupe, x) {
+  for (let i = 1; i < coupe.length; i++) if (x >= coupe[i][0]) {
+    const a = coupe[i - 1], b = coupe[i], t = (a[0] - x) / (a[0] - b[0]);
+    return [a[1] + (b[1] - a[1]) * t, -(a[2] + (b[2] - a[2]) * t)];
+  }
+  const f = coupe[coupe.length - 1];
+  return [f[1], -f[2]];
+}
+
+function repere(pg, coupe) {
+  const xq = coupe[coupe.length - 1][0], dx = pg.queue.x - pg.nez.x, dy = pg.queue.y - pg.nez.y, l = Math.hypot(dx, dy) || 1;
+  const s = pg.dos;                          // sens du dos par rapport à l'axe nez → queue
+  return { xq, ech: l / (.5 - xq), n: { x: -dy / l * s, y: dx / l * s }, axe: x => { const t = (.5 - x) / (.5 - xq); return { x: pg.nez.x + dx * t, y: pg.nez.y + dy * t }; } };
+}
+
+/** Sens du dos : vers le haut de la photo ; pour un poisson tenu à la verticale, le côté le plus sombre. */
+export function sensDuDos(img, nez, queue, coupe) {
+  const dx = queue.x - nez.x, dy = queue.y - nez.y;
+  if (Math.abs(dx) > Math.abs(dy) * .6) return dx > 0 ? -1 : 1;
+  const lum = s => {
+    const r = repere({ nez, queue, dos: s }, coupe); let t = 0;
+    for (const x of [.25, .15, .05, -.05, -.15]) { const a = r.axe(x), [h] = profil(coupe, x), c = lire(img, a.x + r.n.x * h * .6 * r.ech, a.y + r.n.y * h * .6 * r.ech); t += c[0] + c[1] + c[2]; }
+    return t;
+  };
+  return lum(1) < lum(-1) ? 1 : -1;
+}
+
+function lire(img, x, y) {
+  const w = img.width, h = img.height, d = img.data;
+  x = borne(x, 0, w - 1.001); y = borne(y, 0, h - 1.001);
+  const i = x | 0, j = y | 0, a = x - i, b = y - j, k = (j * w + i) * 4, m = k + w * 4;
+  return [0, 1, 2].map(c => (d[k + c] * (1 - a) + d[k + 4 + c] * a) * (1 - b) + (d[m + c] * (1 - a) + d[m + 4 + c] * a) * b);
+}
+
+/** Place les poignées du dos et du ventre là où la couleur change le plus, près de la forme attendue. */
+export function ajusterContour(img, nez, queue, dos, coupe) {
+  const pg = { nez, queue, dos }, r = repere(pg, coupe), etapes = [];
+  REPERES.forEach(x => {
+    const [h, b] = profil(coupe, x), E = (h + b) * r.ech, a = r.axe(x);
+    const pt = u => ({ x: a.x + r.n.x * u, y: a.y + r.n.y * u });
+    const bande = u => {                     // couleur moyenne d'un petit segment parallèle à l'axe
+      const p = pt(u), t = [0, 0, 0];
+      for (let k = -2; k <= 2; k++) { const c = lire(img, p.x - r.n.y * k * E * .06, p.y + r.n.x * k * E * .06); for (let i = 0; i < 3; i++) t[i] += c[i] / 5; }
+      return t;
+    };
+    const u0 = -1.35 * E, pasU = E * .04, N = 68, prof = Array.from({ length: N }, (_, i) => bande(u0 + i * pasU));
+    const saut = u => {                      // écart de couleur de part et d'autre
+      const i = (u - u0) / pasU; let s = 0;
+      for (const k of [1, 2, 3]) { const p = prof[borne(Math.round(i - k), 0, N - 1)], q = prof[borne(Math.round(i + k), 0, N - 1)]; s += Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]); }
+      return s / 3;
+    };
+    const essais = [];                       // c : décalage du corps par rapport à l'axe, g : corpulence
+    for (let c = -.6; c <= .601; c += .05) for (let g = .76; g <= 1.6; g += .04) {
+      const haut = h * r.ech * g + c * E, basU = -b * r.ech * g + c * E;
+      essais.push({ c, lg: Math.log(g), haut, basU, note: Math.min(150, saut(haut)) + Math.min(110, saut(basU)) - 70 * Math.abs(Math.log(g / 1.08)) - 30 * Math.abs(c) });
+    }
+    etapes.push({ pt, essais });
+  });
+  // Le meilleur enchaînement des trois repères : un poisson n'a pas de bosse isolée
+  for (let i = 1; i < etapes.length; i++) etapes[i].essais.forEach(e => {
+    let top = -1e9;
+    for (const a of etapes[i - 1].essais) { const n = a.note - 130 * Math.abs(a.c - e.c) - 110 * Math.abs(a.lg - e.lg); if (n > top) { top = n; e.avant = a; } }
+    e.note += top;
+  });
+  let e = etapes[etapes.length - 1].essais.reduce((a, b) => (b.note > a.note ? b : a));
+  const hauts = [], bas = [];
+  for (let i = etapes.length - 1; i >= 0; i--) { hauts.unshift(etapes[i].pt(e.haut)); bas.unshift(etapes[i].pt(e.basU)); e = e.avant; }
+  return { ...pg, hauts, bas };
+}
+
+/** Bords du poisson sur la photo : renvoie une fonction x → { d: point du dos, v: point du ventre, h, b }. */
+export function contour(pg, coupe) {
+  const r = repere(pg, coupe), X = [.5, ...REPERES, r.xq];
+  const ecarts = (pts, signe) => [{ x: 0, y: 0 }, ...REPERES.map((x, i) => {
+    const a = r.axe(x), k = profil(coupe, x)[signe > 0 ? 0 : 1] * r.ech * signe;
+    return { x: pts[i].x - a.x - r.n.x * k, y: pts[i].y - a.y - r.n.y * k };
+  }), { x: 0, y: 0 }];
+  const D = ecarts(pg.hauts, 1), V = ecarts(pg.bas, -1);
+  const lisse = (P, x, k) => {               // courbe douce passant par les écarts
+    let i = 0; while (i < X.length - 2 && x < X[i + 1]) i++;
+    const pente = j => (j <= 0 || j >= X.length - 1 ? (P[Math.min(j + 1, X.length - 1)][k] - P[Math.max(j - 1, 0)][k]) / (X[Math.min(j + 1, X.length - 1)] - X[Math.max(j - 1, 0)]) : (P[j + 1][k] - P[j - 1][k]) / (X[j + 1] - X[j - 1]));
+    const L = X[i + 1] - X[i], t = borne((x - X[i]) / L, 0, 1), t2 = t * t, t3 = t2 * t;
+    return P[i][k] * (2 * t3 - 3 * t2 + 1) + pente(i) * L * (t3 - 2 * t2 + t) + P[i + 1][k] * (3 * t2 - 2 * t3) + pente(i + 1) * L * (t3 - t2);
+  };
+  return x => {
+    const a = r.axe(x), [h, b] = profil(coupe, x);
+    return { h, b,
+      d: { x: a.x + r.n.x * h * r.ech + lisse(D, x, 'x'), y: a.y + r.n.y * h * r.ech + lisse(D, x, 'y') },
+      v: { x: a.x - r.n.x * b * r.ech + lisse(V, x, 'x'), y: a.y - r.n.y * b * r.ech + lisse(V, x, 'y') } };
+  };
+}
+
+/** Bouts de la nageoire de la queue, d'après la forme de l'espèce. `voile` : points de la queue type. */
+export function boutsDeQueue(pg, coupe, voile) {
+  const r = repere(pg, coupe), m = { x: (pg.hauts[2].x + pg.bas[2].x) / 2, y: (pg.hauts[2].y + pg.bas[2].y) / 2 };
+  const l = Math.hypot(pg.queue.x - m.x, pg.queue.y - m.y) || 1, ax = { x: (pg.queue.x - m.x) / l, y: (pg.queue.y - m.y) / l }, n = { x: -ax.y * pg.dos, y: ax.x * pg.dos };
+  return pointes(voile).map(q => { const d = (r.xq - q[0]) * r.ech, h = q[1] * r.ech; return { x: pg.queue.x + ax.x * d + n.x * h, y: pg.queue.y + ax.y * d + n.y * h }; });
+}
+const pointes = voile => [voile.reduce((a, b) => (b[1] > a[1] ? b : a)), voile.reduce((a, b) => (b[1] < a[1] ? b : a))];
+
+/** Position dans l'image finale des points de la nageoire de queue (légèrement resserrés pour ne pas prendre le décor). */
+export function uvQueue(voile) {
+  const xs = voile.map(q => q[0]), ys = voile.map(q => q[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+  const cy = (voile[0][1] + voile[voile.length - 1][1]) / 2;
+  return voile.map(q => {
+    const x = q[0] + (x1 - q[0]) * .1, y = q[1] + (cy - q[1]) * .1;
+    return [(3 + (x - x0) / (x1 - x0) * (CASE - 6)) / LARGEUR, (ROBE + 3 + (y1 - y) / (y1 - y0) * (NAGEOIRES - 6)) / (ROBE + NAGEOIRES)];
+  });
+}
+
+/**
+ * Fabrique la peau du poisson. `gomme(x, y)` : vrai si le pêcheur a gommé ce point (mains, épuisette…).
+ * `fin` : 1 = pleine qualité, 0.5 = aperçu rapide. Renvoie { toile, g : corpulence aux trois repères }.
+ */
+export function derouler(img, pg, coupe, voile, gomme, fin = 1) {
+  const bord = contour(pg, coupe), { xq } = repere(pg, coupe);
+  const W = LARGEUR * fin, H = ROBE * fin, px = new Float32Array(W * H * 3), trou = new Uint8Array(W * H);
+  let somme = 0, nb = 0;
+  for (let i = 0; i < W; i++) {
+    const { d, v, h, b } = bord(xq + (i + .5) / W * (.5 - xq));
+    const ox = (d.x * b + v.x * h) / (h + b), oy = (d.y * b + v.y * h) / (h + b);
+    for (let j = 0; j < H; j++) {
+      const w = 1 - 2 * (j + .5) / H, e = w > 0 ? d : v, f = Math.abs(w) * .95;   // on reste un peu à l'intérieur du bord
+      const x = ox + (e.x - ox) * f, y = oy + (e.y - oy) * f, c = lire(img, x, y), k = j * W + i;
+      px[k * 3] = c[0]; px[k * 3 + 1] = c[1]; px[k * 3 + 2] = c[2];
+      if (gomme && gomme(x, y)) trou[k] = 1; else { somme += c[0] * .3 + c[1] * .59 + c[2] * .11; nb++; }
+    }
+  }
+  boucher(px, trou, W, H);
+
+  // Exposition : une photo trop sombre ou brûlée donne quand même un poisson bien visible
+  const gain = borne(112 / Math.max(20, somme / Math.max(1, nb)), .8, 1.7);
+  const toile = document.createElement('canvas'); toile.width = W; toile.height = (ROBE + NAGEOIRES) * fin;
+  const g2 = toile.getContext('2d'), robe = g2.createImageData(W, H), dos = [0, 0, 0]; let m = 0;
+  for (let k = 0; k < W * H; k++) {
+    for (let c = 0; c < 3; c++) robe.data[k * 4 + c] = px[k * 3 + c] * gain;
+    robe.data[k * 4 + 3] = 255;
+    const j = k / W | 0, i = k % W;
+    if (j > H * .04 && j < H * .16 && i > W * .25 && i < W * .7) { m++; for (let c = 0; c < 3; c++) dos[c] += Math.min(255, px[k * 3 + c] * gain); }
+  }
+  g2.putImageData(robe, 0, 0);
+
+  // Nageoire de la queue : le triangle (base, pointe haute, pointe basse) de la photo est posé sur celui de l'espèce
+  const L = CASE * fin, N = NAGEOIRES * fin, queue = g2.createImageData(L, N);
+  const xs = voile.map(q => q[0]), ys = voile.map(q => q[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+  const B = [xq, (voile[0][1] + voile[voile.length - 1][1]) / 2], [U, D] = pointes(voile);
+  const ux = U[0] - B[0], uy = U[1] - B[1], dx = D[0] - B[0], dy = D[1] - B[1], det = ux * dy - dx * uy || 1e-6, mg = 3 * fin;
+  // Couleurs de référence : la fin du corps et la racine de la nageoire. Ce qui en est loin (herbe, eau, vêtement) est remplacé.
+  const mi = { x: (pg.qh.x + pg.qb.x) / 2 - pg.queue.x, y: (pg.qh.y + pg.qb.y) / 2 - pg.queue.y }, fond = [0, 0, 0]; let nf = 0;
+  for (let j = H * .3 | 0; j < H * .7; j += 2) for (let i = 0; i < W * .08; i += 2) { nf++; for (let c = 0; c < 3; c++) fond[c] += px[(j * W + i) * 3 + c]; }
+  const racine = [.12, .2, .28, .36, .44].map(t => lire(img, pg.queue.x + mi.x * t, pg.queue.y + mi.y * t)).sort((a, b) => a[0] + a[1] + a[2] - b[0] - b[1] - b[2])[2];
+  const corps = fond.map(v => v / nf), refs = [corps, racine.map((v, c) => (Math.hypot(...racine.map((r, k) => r - corps[k])) > 130 ? corps[c] : v))];
+  for (let j = 0; j < N; j++) for (let i = 0; i < L; i++) {
+    const x = x0 + (i - mg) / (L - 2 * mg) * (x1 - x0) - B[0], y = y1 - (j - mg) / (N - 2 * mg) * (y1 - y0) - B[1];
+    const s = (x * dy - dx * y) / det, t = (ux * y - x * uy) / det, q = pg.queue;
+    const c = lire(img, q.x + (pg.qh.x - q.x) * s + (pg.qb.x - q.x) * t, q.y + (pg.qh.y - q.y) * s + (pg.qb.y - q.y) * t), k = (j * L + i) * 4;
+    const loin = Math.min(...refs.map(r => Math.hypot(c[0] - r[0], c[1] - r[1], c[2] - r[2]))), m2 = borne((loin - 50) / 40, 0, 1);
+    const rayon = .72 + .28 * (.5 + .5 * Math.sin((s - t) / (Math.abs(s) + Math.abs(t) + .05) * 34));
+    for (let a = 0; a < 3; a++) queue.data[k + a] = (c[a] * (1 - m2) + refs[1][a] * rayon * m2) * gain;
+    queue.data[k + 3] = 255;
+  }
+  g2.putImageData(queue, 0, H);
+
+  // Nageoire dorsale, souvent repliée ou cachée : redessinée aux couleurs du dos
+  const nag = g2.createImageData(L, N);
+  for (let j = 0; j < N; j++) for (let i = 0; i < L; i++) {
+    const v = j / N, r = .5 + .5 * Math.sin((i / L + (1 - v) * .12) * Math.PI * 30), ton = (.68 + .3 * r ** 3) * (.82 + .3 * v), k = (j * L + i) * 4;
+    for (let c = 0; c < 3; c++) nag.data[k + c] = Math.min(165, dos[c] / m) * ton;
+    nag.data[k + 3] = 255;
+  }
+  g2.putImageData(nag, L, H);
+
+  const M = [.5, ...REPERES, xq].map(x => { const { d, v } = bord(x); return { x: (d.x + v.x) / 2, y: (d.y + v.y) / 2 }; });
+  let arc = 0; for (let i = 1; i < M.length; i++) arc += Math.hypot(M[i].x - M[i - 1].x, M[i].y - M[i - 1].y);
+  const vraie = arc / (.5 - xq);
+  return { toile, g: REPERES.map(x => { const { d, v, h, b } = bord(x); return +borne(Math.hypot(d.x - v.x, d.y - v.y) / ((h + b) * vraie), .7, 1.5).toFixed(3); }) };
+}
+
+/** Rebouche les zones gommées en prolongeant les écailles voisines, le long du corps. */
+function boucher(px, trou, W, H) {
+  for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
+    if (!trou[j * W + i]) continue;
+    let b = i; while (b < W && trou[j * W + b]) b++;
+    const a = i, lg = b - a;
+    let ng = 0, nd = 0;                      // écailles disponibles de chaque côté, recopiées en miroir
+    while (ng < 60 && a - 1 - ng >= 0 && !trou[j * W + a - 1 - ng]) ng++;
+    while (nd < 60 && b + nd < W && !trou[j * W + b + nd]) nd++;
+    const miroir = (e, m) => { const r = e % (2 * m); return r < m ? r : 2 * m - 1 - r; };
+    if (ng || nd) for (let k = a; k < b; k++) {
+      const t = !ng ? 1 : !nd ? 0 : (k - a + .5) / lg, f = t * t * (3 - 2 * t);
+      const g = ng ? (j * W + a - 1 - miroir(k - a, ng)) * 3 : 0, d = nd ? (j * W + b + miroir(b - 1 - k, nd)) * 3 : 0;
+      for (let c = 0; c < 3; c++) px[(j * W + k) * 3 + c] = px[g + c] * (1 - f) + px[d + c] * f;
+    }
+    i = b;
+  }
+  // lignes entièrement gommées : on reprend la ligne valable la plus proche
+  const pleine = j => { for (let i = 0; i < W; i++) if (!trou[j * W + i]) return true; return false; };
+  for (let j = 0; j < H; j++) if (!pleine(j)) {
+    for (let e = 1; e < H; e++) { const s = [j - e, j + e].find(v => v >= 0 && v < H && pleine(v)); if (s !== undefined) { px.copyWithin(j * W * 3, s * W * 3, (s + 1) * W * 3); break; } }
+  }
+}

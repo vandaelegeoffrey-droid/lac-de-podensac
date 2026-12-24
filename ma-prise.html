@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Faites nager votre poisson en 3D | Pêche au lac de Podensac</title>
+  <meta name="description" content="Partagez la photo de votre prise au lac de Podensac : votre poisson est recréé en 3D avec sa vraie robe et nage dans la visite sous l'eau, là où vous l'avez pêché.">
+  <link rel="canonical" href="https://lacdepodensac.fr/ma-prise.html">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Pêche au lac de Podensac">
+  <meta property="og:locale" content="fr_FR">
+  <meta property="og:title" content="Faites nager votre poisson dans le lac de Podensac">
+  <meta property="og:description" content="Partagez la photo de votre prise au lac de Podensac : votre poisson est recréé en 3D avec sa vraie robe et nage dans la visite sous l'eau, là où vous l'avez pêché.">
+  <meta property="og:url" content="https://lacdepodensac.fr/ma-prise.html">
+  <meta property="og:image" content="https://lacdepodensac.fr/images/web/carte-3d-apercu.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="theme-color" content="#12302a">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,600;0,9..144,700;1,9..144,600;1,9..144,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css?v=20261214k">
+  <link rel="stylesheet" href="css/theme.css?v=20261218a">
+  <link rel="stylesheet" href="css/ma-prise.css?v=20261224">
+  <script src="js/darkmode.js"></script>
+  <link rel="icon" href="/favicon.ico" sizes="48x48">
+  <link rel="icon" href="/images/favicon-192.png" type="image/png" sizes="192x192">
+  <link rel="apple-touch-icon" href="images/apple-touch-icon.png">
+</head>
+<body>
+
+  <!-- NAV -->
+  <nav class="nav" id="navbar">
+    <div class="nav__inner">
+      <a href="/" class="nav__logo">
+        <div class="nav__logo-icon"><img src="images/Logo lac de podensac.png" alt="Logo Pêche au lac de Podensac"></div>
+        <div class="nav__logo-text"><strong>Pêche au lac de Podensac</strong><span>Pêche & Loisirs</span></div>
+      </a>
+      <div class="nav__menu">
+        <a href="peche.html" class="nav__link">Postes de Pêche</a>
+        <a href="tarifs.html" class="nav__link">Tarifs</a>
+        <a href="galerie.html" class="nav__link">Galerie</a>
+        <a href="contact.html" class="nav__link">Contact</a>
+        <a href="reglement.html" class="nav__link">Règlement</a>
+        <button class="dark-toggle" aria-label="Mode sombre">🌙</button>
+        <a href="peche.html#reservation" class="btn btn--primary btn--sm nav__cta">Réserver</a>
+      </div>
+      <button class="nav__hamburger" id="hamburger"><span></span><span></span><span></span></button>
+    </div>
+  </nav>
+  <div class="nav__mobile" id="mobile-menu">
+    <a href="peche.html" class="nav__link">🎣 Postes de Pêche</a>
+    <a href="tarifs.html" class="nav__link">💶 Tarifs</a>
+    <a href="galerie.html" class="nav__link">📸 Galerie</a>
+    <a href="contact.html" class="nav__link">📍 Contact</a>
+    <a href="reglement.html" class="nav__link">📋 Règlement</a>
+    <div style="display:flex;gap:10px;align-items:center;padding:4px 0;">
+      <button class="dark-toggle" aria-label="Mode sombre">🌙</button>
+      <a href="peche.html#reservation" class="btn btn--primary" style="flex:1;justify-content:center;margin-top:0;">Réserver</a>
+    </div>
+  </div>
+
+  <section class="page-hero page-hero--galerie">
+    <div class="container">
+      <div class="page-hero__breadcrumb"><a href="/">Accueil</a><span>/</span><a href="galerie.html">Galerie</a><span>/</span><span>Ma prise</span></div>
+      <h1 class="page-hero__title">Faites nager votre poisson</h1>
+      <p class="page-hero__subtitle">Envoyez la photo de votre prise : son clone 3D, avec sa vraie robe, rejoint le lac à l'endroit où vous l'avez pêché.</p>
+    </div>
+  </section>
+
+  <section class="section mp">
+    <div class="container">
+      <div id="mp-miennes" class="mp-carte" hidden>
+        <h2>Vos prises sur cet appareil</h2>
+        <ul></ul>
+      </div>
+
+      <form id="ma-prise" novalidate>
+        <div class="mp-carte">
+          <h2>1. La photo</h2>
+          <p>Choisissez une photo où le poisson est bien de profil, en entier, du nez à la queue.</p>
+          <div class="mp-depart">
+            <div class="form-group">
+              <label for="mp-espece">Espèce</label>
+              <select id="mp-espece" class="form-control" required>
+              <option value="">Choisir…</option>
+              <option value="commune">Carpe commune</option>
+              <option value="miroir">Carpe miroir</option>
+              <option value="lineaire">Carpe linéaire</option>
+              <option value="koi">Carpe koï</option>
+              <option value="amour">Amour blanc</option>
+              <option value="brochet">Brochet</option>
+              <option value="sandre">Sandre</option>
+              <option value="perche">Perche</option>
+              <option value="bass">Black-bass</option>
+              <option value="silure">Silure</option>
+              <option value="baeri">Esturgeon baeri</option>
+              <option value="noir">Esturgeon noir</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="mp-fichier">Photo</label>
+              <input type="file" id="mp-fichier" class="form-control" accept="image/*">
+            </div>
+          </div>
+          <p class="mp-erreur" id="mp-erreur-photo" role="alert" hidden></p>
+        </div>
+
+        <div class="mp-carte" id="mp-atelier" hidden>
+          <h2>2. Le clone</h2>
+          <p id="mp-consigne" class="mp-consigne" aria-live="polite"></p>
+          <div class="mp-etabli">
+            <div>
+              <canvas id="mp-photo" tabindex="0" aria-label="Votre photo : touchez le nez, puis le départ de la queue du poisson"></canvas>
+              <div class="mp-outils" id="mp-outils" hidden>
+                <button type="button" id="mp-points" aria-pressed="true">Déplacer les points</button>
+                <button type="button" id="mp-gomme" aria-pressed="false">Gommer les mains</button>
+                <button type="button" id="mp-inverser">Inverser dos et ventre</button>
+                <button type="button" id="mp-recommencer">Recommencer</button>
+              </div>
+            </div>
+            <div class="mp-apercu">
+              <canvas id="mp-3d" aria-label="Aperçu de votre poisson en 3D"></canvas>
+              <p id="mp-attente">Votre poisson apparaîtra ici.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="mp-carte" id="mp-infos" hidden>
+          <h2>3. La prise</h2>
+          <div class="mp-champs">
+            <div class="form-group"><label for="mp-nom">Votre nom ou surnom</label><input id="mp-nom" class="form-control" maxlength="40" autocomplete="name" required></div>
+            <div class="form-group"><label for="mp-date">Date de la prise</label><input id="mp-date" type="date" class="form-control" min="2015-01-01" required></div>
+            <div class="form-group"><label for="mp-poids">Poids (kg)</label><input id="mp-poids" class="form-control" inputmode="decimal" autocomplete="off" placeholder="12,5"></div>
+            <div class="form-group"><label for="mp-taille">Longueur (cm)</label><input id="mp-taille" class="form-control" inputmode="decimal" autocomplete="off" placeholder="82"></div>
+          </div>
+          <div class="form-group"><label for="mp-mot">Un mot sur cette prise (facultatif)</label><input id="mp-mot" class="form-control" maxlength="200" autocomplete="off"></div>
+          <div class="form-group">
+            <label for="mp-poste">Où l'avez-vous pêché ?</label>
+            <select id="mp-poste" class="form-control"><option value="">Choisir un poste, ou toucher le plan</option></select>
+            <div class="mp-plan" id="mp-defile"><div><canvas id="mp-plan" aria-label="Plan du lac : touchez l'endroit de la prise"></canvas></div></div>
+            <p id="mp-lieu" class="mp-lieu" aria-live="polite">Touchez le plan du lac à l'endroit exact.</p>
+          </div>
+          <label class="mp-accord"><input type="checkbox" id="mp-accord"> <span>J'accepte que la photo, le nom et les informations ci-dessus soient publiés sur ce site. Les personnes visibles sur la photo sont d'accord. <a href="confidentialite.html">Vos données</a></span></label>
+          <p class="mp-erreur" id="mp-erreur" role="alert" hidden></p>
+          <button type="submit" class="btn btn--primary" id="mp-envoyer">Mettre mon poisson à l'eau</button>
+        </div>
+      </form>
+
+      <div class="mp-carte mp-fini" id="mp-fini" tabindex="-1" hidden>
+        <h2>Votre poisson est à l'eau !</h2>
+        <p id="mp-fini-texte"></p>
+        <p><a class="btn btn--primary" id="mp-voir" href="carte-3d.html">Le voir nager dans le lac</a> <button type="button" class="btn btn--secondary" id="mp-autre">Ajouter une autre prise</button></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- FOOTER -->
+  <footer class="footer">
+    <div class="container">
+      <div class="footer__grid">
+        <div class="footer__brand">
+          <div class="nav__logo" style="margin-bottom:16px;"><div class="nav__logo-icon"><img src="images/Logo lac de podensac.png" alt="Logo Pêche au lac de Podensac"></div><div class="nav__logo-text"><strong>Pêche au lac de Podensac</strong><span>Pêche & Loisirs</span></div></div>
+          <p class="footer__tagline">Pêche, détente et expériences uniques à 30km au sud de Bordeaux.</p>
+          <div class="footer__social"><a href="https://www.facebook.com/profile.php?id=61556716980611" target="_blank" rel="noopener" class="footer__social-link" aria-label="Facebook">📘</a><a href="https://www.instagram.com/peche.au.lac.de.podensac/" target="_blank" rel="noopener" class="footer__social-link" aria-label="Instagram">📸</a><a href="https://www.tiktok.com/@lacdepodensac" target="_blank" rel="noopener" class="footer__social-link" aria-label="TikTok">🎵</a></div>
+        </div>
+        <div><div class="footer__col-title">Navigation</div><div class="footer__links"><a href="/" class="footer__link">Accueil</a><a href="peche.html" class="footer__link">Postes de pêche</a><a href="tarifs.html" class="footer__link">Tarifs</a><a href="galerie.html" class="footer__link">Galerie</a><a href="contact.html" class="footer__link">Contact</a><a href="reglement.html" class="footer__link">Règlement</a></div></div>
+        <div><div class="footer__col-title">Activités</div><div class="footer__links"><a href="peche-carpe.html" class="footer__link">Pêche de la carpe</a><a href="peche-carnassier.html" class="footer__link">Pêche des carnassiers</a><a href="peche-black-bass.html" class="footer__link">Black bass</a><a href="peche-brochet.html" class="footer__link">Brochet</a><a href="peche-sandre.html" class="footer__link">Sandre</a><a href="peche-silure.html" class="footer__link">Silure</a><a href="peche-perche.html" class="footer__link">Perche</a><a href="peche-esturgeon.html" class="footer__link">Esturgeon</a><a href="peche-au-coup.html" class="footer__link">Pêche au coup</a><a href="barque-canoe.html" class="footer__link">Barque et canoë</a><a href="camping-bord-du-lac.html" class="footer__link">Tente, van, camping-car</a><a href="barbecue-groupes.html" class="footer__link">Barbecue et groupes</a><a href="questions-frequentes.html" class="footer__link">Questions fréquentes</a><a href="youtubeurs-peche.html" class="footer__link">Vu sur YouTube</a></div></div>
+        <div><div class="footer__col-title">Contact</div><div class="footer__contact-item"><span class="footer__contact-icon">📍</span><span>33720 Podensac, Gironde</span></div><div class="footer__contact-item"><span class="footer__contact-icon">📞</span><a href="tel:0672514714" style="color:inherit;">06 72 51 47 14</a></div><div class="footer__contact-item"><span class="footer__contact-icon">✉️</span><span>contact@escalesflottantes.fr</span></div></div>
+      </div>
+      <div class="footer__bottom"><span>© 2026 Lac de Podensac. Tous droits réservés.</span><div style="display:flex;gap:20px;align-items:center;"><a href="mentions-legales.html">Mentions légales</a><a href="confidentialite.html">Confidentialité</a><a href="admin.html" style="opacity:0.35;font-size:0.78rem;" title="Administration">🔒</a></div></div>
+    </div>
+  </footer>
+
+  <div class="toast-container" id="toast-container"></div>
+  <script src="js/postes.js?v=20261214g"></script>
+  <script src="js/main.js?v=20261212"></script>
+  <script src="js/visites.js?v=20261218" defer></script>
+  <script type="module" src="js/ma-prise.js?v=20261224"></script>
+</body>
+</html>

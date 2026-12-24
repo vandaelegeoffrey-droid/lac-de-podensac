@@ -10,8 +10,11 @@ import {
   Vector2, Mesh, InstancedMesh, InstancedBufferAttribute, Points, Vector3, Matrix4, Quaternion, Euler,
   CatmullRomCurve3, DoubleSide, BackSide, SphereGeometry, OrbitControls, TextureLoader,
 } from './three-r188.min.js?v=20261224e';
-import { ESPECES, PEUPLEMENT, NOMS_LIEUX, trouverLieux, fabriquerPoisson, formeDe, SOMMET_POISSON, couleurPoisson, fabriquerPrise, SOMMET_PRISE, couleurPrise } from './poissons.js?v=20261224e';
-import { PRISES, GROSSIR, faits } from './prises.js?v=20261224e';
+import { ESPECES, PEUPLEMENT, NOMS_LIEUX, trouverLieux, fabriquerPoisson, formeDe, SOMMET_POISSON, couleurPoisson, fabriquerPrise, SOMMET_PRISE, couleurPrise } from './poissons.js?v=20261224f';
+import { chargerRelief, couleurProf } from './relief.js?v=20261224f';
+import { NOMS, presDe, mesPrises, lireListe, lireImage } from './clients.js?v=20261224f';
+import { silhouette, gabarit } from './clone.js?v=20261224f';
+import { PRISES, GROSSIR, faits } from './prises.js?v=20261224f';
 
 const $ = id => document.getElementById(id);
 const borne = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -23,19 +26,6 @@ const tactile = matchMedia('(pointer: coarse)').matches;
 const EXAG_POISSON = 2;     // sous l'eau, relief doublé pour que les cassures se voient
 const VISI = 46;            // distance (m) où l'eau devient opaque
 const LIMITE = 1.1;         // profondeur minimale où le poisson peut aller
-
-// Couleurs du fond selon la profondeur (0 à 8,5 m), du sable au bleu profond
-const RAMPE = [[0, '#f3e3b0'], [1.7, '#dcd98d'], [3.2, '#9fcf8c'], [4.7, '#4fb596'], [6.1, '#2389a0'], [7.4, '#1d5a93'], [8.6, '#1a2f6e']];
-const rvb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255);
-function couleurProf(p) {
-  for (let i = 1; i < RAMPE.length; i++) {
-    if (p <= RAMPE[i][0] || i === RAMPE.length - 1) {
-      const t = borne((p - RAMPE[i - 1][0]) / (RAMPE[i][0] - RAMPE[i - 1][0]), 0, 1);
-      const a = rvb(RAMPE[i - 1][1]), b = rvb(RAMPE[i][1]);
-      return a.map((v, k) => melange(v, b[k], t));
-    }
-  }
-}
 
 const GLSL_BRUIT = `
   // tirage en entiers : la version flottante laissait des carreaux visibles sur certaines cartes graphiques (Adreno)
@@ -63,25 +53,7 @@ demarrer().catch(err => {
 });
 
 async function demarrer() {
-  const [meta, tampon] = await Promise.all([
-    lire('fonds.json').then(r => r.json()), lire('fonds.bin').then(r => r.arrayBuffer()),
-  ]);
-  const { nu, nv, pas } = meta;
-  const brut = new Int16Array(tampon);
-  if (brut.length !== nu * nv) throw new Error('fonds.bin ne correspond pas à fonds.json');
-  const H = Float32Array.from(brut, v => v / 100);
-  const LX = (nu - 1) * pas, LZ = (nv - 1) * pas;
-
-  /** Altitude du sol en mètres (négative sous l'eau), sans accentuation. */
-  function sol(x, z) {
-    const u = borne((x + LX / 2) / pas, 0, nu - 1.001), v = borne((z + LZ / 2) / pas, 0, nv - 1.001);
-    const i = u | 0, j = v | 0, a = u - i, b = v - j, k = j * nu + i;
-    return (H[k] * (1 - a) + H[k + 1] * a) * (1 - b) + (H[k + nu] * (1 - a) + H[k + nu + 1] * a) * b;
-  }
-  function depuisGPS(lat, lng) {
-    const e = (lng - meta.lng0) * meta.kx, s = -(lat - meta.lat0) * meta.ky, [ax, ay] = meta.axe;
-    return { x: e * ax + s * ay - meta.u0 - LX / 2, z: -e * ay + s * ax - meta.v0 - LZ / 2 };
-  }
+  const { nu, nv, pas, H, LX, LZ, sol, depuisGPS, axeMilieu, versLeLarge, plan } = await chargerRelief();
 
   // ── Scène ────────────────────────────────────────────────────
   const toile = $('scene');
@@ -293,18 +265,6 @@ async function demarrer() {
   sousEau.forEach(o => { o.visible = false; scene.add(o); });
 
   // ── Postes ───────────────────────────────────────────────────
-  /** Avance du bord vers le large jusqu'à avoir assez d'eau. */
-  function versLeLarge(x, z, prof, marge = 5) {
-    const cx = borne(x, -LX * .36, LX * .36), cz = axeMilieu(cx);
-    const n = Math.hypot(cx - x, cz - z) || 1, dx = (cx - x) / n, dz = (cz - z) / n;
-    for (let r = 0; r < n; r += 1.5) if (-sol(x + dx * r, z + dz * r) >= prof) return { x: x + dx * (r + marge), z: z + dz * (r + marge), cap: Math.atan2(dz, dx) };
-    return { x: cx, z: cz, cap: Math.atan2(dz, dx) };
-  }
-  function axeMilieu(x) {
-    let a = null, b = null;
-    for (let z = -LZ / 2; z <= LZ / 2; z += pas) if (sol(x, z) < -.5) { if (a === null) a = z; b = z; }
-    return a === null ? 0 : (a + b) / 2;
-  }
   const postes = (typeof POSTES === 'undefined' ? [] : POSTES).filter(p => p.lat && p.lng).map(p => {
     const { x, z } = depuisGPS(p.lat, p.lng);
     const b = document.createElement('button');
@@ -415,15 +375,16 @@ async function demarrer() {
   // ── Vraies prises : poissons modélisés d'après leur photo ────
   const PRISE_VUE = 34;       // distance (m) où leur nom apparaît
   const GOUTS = { brochet: ['cassure', 'bordure'], sandre: ['cassure', 'fosse'], baeri: ['fosse', 'cassure'], noir: ['fosse', 'cassure'] };
-  const prises = PRISES.map(p => {
+  const preparer = p => {
     const E = ESPECES[p.espece], poste = p.poste && postes.find(q => q.id === p.poste);
-    const el = document.createElement('span'); el.className = 'espece prise-nom'; el.textContent = p.nom; el.style.visibility = 'hidden'; $('etiquettes').append(el);
-    return { ...p, E, el, posteNom: poste ? poste.nom : '', mise: poste, taille: p.cm ? p.cm / 100 * GROSSIR : (E.taille[0] + E.taille[1]) / 2, rayon: 3, phase: p.id, ang: p.id * 2.4, lent: 1, d: 1e9 };
-  });
+    const el = document.createElement('span'); el.className = 'espece prise-nom'; el.textContent = p.titre || p.nom; el.style.visibility = 'hidden'; $('etiquettes').append(el);
+    return { ...p, E, el, posteNom: poste ? poste.nom : '', mise: poste, taille: p.taille || (p.cm ? p.cm / 100 * GROSSIR : (E.taille[0] + E.taille[1]) / 2), rayon: 3, phase: p.id, ang: p.id * 2.4, lent: 1, d: 1e9 };
+  };
+  const prises = PRISES.map(preparer);
+  const profond = (x, z) => { for (let a = 0; a < 6.3; a += .8) if (sol(x + Math.cos(a) * 3.4, z + Math.sin(a) * 3.4) > -1.7) return false; return true; };
   {
     // au poste indiqué, sinon dans un coin qui convient à l'espèce, près de la visite guidée et loin des autres prises
     const trace = Array.from({ length: 400 }, (_, i) => circuit.getPointAt(i / 400)), pris = new Set(), parPoste = {};
-    const profond = (x, z) => { for (let a = 0; a < 6.3; a += .8) if (sol(x + Math.cos(a) * 3.4, z + Math.sin(a) * 3.4) > -1.7) return false; return true; };
     [...prises].sort((a, b) => !!b.mise - !!a.mise).forEach(p => {
       if (p.mise) {
         const n = parPoste[p.poste] = (parPoste[p.poste] ?? -1) + 1, v = versLeLarge(p.mise.x, p.mise.z, 2.4, 9), c = v.cap + (n % 2 ? 1 : -1) * 1.57, r = Math.ceil(n / 2) * 9;
@@ -442,18 +403,46 @@ async function demarrer() {
       p.cx = p.x; p.cz = p.z;
     });
   }
+  // ── Prises envoyées par les clients (ma-prise.html) : à l'endroit qu'ils ont indiqué ──
+  function ajouterClient(f, plus = {}) {
+    let v = profond(f.x, f.z) ? f : versLeLarge(f.x, f.z, 2.4, 5), lieu = v;
+    for (let k = 0; k < 60; k++) {         // au plus près du point donné, sans gêner les poissons déjà là
+      const r = 4.2 * Math.sqrt(k), x = v.x + Math.cos(k * 2.4) * r, z = v.z + Math.sin(k * 2.4) * r;
+      if (profond(x, z) && prises.every(q => Math.hypot(q.cx - x, q.cz - z) > 8)) { lieu = { x, z }; break; }
+    }
+    const pr = postes.map(q => ({ q, d: Math.hypot(q.x - f.x, q.z - f.z) })).sort((a, b) => a.d - b.d)[0], g = gabarit(f);
+    prises.push(Object.assign(preparer({
+      id: prises.length + 40, client: f, espece: f.e, nom: NOMS[f.e], titre: `${NOMS[f.e]} de ${f.n}`, cm: f.t, kg: f.p, date: f.d, pecheur: f.n, mot: f.m, taille: g.taille, ...plus,
+      lieu: pr && pr.d < 70 ? presDe(pr.q.nom) : 'Au large',
+    }), { x: lieu.x, z: lieu.z, cx: lieu.x, cz: lieu.z, large: g.large }));
+  }
+  let clients = null;
+  function chargerClients() {
+    return clients ||= (async () => {
+      const miennes = mesPrises();
+      let liste = [];
+      try { liste = await lireListe(); } catch (e) { console.warn('[Prises]', e.message); }
+      miennes.filter(m => !liste.some(f => f.id === m.fiche.id)).forEach(m => ajouterClient(m.fiche, { peau: m.texture, photo: m.photo, attente: true }));
+      liste.forEach(f => ajouterClient(f));
+      remplirListe();
+    })();
+  }
   let formesPrises = null, survolee = null, epinglee = null, souris = null;
   function garnir(p) {      // la robe d'un poisson n'est chargée qu'à son approche
     p.demande = true;
-    new TextureLoader().load(new URL(`prises/${p.id}.jpg?v=20261224e`, import.meta.url).href, robe => {
+    const rate = () => { setTimeout(() => { p.demande = false; }, 20000); };
+    const vetir = src => new TextureLoader().load(src, robe => {
       robe.anisotropy = 4;
-      const forme = formesPrises[p.id];
+      const forme = p.client ? silhouette(p.client) : formesPrises[p.id];
       robe.flipY = false; robe.needsUpdate = true;
       p.mesh = new Mesh(fabriquerPrise(forme), mat({ side: DoubleSide, uniforms: { uRobe: { value: robe }, uGain: { value: forme.gain }, uNage: { value: p.nage = new Vector2() }, uVise: { value: 0 } },
         vertexShader: SOMMET_PRISE, fragmentShader: couleurPrise(GLSL_BRUIT + GLSL_EAU, EXAG_POISSON) }));
-      p.mesh.scale.setScalar(p.taille); p.mesh.rotation.order = 'YZX'; p.mesh.frustumCulled = false; p.mesh.visible = false;
+      p.mesh.scale.set(p.taille, p.taille, p.taille * (p.large || 1)); p.mesh.rotation.order = 'YZX'; p.mesh.frustumCulled = false; p.mesh.visible = false;
       scene.add(p.mesh);
-    }, undefined, () => { setTimeout(() => { p.demande = false; }, 5000); });
+    }, undefined, rate);
+    if (!p.client) vetir(new URL(`prises/${p.id}.jpg?v=20261224e`, import.meta.url).href);
+    else if (p.peau) vetir(p.peau);
+    else lireImage(p.client.id, 'texture').then(t => (t ? vetir(t) : null)).catch(rate);
   }
   function chargerPrises() {
     if (formesPrises) return;
@@ -464,7 +453,7 @@ async function demarrer() {
     prises.forEach(p => {
       p.d = Math.hypot(p.x - P.x, p.z - P.z);
       const ici = p.d < VISI + 12;
-      if (p.d < VISI + 40 && !p.demande && formesPrises && formesPrises[p.id]) garnir(p);
+      if (p.d < VISI + 40 && !p.demande && (p.client || (formesPrises && formesPrises[p.id]))) garnir(p);
       if (p.mesh) p.mesh.visible = ici;
       if (!ici && p.y !== undefined) return;
       // ronde lente autour de son coin ; il s'arrête quand on le regarde
@@ -512,8 +501,15 @@ async function demarrer() {
     c.hidden = !p; c.classList.toggle('epinglee', !!p && p === epinglee);
     if (!p) return;
     $('prise-nom').textContent = p.nom;
-    const im = $('prise-photo'), src = `images/web/prises/${p.id}.jpg`;
-    if (im.getAttribute('src') !== src) { im.src = src; im.alt = p.nom + ' pris au lac de Podensac'; }
+    const im = $('prise-photo'), src = p.client ? p.photo : `images/web/prises/${p.id}.jpg`;
+    im.hidden = !src;
+    if (src && im.getAttribute('src') !== src) { im.src = src; im.alt = p.nom + ' pris au lac de Podensac'; }
+    if (!src && !p.photoDemandee) {      // photo d'un client : lue seulement quand on ouvre sa fiche
+      p.photoDemandee = true;
+      lireImage(p.client.id, 'photo').then(t => { p.photo = t; if (t && (p === epinglee || p === survolee)) montrerPrise(p, p === epinglee ? null : souris); }).catch(() => { p.photoDemandee = false; });
+    }
+    $('prise-mot').textContent = p.mot ? `« ${p.mot} »` : ''; $('prise-mot').hidden = !p.mot;
+    $('prise-source').textContent = p.attente ? 'Visible par vous seul, en attendant la validation par le lac.' : p.client ? 'Clone 3D fabriqué à partir de la photo du pêcheur.' : 'Modélisé d\'après cette photo, prise au lac.';
     $('prise-faits').replaceChildren(...faits(p, p.posteNom).flatMap(([t, v]) => { const a = document.createElement('dt'), b = document.createElement('dd'); a.textContent = t; b.textContent = v; return [a, b]; }));
     if (p === epinglee || !ou) { c.style.left = c.style.top = ''; return; }
     const l = c.offsetWidth, h = c.offsetHeight, { a, b } = p.ecran, d = Math.max(a.x, b.x, ou.x) + 24, x = d + l < innerWidth - 12 ? d : Math.min(a.x, b.x, ou.x) - 24 - l;
@@ -549,9 +545,29 @@ async function demarrer() {
     epingler(p);
     $('astuce-poisson').classList.add('finie');
   }
-  let rangPrise = -1;
-  const suivante = () => { rangPrise = (epinglee ? prises.indexOf(epinglee) : rangPrise) + 1; allerVoir(prises[rangPrise %= prises.length]); };
-  $('b-prises').onclick = suivante; $('prise-suivante').onclick = suivante;
+  // ── Liste des prises, avec recherche par nom de pêcheur ou espèce ──
+  const parDate = () => [...prises].sort((a, b) => !!b.attente - !!a.attente || !!b.client - !!a.client || (b.date || '').localeCompare(a.date || ''));
+  const simple = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  function remplirListe() {
+    const mot = simple($('liste-cherche').value.trim());
+    const vues = parDate().filter(p => !mot || simple([p.nom, p.pecheur, p.lieu, p.posteNom].join(' ')).includes(mot));
+    $('liste-corps').replaceChildren(...vues.map(p => {
+      const b = document.createElement('button'), t = document.createElement('strong'), d = document.createElement('span');
+      b.type = 'button'; t.textContent = p.titre || p.nom;
+      d.textContent = [p.attente && 'En attente de validation', ...faits({ ...p, pecheur: '' }, p.posteNom).map(f => f[1])].filter(Boolean).join(' · ') || 'Photographiée au lac';
+      b.append(t, d); b.onclick = () => { ouvrirListe(false); allerVoir(p); };
+      return b;
+    }));
+    $('liste-vide').hidden = vues.length > 0;
+  }
+  function ouvrirListe(oui) {
+    $('liste').hidden = !oui; $('b-prises').setAttribute('aria-expanded', oui);
+    if (oui) { epingler(null); arreterVisite(); remplirListe(); chargerClients(); if (!tactile) $('liste-cherche').focus(); }
+  }
+  $('b-prises').onclick = () => ouvrirListe($('liste').hidden);
+  $('liste-fermer').onclick = () => ouvrirListe(false);
+  $('liste-cherche').oninput = remplirListe;
+  $('prise-suivante').onclick = () => { const l = parDate(); allerVoir(l[(l.indexOf(epinglee) + 1) % l.length]); };
   $('prise-fermer').onclick = () => epingler(null);
 
   function placer(m) {
@@ -583,7 +599,7 @@ async function demarrer() {
   }
 
   const vueCarte = { pos: new Vector3(), cible: new Vector3(), ok: false };
-  function changerMode(m, mise) {
+  function changerMode(m, mise, prise) {
     if (m === mode) return;
     $('fondu').classList.add('plein');
     setTimeout(() => {
@@ -598,13 +614,15 @@ async function demarrer() {
       U.uSous.value = sous ? 1 : 0;
       U.uExag.value = sous ? EXAG_POISSON : +$('exag').value;
       cam.near = sous ? .08 : 2; cam.far = sous ? 1200 : 4000;
-      epingler(null); survolee = souris = null; if (sous) chargerPrises(); else prises.forEach(p => { if (p.mesh) p.mesh.visible = false; });
+      epingler(null); survolee = souris = null; ouvrirListe(false); if (sous) { chargerPrises(); chargerClients(); } else prises.forEach(p => { if (p.mesh) p.mesh.visible = false; });
       touches.clear(); vise.tenu = null; vise.fin = 0; turbo = false;
       if (sous) {
         cam.fov = innerWidth < innerHeight ? 76 : 64;
-        if (mise) placer(mise); else if (calme) { placer(postes[0] ? postes[0].mise : { x: 0, z: 0 }); } else lancerVisite(false);
+        if (prise) allerVoir(prise); else if (mise) placer(mise); else if (calme) { placer(postes[0] ? postes[0].mise : { x: 0, z: 0 }); } else lancerVisite(false);
+        if (!prise) {
         const aide = tactile ? 'Appuyez à gauche, à droite, en haut ou en bas pour nager par là' : 'Cliquez à gauche, à droite, en haut ou en bas (ou flèches du clavier) pour nager par là, Maj pour accélérer';
         astucePoisson(guide ? 'Visite guidée en cours. ' + aide : aide, 8000);
+        }
       } else {
         guide = null; $('b-visite').setAttribute('aria-pressed', 'false');
         cam.fov = 45;
@@ -613,7 +631,7 @@ async function demarrer() {
       }
       cam.updateProjectionMatrix();
       decale = 0; cam.clearViewOffset();
-      history.replaceState(null, '', sous ? '#poisson' : location.pathname + location.search);
+      history.replaceState(null, '', prise ? '#clone-' + prise.client.id : sous ? '#poisson' : location.pathname + location.search);
       setTimeout(() => $('fondu').classList.remove('plein'), 60);
     }, 360);
   }
@@ -628,6 +646,8 @@ async function demarrer() {
   const UTILES = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'KeyW', 'KeyA', 'KeyS', 'KeyD', 'Space', 'KeyC'];
   addEventListener('keydown', e => {
     if (mode !== 'poisson' || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.key === 'Escape' && !$('liste').hidden) return ouvrirListe(false);
+    if (e.target.closest && e.target.closest('input')) return;
     if (e.code === 'Space' && e.target.closest && e.target.closest('button')) return;
     if (e.key === 'Escape') return epinglee ? epingler(null) : changerMode('carte');
     if (e.key === 'Shift') turbo = true;
@@ -647,6 +667,7 @@ async function demarrer() {
     const p = priseSous(e.clientX, e.clientY, e.pointerType === 'touch' ? 14 : 0);   // sur une vraie prise : sa fiche ; ailleurs : on nage
     if (p) return epingler(p);
     if (epinglee) epingler(null);
+    if (!$('liste').hidden) ouvrirListe(false);
     toile.setPointerCapture(e.pointerId); arreterVisite(); versPointeur(e); vise.tenu = e.pointerId; vise.debut = performance.now();
   });
   toile.addEventListener('pointermove', e => { if (vise.tenu === e.pointerId) versPointeur(e); souris = e.pointerType === 'touch' || vise.tenu !== null ? null : { x: e.clientX, y: e.clientY }; });
@@ -667,13 +688,8 @@ async function demarrer() {
   }
 
   // Plan du lac, avec la position du poisson
-  const mini = $('mini'), gm = mini.getContext('2d'), fondMini = document.createElement('canvas');
-  mini.width = nu; mini.height = nv; fondMini.width = nu; fondMini.height = nv;
-  {
-    const g = fondMini.getContext('2d'), im = g.createImageData(nu, nv);
-    for (let k = 0; k < nu * nv; k++) if (H[k] < -.05) { const c = couleurProf(-H[k]); im.data.set([c[0] * 255, c[1] * 255, c[2] * 255, 255], k * 4); }
-    g.putImageData(im, 0, 0);
-  }
+  const mini = $('mini'), gm = mini.getContext('2d'), fondMini = plan();
+  mini.width = nu; mini.height = nv;
   mini.addEventListener('click', e => {
     const r = mini.getBoundingClientRect(), x = ((e.clientX - r.left) / r.width - .5) * LX, z = ((e.clientY - r.top) / r.height - .5) * LZ;
     arreterVisite(); placer(-sol(x, z) > LIMITE + .4 ? { x, z, cap: P.cap } : versLeLarge(x, z, 2));
@@ -914,7 +930,17 @@ async function demarrer() {
     image(dt, t);
     requestAnimationFrame(boucle);
   }
-  const suivre = () => { const veut = location.hash === '#poisson' ? 'poisson' : 'carte'; if (veut !== mode) changerMode(veut); };
+  const suivre = () => {
+    const c = /^#clone-([a-z0-9]{16})$/.exec(location.hash);      // lien direct vers la prise d'un client
+    if (c) {
+      chargerClients().then(() => {
+        const p = prises.find(q => q.client && q.client.id === c[1]);
+        if (p && mode === 'poisson') allerVoir(p); else changerMode('poisson', null, p);
+        if (!p) setTimeout(() => astucePoisson('Cette prise n\'est pas encore en ligne : elle apparaîtra dès que le lac l\'aura validée.', 9000), 800);
+      });
+      return;
+    }
+    const veut = location.hash === '#poisson' ? 'poisson' : 'carte'; if (veut !== mode) changerMode(veut); };
   addEventListener('hashchange', suivre);
   if (new URLSearchParams(location.search).has('test')) window.lac3d = { prises, allerVoir, priseSous, image, figer, lieux, habitants, vise, pas: nager, P, sol, postes, circuit, changerMode, placer, arreterVisite, cam, get guide() { return guide; } };
   else requestAnimationFrame(boucle);
