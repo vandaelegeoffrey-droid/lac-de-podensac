@@ -10,11 +10,11 @@ import {
   Vector2, Mesh, InstancedMesh, InstancedBufferAttribute, Points, Vector3, Matrix4, Quaternion, Euler,
   CatmullRomCurve3, DoubleSide, BackSide, SphereGeometry, OrbitControls, TextureLoader,
 } from './three-r188.min.js?v=20261224e';
-import { ESPECES, PEUPLEMENT, NOMS_LIEUX, trouverLieux, fabriquerPoisson, formeDe, SOMMET_POISSON, couleurPoisson, fabriquerPrise, SOMMET_PRISE, couleurPrise } from './poissons.js?v=20261224h';
+import { ESPECES, PEUPLEMENT, NOMS_LIEUX, trouverLieux, fabriquerPoisson, formeDe, SOMMET_POISSON, couleurPoisson, fabriquerPrise, SOMMET_PRISE, couleurPrise } from './poissons.js?v=20261224i';
 import { chargerRelief, couleurProf } from './relief.js?v=20261224f';
-import { NOMS, presDe, mesPrises, lireListe, lireImage } from './clients.js?v=20261224h';
-import { silhouette, gabarit } from './clone.js?v=20261224h';
-import { PRISES, GROSSIR, faits } from './prises.js?v=20261224f';
+import { NOMS, presDe, mesPrises, lireListe, lireImage } from './clients.js?v=20261224i';
+import { silhouette, gabarit } from './clone.js?v=20261224i';
+import { PRISES, GROSSIR, faits } from './prises.js?v=20261224i';
 
 const $ = id => document.getElementById(id);
 const borne = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -412,7 +412,7 @@ async function demarrer() {
     }
     const pr = postes.map(q => ({ q, d: Math.hypot(q.x - f.x, q.z - f.z) })).sort((a, b) => a.d - b.d)[0], g = gabarit(f);
     prises.push(Object.assign(preparer({
-      id: prises.length + 40, client: f, espece: f.e, nom: NOMS[f.e], titre: `${NOMS[f.e]} de ${f.n}`, cm: f.t, kg: f.p, date: f.d, pecheur: f.n, mot: f.m, taille: g.taille, ...plus,
+      id: prises.length + 40, client: f, espece: f.e, nom: NOMS[f.e], titre: `${NOMS[f.e]} de ${f.n}`, cm: f.t, kg: f.p, date: f.d, pecheur: f.n, mot: f.m, appat: f.a, taille: g.taille, ...plus,
       lieu: pr && pr.d < 70 ? presDe(pr.q.nom) : 'Au large',
     }), { x: lieu.x, z: lieu.z, cx: lieu.x, cz: lieu.z, large: g.large }));
   }

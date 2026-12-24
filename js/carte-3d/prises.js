@@ -40,6 +40,7 @@ export function faits(p, nomPoste) {
   return [
     p.cm && ['Taille', p.cm >= 100 ? (p.cm / 100).toLocaleString('fr-FR', { minimumFractionDigits: 2 }) + ' m' : nombre(p.cm) + ' cm'],
     p.kg && ['Poids', nombre(p.kg) + ' kg'],
+    p.appat && ['Pris avec', p.appat],
     p.date && ['Date', jour(p.date)],
     (nomPoste || p.lieu) && ['Lieu', nomPoste || p.lieu],
     p.pecheur && ['Pêcheur', p.pecheur],
