@@ -729,8 +729,15 @@ async function demarrer() {
   taille(); cadrer();
   $('astuce-carte').textContent = tactile ? 'Un doigt pour tourner, deux pour zoomer. Touchez le fond pour lire la profondeur.' : 'Glissez pour tourner, molette pour zoomer. Cliquez sur le fond pour y plonger.';
   let avant = performance.now(), t = 0;
+  let lent = 0, vues = 0;     // si l'appareil peine (moins de 40 images/s), on baisse la finesse de l'image
   function boucle(ms) {
-    const dt = Math.min(.05, (ms - avant) / 1000); avant = ms; t += dt;
+    const ecoule = ms - avant, dt = Math.min(.05, ecoule / 1000); avant = ms; t += dt;
+    if (ecoule < 250) { lent += ecoule; vues++; }
+    if (vues === 45) {
+      const pr = rendu.getPixelRatio();
+      if (lent / vues > 25 && pr > .7) { rendu.setPixelRatio(Math.max(.7, pr * .8)); taille(); }
+      lent = vues = 0;
+    }
     image(dt, t);
     requestAnimationFrame(boucle);
   }
