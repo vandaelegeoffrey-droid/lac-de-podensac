@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>Carte 3D des fonds du lac de Podensac, visite sous l'eau</title>
-  <meta name="description" content="Explorez en 3D les fonds du lac de Podensac (Gironde) à partir de son relevé bathymétrique : fosses, hauts-fonds, profondeur devant chaque poste, et visite sous l'eau dans la peau d'une carpe.">
+  <meta name="description" content="Explorez en 3D les fonds du lac de Podensac (Gironde) à partir de son relevé bathymétrique : fosses, hauts-fonds, profondeur devant chaque poste, et visite sous l'eau dans la peau d'une carpe miroir, à la rencontre des espèces du lac.">
   <link rel="canonical" href="https://lacdepodensac.fr/carte-3d.html">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Pêche au lac de Podensac">
@@ -20,7 +20,7 @@
   <link rel="icon" href="/favicon.ico" sizes="48x48">
   <link rel="icon" href="/images/favicon-192.png" type="image/png" sizes="192x192">
   <link rel="apple-touch-icon" href="images/apple-touch-icon.png">
-  <link rel="stylesheet" href="css/carte-3d.css?v=20261224b">
+  <link rel="stylesheet" href="css/carte-3d.css?v=20261224c">
 </head>
 <body data-mode="carte">
   <canvas id="scene" aria-label="Relief du fond du lac en 3D"></canvas>
@@ -73,17 +73,22 @@
     <button type="button" id="b-visite" aria-pressed="false">Visite guidée</button>
     <button type="button" id="b-oeil" aria-pressed="false">Œil du poisson</button>
   </div>
-  <div id="manche" class="vue-poisson" aria-hidden="true"><i></i></div>
+  <div id="fleches" class="vue-poisson" role="group" aria-label="Diriger la nage">
+    <button type="button" data-dir="0,1" aria-label="Monter"><svg viewBox="0 0 24 24"><path d="M5 15l7-7 7 7"/></svg></button>
+    <button type="button" data-dir="-1,0" aria-label="Tourner à gauche"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <button type="button" data-dir="1,0" aria-label="Tourner à droite"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+    <button type="button" data-dir="0,-1" aria-label="Descendre"><svg viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></button>
+  </div>
   <button type="button" id="b-turbo" class="vue-poisson">Vite</button>
   <p class="astuce vue-poisson" id="astuce-poisson"></p>
 
-  <p class="note">Profondeurs au jour du relevé, le niveau varie selon la saison. Talus des berges, herbiers et poissons : décor.</p>
+  <p class="note">Profondeurs au jour du relevé, le niveau varie selon la saison. Berges, herbiers et place des poissons : décor.</p>
 
   <div id="attente"><p>Chargement du lac…</p></div>
   <noscript><p class="secours">Cette carte a besoin de JavaScript. <a href="images/bathymetrie-lac.jpg">Voir le relevé en image</a></p></noscript>
 
   <script src="js/postes.js?v=20261214g"></script>
-  <script type="module" src="js/carte-3d/carte-3d.js?v=20261224b"></script>
+  <script type="module" src="js/carte-3d/carte-3d.js?v=20261224c"></script>
   <script src="js/visites.js?v=20261218" defer></script>
 </body>
 </html>
