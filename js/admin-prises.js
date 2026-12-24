@@ -7,7 +7,7 @@
 (function () {
   let outils = null, attente = [], publiees = null, arret = null, occupe = false;
   const $ = id => document.getElementById(id);
-  const charger = () => (outils ||= import('./carte-3d/clients.js?v=20261224i'));
+  const charger = () => (outils ||= import('./carte-3d/clients.js?v=20261224l'));
   const LISTE = () => db.collection('public').doc('clones');
   const bouton = (t, coul, plein) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.style.cssText = `min-height:40px;padding:8px 16px;border:1px solid ${coul};border-radius:8px;font-weight:700;cursor:pointer;background:${plein ? coul : '#fff'};color:${plein ? '#fff' : coul};`; return b; };
   const lire = async s => { try { return (await charger()).nettoyer(JSON.parse(s)); } catch (e) { return null; } };
@@ -42,7 +42,7 @@
       boite.append(toile, aide);
       const im = document.createElement('img'); im.src = a.photo; im.alt = 'Photo envoyée'; im.style.cssText = 'flex:1 1 200px;min-width:0;max-width:100%;max-height:300px;object-fit:contain;border-radius:10px;';
       vues.append(boite, im);
-      import('./carte-3d/apercu.js?v=20261224i').then(m => { const v = m.creerApercu(toile); if (!v) throw new Error('3D indisponible'); return v.montrer(a.f, a.texture); })
+      import('./carte-3d/apercu.js?v=20261224l').then(m => { const v = m.creerApercu(toile); if (!v) throw new Error('3D indisponible'); return v.montrer(a.f, a.texture); })
         .catch(e => { console.warn('[Prises] aperçu 3D', e.message); aide.textContent = 'L\'aperçu 3D ne marche pas sur cet appareil.'; });
       const t = document.createElement('div'); t.style.cssText = 'font-weight:700;margin-bottom:10px;'; t.textContent = ligne(a.f, o);
       const [l1, nom] = champ('Nom affiché', a.f.n, 40), [l2, mot] = champ('Message affiché', a.f.m, 200), [l3, appat] = champ('Appât ou leurre', a.f.a, 60);

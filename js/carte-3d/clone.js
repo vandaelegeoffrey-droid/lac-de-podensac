@@ -3,10 +3,10 @@
 // d'outils/prises.py (fabriquerPrise), mais la silhouette se déduit de
 // la fiche et la peau vient de decoupe.js.
 // ================================================================
-import { ESPECES, formeDe } from './poissons.js?v=20261224i';
-import { GROSSIR } from './prises.js?v=20261224i';
-import { REPERES, REPERES_V1, uvQueue } from './decoupe.js?v=20261224i';
-import { longueur, embonpoint } from './clients.js?v=20261224i';
+import { ESPECES, formeDe } from './poissons.js?v=20261224l';
+import { GROSSIR } from './prises.js?v=20261224l';
+import { REPERES, REPERES_V1, uvQueue } from './decoupe.js?v=20261224l';
+import { longueur, embonpoint } from './clients.js?v=20261224l';
 
 const borne = (v, a, b) => Math.min(b, Math.max(a, v));
 export const queueType = espece => formeDe(espece).voiles[0][0];
@@ -27,7 +27,7 @@ export function silhouette(fiche) {
   coupe.push(type[type.length - 1]);
   const queue = fiche.q || queueType(fiche.e), uv = uvQueue(queue, fiche.q ? .03 : .1);
   return {
-    forme: ESPECES[fiche.e].forme, repliee: 1, gain: 1,
+    forme: ESPECES[fiche.e].forme, espece: fiche.e, gain: 1,
     coupe: coupe.reverse().map(([x, h, b]) => { const g = corpulence(x); return [x, h * g, b * g, borne((x - xq) / (.5 - xq), 0, 1)]; }),
     voiles: [{ nom: 'queue', libre: !!fiche.q, p: queue.map((q, i) => [q[0], q[1], ...uv[i]]) }],
   };
