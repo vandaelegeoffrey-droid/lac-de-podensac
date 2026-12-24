@@ -26,6 +26,7 @@
       { k: 'n5', label: '120 heures' },
       { k: 'n6', label: '144 heures' },
       { k: 'n7', label: '1 semaine (168 heures)' },
+      { k: 'nsup', label: 'Nuit en plus après 1 semaine', unite: '/ nuit' },
     ] },
     { key: 'accompagnant', titre: 'Accompagnant (non pêcheur)', emoji: '👫', items: [
       { k: 'demi', label: 'Demi-journée', unite: '/ pers.' },
@@ -92,7 +93,7 @@
   ];
 
   const DEFAUT = {
-    peche: { demi: 15, jour: 20, n1: 35, n2: 70, n3: 90, n4: 110, n5: 130, n6: 150, n7: 170 },
+    peche: { demi: 15, jour: 20, n1: 35, n2: 70, n3: 90, n4: 110, n5: 130, n6: 150, n7: 170, nsup: 20 },
     accompagnant: { demi: 5, jour: 5, nuit: 5 },
     canne4: { jour: 10, nuit: 10 },
     groupe: { demi: 10, jour: 15, nuit: 25 },
@@ -211,7 +212,8 @@
   const api = {
     SCHEMA, DEFAUT, fmt, merge, val, set, load, applyDom,
     get: () => current,
-    nuits: (n) => (n >= 1 && n <= 7 ? current.peche['n' + n] : current.peche.n1 * n),
+    // Au-delà de 7 nuits : prix de la semaine + nuits supplémentaires
+    nuits: (n) => (n <= 7 ? current.peche['n' + Math.max(1, n)] : current.peche.n7 + (n - 7) * current.peche.nsup),
   };
   root.LacTarifs = api;
   if (typeof module !== 'undefined' && module.exports) { module.exports = api; return; }
