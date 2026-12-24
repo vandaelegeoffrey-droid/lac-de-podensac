@@ -7,10 +7,11 @@
 // ================================================================
 import {
   WebGLRenderer, Scene, PerspectiveCamera, BufferGeometry, BufferAttribute, PlaneGeometry, ShaderMaterial,
-  Mesh, InstancedMesh, InstancedBufferAttribute, Points, Vector3, Matrix4, Quaternion, Euler,
-  CatmullRomCurve3, DoubleSide, BackSide, SphereGeometry, OrbitControls,
-} from './three-r188.min.js';
-import { ESPECES, PEUPLEMENT, NOMS_LIEUX, trouverLieux, fabriquerPoisson, formeDe, SOMMET_POISSON, couleurPoisson } from './poissons.js?v=20261224c';
+  Vector2, Mesh, InstancedMesh, InstancedBufferAttribute, Points, Vector3, Matrix4, Quaternion, Euler,
+  CatmullRomCurve3, DoubleSide, BackSide, SphereGeometry, OrbitControls, TextureLoader,
+} from './three-r188.min.js?v=20261224e';
+import { ESPECES, PEUPLEMENT, NOMS_LIEUX, trouverLieux, fabriquerPoisson, formeDe, SOMMET_POISSON, couleurPoisson, fabriquerPrise, SOMMET_PRISE, couleurPrise } from './poissons.js?v=20261224e';
+import { PRISES, GROSSIR, faits } from './prises.js?v=20261224e';
 
 const $ = id => document.getElementById(id);
 const borne = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -411,6 +412,148 @@ async function demarrer() {
   })();
   const longueur = circuit.getLength();
 
+  // ── Vraies prises : poissons modélisés d'après leur photo ────
+  const PRISE_VUE = 34;       // distance (m) où leur nom apparaît
+  const GOUTS = { brochet: ['cassure', 'bordure'], sandre: ['cassure', 'fosse'], baeri: ['fosse', 'cassure'], noir: ['fosse', 'cassure'] };
+  const prises = PRISES.map(p => {
+    const E = ESPECES[p.espece], poste = p.poste && postes.find(q => q.id === p.poste);
+    const el = document.createElement('span'); el.className = 'espece prise-nom'; el.textContent = p.nom; el.style.visibility = 'hidden'; $('etiquettes').append(el);
+    return { ...p, E, el, posteNom: poste ? poste.nom : '', mise: poste, taille: p.cm ? p.cm / 100 * GROSSIR : (E.taille[0] + E.taille[1]) / 2, rayon: 3, phase: p.id, ang: p.id * 2.4, lent: 1, d: 1e9 };
+  });
+  {
+    // au poste indiqué, sinon dans un coin qui convient à l'espèce, près de la visite guidée et loin des autres prises
+    const trace = Array.from({ length: 400 }, (_, i) => circuit.getPointAt(i / 400)), pris = new Set(), parPoste = {};
+    const profond = (x, z) => { for (let a = 0; a < 6.3; a += .8) if (sol(x + Math.cos(a) * 3.4, z + Math.sin(a) * 3.4) > -1.7) return false; return true; };
+    [...prises].sort((a, b) => !!b.mise - !!a.mise).forEach(p => {
+      if (p.mise) {
+        const n = parPoste[p.poste] = (parPoste[p.poste] ?? -1) + 1, v = versLeLarge(p.mise.x, p.mise.z, 2.4, 9), c = v.cap + (n % 2 ? 1 : -1) * 1.57, r = Math.ceil(n / 2) * 9;
+        const q = { x: v.x + Math.cos(c) * r, z: v.z + Math.sin(c) * r };
+        Object.assign(p, profond(q.x, q.z) ? q : { x: v.x + Math.cos(v.cap) * n * 7, z: v.z + Math.sin(v.cap) * n * 7 });
+      } else {
+        const gouts = GOUTS[p.espece] || ['hautfond', 'bordure'];
+        const note = l => {
+          const seul = Math.min(90, ...prises.filter(q => q.x !== undefined).map(q => Math.hypot(q.x - l.x, q.z - l.z)));
+          const loin = Math.min(...trace.map(t => Math.hypot(t.x - l.x, t.z - l.z)));
+          return seul - Math.max(0, loin - 12) * 2 - (gouts.includes(l.type) ? gouts.indexOf(l.type) * 15 : 60);
+        };
+        const l = lieux.filter(q => !pris.has(q) && profond(q.x, q.z)).map(q => [note(q), q]).sort((a, b) => b[0] - a[0])[0][1];
+        pris.add(l); p.x = l.x; p.z = l.z;
+      }
+      p.cx = p.x; p.cz = p.z;
+    });
+  }
+  let formesPrises = null, survolee = null, epinglee = null, souris = null;
+  function garnir(p) {      // la robe d'un poisson n'est chargée qu'à son approche
+    p.demande = true;
+    new TextureLoader().load(new URL(`prises/${p.id}.jpg?v=20261224e`, import.meta.url).href, robe => {
+      robe.anisotropy = 4;
+      const forme = formesPrises[p.id];
+      robe.flipY = false; robe.needsUpdate = true;
+      p.mesh = new Mesh(fabriquerPrise(forme), mat({ side: DoubleSide, uniforms: { uRobe: { value: robe }, uGain: { value: forme.gain }, uNage: { value: p.nage = new Vector2() }, uVise: { value: 0 } },
+        vertexShader: SOMMET_PRISE, fragmentShader: couleurPrise(GLSL_BRUIT + GLSL_EAU, EXAG_POISSON) }));
+      p.mesh.scale.setScalar(p.taille); p.mesh.rotation.order = 'YZX'; p.mesh.frustumCulled = false; p.mesh.visible = false;
+      scene.add(p.mesh);
+    }, undefined, () => { setTimeout(() => { p.demande = false; }, 5000); });
+  }
+  function chargerPrises() {
+    if (formesPrises) return;
+    formesPrises = {};
+    lire('prises-formes.json').then(r => r.json()).then(f => { formesPrises = f; }).catch(e => { console.error(e); formesPrises = null; });
+  }
+  function animerPrises(dt) {
+    prises.forEach(p => {
+      p.d = Math.hypot(p.x - P.x, p.z - P.z);
+      const ici = p.d < VISI + 12;
+      if (p.d < VISI + 40 && !p.demande && formesPrises && formesPrises[p.id]) garnir(p);
+      if (p.mesh) p.mesh.visible = ici;
+      if (!ici && p.y !== undefined) return;
+      // ronde lente autour de son coin ; il s'arrête quand on le regarde
+      p.lent += ((p === survolee || p === epinglee ? 0 : 1) - p.lent) * Math.min(1, dt * 3);
+      const v = .55 * p.lent;
+      p.ang += v / p.rayon * dt; p.x = p.cx + Math.cos(p.ang) * p.rayon; p.z = p.cz + Math.sin(p.ang) * p.rayon; p.cap = p.ang + Math.PI / 2;
+      const h = sol(p.x, p.z) * EXAG_POISSON, but = Math.min(h + (p.E.forme === 'esturgeon' ? 1 : 1.5), -.8);
+      p.y = p.y === undefined ? but : p.y + (but - p.y) * Math.min(1, dt); p.phase += dt * (1.5 + v) / Math.sqrt(p.taille);
+      if (!p.mesh) return;
+      p.mesh.position.set(p.x, p.y, p.z); p.mesh.rotation.y = -p.cap; p.nage.set(p.phase, .55);
+      p.mesh.material.uniforms.uVise.value = p === survolee || p === epinglee ? 1 : 0;
+    });
+  }
+  /** Position à l'écran, étiquettes, et poisson sous le pointeur. */
+  function situerPrises() {
+    const sous = mode === 'poisson';
+    prises.forEach(p => {
+      p.ecran = null;
+      if (sous && p.mesh && p.d < PRISE_VUE) {
+        const c = Math.cos(p.cap) * p.taille / 2, s = Math.sin(p.cap) * p.taille / 2;
+        const [a, m, b, h] = [[c, 0, s], [0, 0, 0], [-c, 0, -s], [0, p.taille * .26 + .1, 0]].map(([x, y, z]) => {
+          V1.set(p.x + x, p.y + y, p.z + z).project(cam); return { x: (V1.x + 1) * innerWidth / 2, y: (1 - V1.y) * innerHeight / 2, z: V1.z };
+        });
+        if (m.z < 1 && a.z < 1 && b.z < 1 && m.x > -40 && m.x < innerWidth + 40 && m.y > 0 && m.y < innerHeight) p.ecran = { a, b, h, e: Math.max(16, (m.y - h.y) * .9) };
+      }
+      p.el.style.visibility = p.ecran && p !== epinglee ? 'visible' : 'hidden';
+      if (p.ecran) { p.el.style.transform = `translate(${p.ecran.h.x.toFixed(1)}px,${(p.ecran.h.y - 4).toFixed(1)}px) translate(-50%,-100%)`; p.el.style.opacity = borne((PRISE_VUE - p.d) / 8, 0, 1); }
+    });
+    const vue = sous && souris && !epinglee ? priseSous(souris.x, souris.y) : null;
+    if (vue !== survolee) { survolee = vue; if (!epinglee) montrerPrise(vue, souris); }
+    toile.style.cursor = vue ? 'help' : '';
+  }
+  function priseSous(x, y, marge = 0) {
+    let best = null;
+    prises.forEach(p => {
+      if (!p.ecran) return;
+      const { a, b, h, e } = p.ecran, dx = b.x - a.x, dy = b.y - a.y, t = borne(((x - a.x) * dx + (y - a.y) * dy) / (dx * dx + dy * dy || 1), 0, 1);
+      const surNom = Math.abs(x - h.x) < 70 && y < h.y + 4 && y > h.y - 32;
+      if ((surNom || Math.hypot(a.x + dx * t - x, a.y + dy * t - y) < e + marge) && (!best || p.d < best.d)) best = p;
+    });
+    return best;
+  }
+  function montrerPrise(p, ou) {
+    const c = $('prise');
+    c.hidden = !p; c.classList.toggle('epinglee', !!p && p === epinglee);
+    if (!p) return;
+    $('prise-nom').textContent = p.nom;
+    const im = $('prise-photo'), src = `images/web/prises/${p.id}.jpg`;
+    if (im.getAttribute('src') !== src) { im.src = src; im.alt = p.nom + ' pris au lac de Podensac'; }
+    $('prise-faits').replaceChildren(...faits(p, p.posteNom).flatMap(([t, v]) => { const a = document.createElement('dt'), b = document.createElement('dd'); a.textContent = t; b.textContent = v; return [a, b]; }));
+    if (p === epinglee || !ou) { c.style.left = c.style.top = ''; return; }
+    const l = c.offsetWidth, h = c.offsetHeight, { a, b } = p.ecran, d = Math.max(a.x, b.x, ou.x) + 24, x = d + l < innerWidth - 12 ? d : Math.min(a.x, b.x, ou.x) - 24 - l;
+    c.style.left = Math.max(12, x) + 'px'; c.style.top = borne(ou.y - h / 2, 74, Math.max(74, innerHeight - h - 40)) + 'px';
+  }
+  function epingler(p) {
+    epinglee = p; survolee = null; tPrise = 0;
+    if (p && p.y !== undefined) {   // le côté le plus dégagé, sinon celui où l'on se trouve
+      const libre = c => { gros(p, c); return Math.min(p.y - sol(V1.x, V1.z) * EXAG_POISSON, .8) - Math.hypot(V1.x - cam.position.x, V1.z - cam.position.z) * .001; };
+      cotePrise = libre(1) >= libre(-1) ? 1 : -1;
+    }
+    $('prise').classList.toggle('epinglee', !!p); montrerPrise(p);
+  }
+  /** Se place à côté d'une prise, le poisson de profil devant soi. */
+  function allerVoir(p) {
+    guide = null; $('b-visite').setAttribute('aria-pressed', 'false');
+    vise.tenu = null; vise.fin = 0;
+    const portrait = innerWidth < innerHeight, R = portrait ? 4.6 : 3.6, C = portrait ? .5 : 1.7;
+    let vu = null;
+    for (let k = 0; k < 16 && !vu; k++) {   // tourne autour de la ronde jusqu'à trouver de l'eau libre
+      const ang = p.ang + k * .4, x = p.cx + Math.cos(ang) * p.rayon, z = p.cz + Math.sin(ang) * p.rayon;
+      for (const g of [ang + Math.PI, ang]) {
+        const m = { x: x - Math.cos(g) * R - Math.sin(g) * C, z: z - Math.sin(g) * R + Math.cos(g) * C };
+        if (sol(m.x, m.z) < -1.6 && sol(m.x - Math.cos(g) * 4, m.z - Math.sin(g) * 4) < -1.3) { vu = { ...m, cap: g, ang }; break; }
+      }
+    }
+    if (!vu) vu = { x: p.cx, z: p.cz, cap: 0, ang: p.ang };
+    p.ang = vu.ang; p.y = undefined; p.lent = 0;
+    placer(vu); chargerPrises();
+    const h = sol(p.cx + Math.cos(p.ang) * p.rayon, p.cz + Math.sin(p.ang) * p.rayon) * EXAG_POISSON;
+    p.x = p.cx + Math.cos(p.ang) * p.rayon; p.z = p.cz + Math.sin(p.ang) * p.rayon; p.cap = p.ang + Math.PI / 2; p.y = Math.min(h + (p.E.forme === 'esturgeon' ? 1 : 1.5), -.8);
+    P.y = borne(Math.min(h + (p.E.forme === 'esturgeon' ? 1 : 1.5), -.8) - (portrait ? 1 : .55), sol(P.x, P.z) * EXAG_POISSON + .55, -.6);
+    epingler(p);
+    $('astuce-poisson').classList.add('finie');
+  }
+  let rangPrise = -1;
+  const suivante = () => { rangPrise = (epinglee ? prises.indexOf(epinglee) : rangPrise) + 1; allerVoir(prises[rangPrise %= prises.length]); };
+  $('b-prises').onclick = suivante; $('prise-suivante').onclick = suivante;
+  $('prise-fermer').onclick = () => epingler(null);
+
   function placer(m) {
     P.x = m.x; P.z = m.z; P.cap = m.cap || 0; P.tang = 0; P.vit = 0; P.roulis = 0;
     P.y = melange(sol(P.x, P.z), 0, .4) * EXAG_POISSON;
@@ -418,6 +561,7 @@ async function demarrer() {
     habitants.forEach(a => { a.ne = false; });
   }
   function lancerVisite(depuisIci) {
+    epingler(null);
     let s = 0;
     if (depuisIci) {   // rejoint le circuit au plus près
       let best = 1e9;
@@ -454,6 +598,7 @@ async function demarrer() {
       U.uSous.value = sous ? 1 : 0;
       U.uExag.value = sous ? EXAG_POISSON : +$('exag').value;
       cam.near = sous ? .08 : 2; cam.far = sous ? 1200 : 4000;
+      epingler(null); survolee = souris = null; if (sous) chargerPrises(); else prises.forEach(p => { if (p.mesh) p.mesh.visible = false; });
       touches.clear(); vise.tenu = null; vise.fin = 0; turbo = false;
       if (sous) {
         cam.fov = innerWidth < innerHeight ? 76 : 64;
@@ -467,6 +612,7 @@ async function demarrer() {
         orbite.update();
       }
       cam.updateProjectionMatrix();
+      decale = 0; cam.clearViewOffset();
       history.replaceState(null, '', sous ? '#poisson' : location.pathname + location.search);
       setTimeout(() => $('fondu').classList.remove('plein'), 60);
     }, 360);
@@ -483,9 +629,9 @@ async function demarrer() {
   addEventListener('keydown', e => {
     if (mode !== 'poisson' || e.ctrlKey || e.metaKey || e.altKey) return;
     if (e.code === 'Space' && e.target.closest && e.target.closest('button')) return;
-    if (e.key === 'Escape') return changerMode('carte');
+    if (e.key === 'Escape') return epinglee ? epingler(null) : changerMode('carte');
     if (e.key === 'Shift') turbo = true;
-    if (UTILES.includes(e.code)) { e.preventDefault(); touches.add(e.code); arreterVisite(); }
+    if (UTILES.includes(e.code)) { e.preventDefault(); if (epinglee) epingler(null); touches.add(e.code); arreterVisite(); }
   });
   addEventListener('keyup', e => { touches.delete(e.code); if (e.key === 'Shift') turbo = false; });
   addEventListener('blur', () => { touches.clear(); turbo = false; });
@@ -498,13 +644,17 @@ async function demarrer() {
   const lacher = id => { if (vise.tenu === id) { vise.tenu = null; vise.fin = Math.max(performance.now(), vise.debut + 600); } };   // un simple clic suffit à donner un coup de nageoire
   toile.addEventListener('pointerdown', e => {
     if (mode !== 'poisson' || vise.tenu !== null) return;
+    const p = priseSous(e.clientX, e.clientY, e.pointerType === 'touch' ? 14 : 0);   // sur une vraie prise : sa fiche ; ailleurs : on nage
+    if (p) return epingler(p);
+    if (epinglee) epingler(null);
     toile.setPointerCapture(e.pointerId); arreterVisite(); versPointeur(e); vise.tenu = e.pointerId; vise.debut = performance.now();
   });
-  toile.addEventListener('pointermove', e => { if (vise.tenu === e.pointerId) versPointeur(e); });
+  toile.addEventListener('pointermove', e => { if (vise.tenu === e.pointerId) versPointeur(e); souris = e.pointerType === 'touch' || vise.tenu !== null ? null : { x: e.clientX, y: e.clientY }; });
+  toile.addEventListener('pointerleave', () => { souris = null; });
   for (const t of ['pointerup', 'pointercancel']) toile.addEventListener(t, e => lacher(e.pointerId));
   document.querySelectorAll('#fleches button').forEach(b => {
     const [x, y] = b.dataset.dir.split(',').map(Number);
-    b.addEventListener('pointerdown', e => { b.setPointerCapture(e.pointerId); arreterVisite(); Object.assign(vise, { x, y, tenu: 'f' + e.pointerId, debut: performance.now() }); });
+    b.addEventListener('pointerdown', e => { b.setPointerCapture(e.pointerId); if (epinglee) epingler(null); arreterVisite(); Object.assign(vise, { x, y, tenu: 'f' + e.pointerId, debut: performance.now() }); });
     for (const t of ['pointerup', 'pointercancel']) b.addEventListener(t, e => lacher('f' + e.pointerId));
     b.addEventListener('contextmenu', e => e.preventDefault());
     b.addEventListener('keydown', e => { if (e.code === 'Enter' || e.code === 'Space') { e.preventDefault(); e.stopPropagation(); arreterVisite(); Object.assign(vise, { x, y, tenu: null, fin: performance.now() + 700 }); } });
@@ -532,6 +682,7 @@ async function demarrer() {
     gm.clearRect(0, 0, nu, nv); gm.drawImage(fondMini, 0, 0);
     gm.fillStyle = '#f6f0e4'; gm.strokeStyle = '#12302a';
     postes.forEach(p => { gm.beginPath(); gm.arc((p.x + LX / 2) / pas, (p.z + LZ / 2) / pas, 8, 0, 7); gm.fill(); gm.lineWidth = 3; gm.stroke(); });
+    gm.fillStyle = '#f2a541'; prises.forEach(p => { gm.beginPath(); gm.arc((p.cx + LX / 2) / pas, (p.cz + LZ / 2) / pas, 6, 0, 7); gm.fill(); });
     gm.save(); gm.translate((P.x + LX / 2) / pas, (P.z + LZ / 2) / pas); gm.rotate(P.cap);
     gm.beginPath(); gm.moveTo(30, 0); gm.lineTo(-18, -18); gm.lineTo(-9, 0); gm.lineTo(-18, 18); gm.closePath();
     gm.fillStyle = '#f2a541'; gm.lineWidth = 5; gm.fill(); gm.stroke(); gm.restore();
@@ -543,7 +694,7 @@ async function demarrer() {
     const k = c => (touches.has(c) ? 1 : 0);
     let vire = 0;
     if (guide) {
-      const v = turbo ? 15 : 7.5;
+      const v = epinglee || survolee ? 0 : turbo ? 15 : 7.5;   // la visite s'arrête devant la prise qu'on regarde
       guide.s = (guide.s + v * dt) % longueur; guide.accroche = Math.min(1, guide.accroche + dt / 6);
       circuit.getPointAt(guide.s / longueur, V1);
       const f = guide.accroche >= 1 ? 1 : 1 - Math.pow(1 - guide.accroche, 8 * dt);
@@ -611,6 +762,7 @@ async function demarrer() {
         const loin = Math.hypot(a.x - l.x, a.z - l.z) / a.r;
         if (loin > .7) a.cap += ecartAngle(a.cap, Math.atan2(l.z - a.z, l.x - a.x)) * dt * borne(loin - .4, 0, 1.4);
       }
+      if (epinglee && Math.hypot(a.x - epinglee.x, a.z - epinglee.z) < 3.2) a.cap += ecartAngle(a.cap, Math.atan2(a.z - epinglee.z, a.x - epinglee.x)) * dt * 3;
       const peur = d < 2.6;
       if (peur) a.cap += ecartAngle(a.cap, Math.atan2(a.z - P.z, a.x - P.x)) * dt * 2.5;
       const v = peur ? 4 : a.E.vit * (.75 + .35 * Math.sin(a.phase * .11 + a.taille * 9)); a.vit += (v - a.vit) * dt * 2;
@@ -622,6 +774,7 @@ async function demarrer() {
       const tang = borne((a.y - avant) / Math.max(.3, a.vit) / Math.max(dt, .001), -.35, .35);
       a.tang = (a.tang || 0) + (tang - (a.tang || 0)) * Math.min(1, dt * 2);
       a.phase += dt * (1.6 + a.vit * 1.5) / Math.sqrt(a.taille); a.d = d;
+      if (epinglee && Math.hypot(a.x - epinglee.x, a.z - epinglee.z) < 4.5) return;   // dégage la vue
       const m = bancs[a.espece];
       poser(m, m.count++, a.x, a.y, a.z, a.cap, a.tang, 0, a.taille, a.phase, .8, a.teinte);
     });
@@ -632,11 +785,11 @@ async function demarrer() {
   const noms = Array.from({ length: 3 }, () => { const s = document.createElement('span'); s.className = 'espece'; s.style.visibility = 'hidden'; $('etiquettes').append(s); return s; });
   function nommer() {
     const proches = {};
-    if (mode === 'poisson') habitants.forEach(a => { if (a.ne && a.d < 13 && (!proches[a.espece] || a.d < proches[a.espece].d)) proches[a.espece] = a; });
+    if (mode === 'poisson' && !epinglee) habitants.forEach(a => { if (a.ne && a.d < 13 && (!proches[a.espece] || a.d < proches[a.espece].d)) proches[a.espece] = a; });
     const vus = Object.values(proches).sort((a, b) => a.d - b.d).filter(a => {
       V1.set(a.x, a.y + a.taille * .24 + .12, a.z).project(cam);
       a.px = (V1.x + 1) * innerWidth / 2; a.py = (1 - V1.y) * innerHeight / 2;
-      return V1.z < 1 && Math.abs(V1.x) < .92 && V1.y < .6 && V1.y > -.8;
+      return V1.z < 1 && Math.abs(V1.x) < .92 && V1.y < .6 && V1.y > -.8 && !prises.some(p => p.ecran && Math.abs(p.ecran.h.x - a.px) < 110 && Math.abs(p.ecran.h.y - 6 - a.py) < 26);
     });
     noms.forEach((s, i) => {
       const a = vus[i];
@@ -645,10 +798,29 @@ async function demarrer() {
     });
   }
 
+  /** Devant une prise : gros plan de profil, avec un léger va-et-vient pour voir son volume. */
+  let cotePrise = 1, decale = 0, tPrise = 0;
+  function gros(p, cote, a = 0) {
+    const g = p.cap + cote * (Math.PI / 2 + a), D = p.taille * (innerWidth < innerHeight ? 1.75 : 1.08) + .15;
+    return V1.set(p.x + Math.cos(g) * D, p.y + p.taille * .12, p.z + Math.sin(g) * D);
+  }
   function cameraPoisson(dt) {
     const cap = P.cap, tang = P.tang, ct = Math.cos(tang);
     const fx = Math.cos(cap) * ct, fy = Math.sin(tang), fz = Math.sin(cap) * ct;
-    if (oeil) {
+    const but = epinglee ? 1 : 0;
+    if (decale !== but) {   // le poisson se décale pour laisser la place à la fiche
+      decale = Math.abs(but - decale) < .01 || !camPrete ? but : melange(decale, but, 1 - Math.exp(-dt * 5));
+      const W = innerWidth, H = innerHeight;
+      if (decale) cam.setViewOffset(W, H, W < H ? 0 : W * .1 * decale, W < H ? H * .12 * decale : 0, W, H); else cam.clearViewOffset();
+    }
+    if (epinglee) {
+      const p = epinglee; tPrise += dt;
+      gros(p, cotePrise, calme ? .25 : Math.sin(tPrise * .45) * .55);
+      V1.y = Math.max(V1.y, sol(V1.x, V1.z) * EXAG_POISSON + .3);
+      if (!camPrete) camP.copy(V1); else camP.lerp(V1, 1 - Math.exp(-dt * 4));
+      cam.position.copy(camP);
+      viseP.lerp(V1.set(p.x, p.y, p.z), camPrete ? 1 - Math.exp(-dt * 6) : 1);
+    } else if (oeil) {
       cam.position.set(P.x + Math.cos(P.cap) * .7, P.y + .12, P.z + Math.sin(P.cap) * .7);
       viseP.set(cam.position.x + fx, cam.position.y + fy, cam.position.z + fz);
     } else {
@@ -707,13 +879,14 @@ async function demarrer() {
     U.uT.value = t;
     if (mode === 'carte') orbite.update(dt);
     else {
-      nager(dt); animerAutres(dt); cameraPoisson(dt);
+      nager(dt); animerAutres(dt); animerPrises(dt); cameraPoisson(dt);
+      moi.visible = !oeil && !epinglee;
       poser(moi, 0, P.x, P.y, P.z, P.cap, P.tang, P.roulis, 1.7, P.phase, .55 + Math.min(.6, Math.abs(P.vit) / 14));
       moi.instanceMatrix.needsUpdate = true; moi.geometry.attributes.nage.needsUpdate = true;
       tableau(t);
     }
     cam.updateMatrixWorld();
-    etiquettes(); nommer();
+    etiquettes(); nommer(); situerPrises();
     rendu.render(scene, cam);
   }
 
@@ -743,14 +916,14 @@ async function demarrer() {
   }
   const suivre = () => { const veut = location.hash === '#poisson' ? 'poisson' : 'carte'; if (veut !== mode) changerMode(veut); };
   addEventListener('hashchange', suivre);
-  if (new URLSearchParams(location.search).has('test')) window.lac3d = { image, figer, lieux, habitants, vise, pas: nager, P, sol, postes, circuit, changerMode, placer, arreterVisite, cam, get guide() { return guide; } };
+  if (new URLSearchParams(location.search).has('test')) window.lac3d = { prises, allerVoir, priseSous, image, figer, lieux, habitants, vise, pas: nager, P, sol, postes, circuit, changerMode, placer, arreterVisite, cam, get guide() { return guide; } };
   else requestAnimationFrame(boucle);
   suivre();
   $('attente').classList.add('fini');
 }
 
 async function lire(nom) {
-  const r = await fetch(new URL(nom + '?v=20261224', import.meta.url));
+  const r = await fetch(new URL(nom + '?v=20261224e', import.meta.url));
   if (!r.ok) throw new Error(nom + ' : HTTP ' + r.status);
   return r;
 }

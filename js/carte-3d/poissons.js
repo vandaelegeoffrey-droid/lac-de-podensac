@@ -5,7 +5,7 @@
 // hauts-fonds, sandres sur les cassures, silures dans les fosses…).
 // Ce n'est PAS un relevé de poissons : les emplacements sont imaginés.
 // ================================================================
-import { BufferGeometry, BufferAttribute } from './three-r188.min.js';
+import { BufferGeometry, BufferAttribute } from './three-r188.min.js?v=20261224e';
 
 // Profils : [x, dos, ventre, demi-largeur], tête en x = 0,5, longueur totale 1
 const CARPE = [[.5, .008, -.012, .012], [.47, .032, -.034, .03], [.42, .062, -.054, .046], [.35, .092, -.076, .06], [.26, .124, -.098, .072], [.14, .146, -.112, .078], [0, .138, -.106, .07], [-.12, .108, -.084, .054], [-.22, .072, -.058, .036], [-.30, .048, -.042, .022], [-.35, .044, -.04, .014]];
@@ -134,6 +134,91 @@ export function fabriquerPoisson(nomForme) {
   g.computeVertexNormals();
   return g;
 }
+
+// Nageoires de chaque forme, dans l'ordre de `voiles` (les paires comptent double)
+const PAIRES = ['pect', 'pect', 'ventrale', 'ventrale'];
+const NOMS_VOILES = { carpe: ['queue', 'dorsale', 'anale', ...PAIRES], miroir: ['queue', 'dorsale', 'anale', ...PAIRES], perche: ['queue', 'dorsale', 'dorsale2', 'anale', ...PAIRES], bass: ['queue', 'dorsale', 'dorsale2', 'anale', ...PAIRES],
+  brochet: ['queue', 'dorsale', 'anale', ...PAIRES], sandre: ['queue', 'dorsale', 'dorsale2', 'anale', ...PAIRES], esturgeon: ['queue', 'dorsale', 'anale', ...PAIRES] };
+
+/**
+ * Poisson d'une vraie prise, d'après les silhouettes relevées sur sa photo (outils/prises.py).
+ * coupe : [x, dos, ventre, u] de la queue au museau ; voiles : [x, y, u, v]. Les nageoires cachées
+ * sur la photo (mains, nageoires repliées) viennent de la forme type de l'espèce.
+ */
+export function fabriquerPrise({ forme, coupe, voiles, repliee }) {
+  const F = FORMES[forme], N = 24, p = [], uv = [], f = [], rel = [], ix = [], HR = 288 / 512;
+  const lire = (tab, x, k) => {   // interpolation dans un tableau trié par x croissant
+    let i = 1; while (i < tab.length - 1 && tab[i][0] < x) i++;
+    const a = tab[i - 1], b = tab[i], t = Math.min(1, Math.max(0, (x - a[0]) / (b[0] - a[0] || 1)));
+    return a[k] + (b[k] - a[k]) * t;
+  };
+  const type = [...F.coupe].reverse();
+  const large = x => lire(type, x, 3) * Math.min(1.25, Math.max(.8, (lire(coupe, x, 1) - lire(coupe, x, 2)) / (lire(type, x, 1) - lire(type, x, 2)))) ** .7;
+  const flanc = (x, y) => { const h = lire(coupe, x, 1), b = lire(coupe, x, 2), r = (2 * y - h - b) / (h - b || 1); return large(x) * Math.sqrt(Math.max(.08, 1 - r * r)); };
+  coupe.forEach(([x, h, b, u], i) => {
+    for (let k = 0; k < N; k++) {
+      const a = k / N * Math.PI * 2, s = Math.sin(a);
+      p.push(x, (h + b) / 2 + s * (h - b) / 2, Math.cos(a) * large(x)); uv.push(u * .996 + .002, (1 - s) / 2 * (HR - .008) + .004); f.push(0); rel.push(s);
+      if (i) { const q = (i - 1) * N, k2 = (k + 1) % N; ix.push(q + k, q + N + k, q + k2, q + k2, q + N + k, q + N + k2); }
+    }
+  });
+  const voile = (pts, uvs, centre) => {
+    const o = p.length / 3, z = pts.length - 1, mi = (a, b) => a.map((v, k) => (v + b[k]) / 2);
+    const c = mi(pts[0], pts[z]); if (centre) c[0] += .015;
+    [c, ...pts].forEach(v => { p.push(...v); f.push(1); rel.push(0); });
+    [mi(uvs[0], uvs[z]), ...uvs].forEach(v => uv.push(...v));
+    for (let i = 1; i < pts.length; i++) ix.push(o, o + i, o + i + 1);
+  };
+  const vues = new Set(voiles.map(v => v.nom));
+  voiles.forEach(({ nom, p: pts }) => {
+    const uvs = pts.map(q => [q[2], q[3]]);
+    if (nom !== 'pect' && nom !== 'ventrale') return voile(pts.map(q => [q[0], q[1], 0]), uvs, nom === 'queue');
+    const r = [(pts[0][0] + pts[pts.length - 1][0]) / 2, (pts[0][1] + pts[pts.length - 1][1]) / 2], b = lire(coupe, r[0], 2), z0 = flanc(r[0], Math.max(r[1], b)) * .92;
+    for (const s of [-1, 1]) voile(pts.map(q => [q[0], q[1], (z0 + Math.hypot(q[0] - r[0], q[1] - r[1]) * (nom === 'pect' ? .75 : .45)) * s]), uvs);
+  });
+  // aspect des nageoires manquantes : celui d'une nageoire visible, de la base à la pointe
+  const imiter = ordre => {
+    const m = ordre.map(n => voiles.find(v => v.nom === n)).find(Boolean).p;
+    return { base: [2, 3].map(k => (m[0][k] + m[m.length - 1][k]) / 2), pointe: m[m.length >> 1].slice(2) };
+  };
+  F.voiles.forEach(([pts, centre], i) => {
+    const nom = NOMS_VOILES[forme][i];
+    if (nom === 'pect' && forme === 'bass') return;      // déjà visible, plaquée sur le flanc
+    if (vues.has(nom) || (nom === 'dorsale2' && !vues.has('dorsale') && vues.has('dorsale2'))) return;
+    const haut = !nom || nom.startsWith('dorsale'), k = haut ? 1 : 2, a = pts[0], z = pts[pts.length - 1], r = a.map((v, j) => (v + z[j]) / 2);
+    const { base, pointe } = imiter(nom === 'pect' ? ['ventrale', 'anale', 'queue'] : ['anale', 'ventrale', 'pect', 'queue']);
+    const x0 = Math.min(...pts.map(q => q[0])), x1 = Math.max(...pts.map(q => q[0]));
+    const portee = Math.max(...pts.map(q => Math.hypot(q[0] - r[0], q[1] - r[1])));
+    voile(pts.map(q => {
+      const x = Math.max(q[0], coupe[0][0]);
+      return [q[0], q[1] + (nom === 'queue' ? (coupe[0][1] + coupe[0][2]) / 2 : lire(coupe, x, k) - lire(type, x, k)), q[2] ? q[2] / lire(type, r[0], 3) * large(r[0]) : 0];
+    }), pts.map((q, j) => {
+      const t = Math.hypot(q[0] - r[0], q[1] - r[1]) / portee;
+      if (nom === 'dorsale' && repliee >= 0) return [(repliee + .06 + .88 * (q[0] - x0) / (x1 - x0)) * 200 / 1024, HR + (1 - HR) * (.95 - .9 * t)];
+      if (haut) return [lire(coupe, Math.min(.2, q[0]), 3), .03 + .05 * t];
+      return [base[0] + (pointe[0] - base[0]) * t * .6, base[1] + (pointe[1] - base[1]) * t * .6 + (j / pts.length - .5) * .03];
+    }), centre);
+  });
+  (F.barbes || []).forEach(([x, y, z, dx, dy]) => [-1, 1].forEach(s => {
+    const o = p.length / 3, d = lire(coupe, x, 2) - lire(type, x, 2);
+    p.push(x + .006, y + d, z * s, x - .006, y + d, z * s, x - dx, y + d - dy, z * 1.7 * s); uv.push(.9, HR * .8, .9, HR * .8, .9, HR * .8); f.push(1, 1, 1); rel.push(0, 0, 0); ix.push(o, o + 1, o + 2);
+  }));
+  const g = new BufferGeometry();
+  for (const [nom, tab, n] of [['position', p, 3], ['uv', uv, 2], ['nageoire', f, 1], ['rel', rel, 1]]) g.setAttribute(nom, new BufferAttribute(new Float32Array(tab), n));
+  g.setIndex(ix); g.computeVertexNormals();
+  return g;
+}
+
+export const SOMMET_PRISE = `
+  uniform vec2 uNage; attribute float nageoire; varying vec2 vUv; varying vec3 vN,vP; varying float vF;
+  void main(){ vec3 p=position; float q=.5-p.x; p.z+=sin(uNage.x-q*4.6)*uNage.y*q*q*.34;
+    vUv=uv; vF=nageoire; vec4 w=modelMatrix*vec4(p,1.); vP=w.xyz; vN=normalize(mat3(modelMatrix)*normal); gl_Position=projectionMatrix*viewMatrix*w; }`;
+export const couleurPrise = (fonctions, exag) => `
+  uniform sampler2D uRobe; uniform float uCamProf,uGain,uVise; varying vec2 vUv; varying vec3 vN,vP; varying float vF; ${fonctions}
+  void main(){ vec3 n=normalize(vN); if(!gl_FrontFacing) n=-n; vec3 c=texture2D(uRobe,vUv).rgb*uGain;
+    float l=.62+.5*max(0.,n.y*.75+.25)+.22*(1.-vF)*pow(max(0.,dot(n,normalize(vec3(-.3,.8,-.4)))),10.);
+    vec3 v=vP-cameraPosition; float r=length(v); c*=l*(1.+.3*uVise);
+    c*=exp(vP.y/${exag}.*vec3(.045,.012,.02)); gl_FragColor=vec4(mix(c,teinteEau(v.y/r,uCamProf),brume(r)),1.); }`;
 
 export const SOMMET_POISSON = `
   attribute vec3 teinte; attribute vec2 nage; attribute float nageoire, rel;

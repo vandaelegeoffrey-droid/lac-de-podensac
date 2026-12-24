@@ -20,7 +20,7 @@
   <link rel="icon" href="/favicon.ico" sizes="48x48">
   <link rel="icon" href="/images/favicon-192.png" type="image/png" sizes="192x192">
   <link rel="apple-touch-icon" href="images/apple-touch-icon.png">
-  <link rel="stylesheet" href="css/carte-3d.css?v=20261224c">
+  <link rel="stylesheet" href="css/carte-3d.css?v=20261224e">
 </head>
 <body data-mode="carte">
   <canvas id="scene" aria-label="Relief du fond du lac en 3D"></canvas>
@@ -70,9 +70,19 @@
     <p id="m-lieu"></p>
   </section>
   <div class="actions vue-poisson">
+    <button type="button" id="b-prises">Prises du lac</button>
     <button type="button" id="b-visite" aria-pressed="false">Visite guidée</button>
     <button type="button" id="b-oeil" aria-pressed="false">Œil du poisson</button>
   </div>
+  <!-- Fiche d'une vraie prise (survol, clic ou toucher) -->
+  <section class="panneau prise vue-poisson" id="prise" hidden aria-live="polite">
+    <button type="button" class="fermer" id="prise-fermer" aria-label="Fermer">✕</button>
+    <img id="prise-photo" alt="" width="640" height="300">
+    <h2 id="prise-nom"></h2>
+    <dl id="prise-faits"></dl>
+    <p class="source">Modélisé d'après cette photo, prise au lac.</p>
+    <button type="button" class="action" id="prise-suivante">Prise suivante</button>
+  </section>
   <div id="fleches" class="vue-poisson" role="group" aria-label="Diriger la nage">
     <button type="button" data-dir="0,1" aria-label="Monter"><svg viewBox="0 0 24 24"><path d="M5 15l7-7 7 7"/></svg></button>
     <button type="button" data-dir="-1,0" aria-label="Tourner à gauche"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
@@ -88,7 +98,7 @@
   <noscript><p class="secours">Cette carte a besoin de JavaScript. <a href="images/bathymetrie-lac.jpg">Voir le relevé en image</a></p></noscript>
 
   <script src="js/postes.js?v=20261214g"></script>
-  <script type="module" src="js/carte-3d/carte-3d.js?v=20261224d"></script>
+  <script type="module" src="js/carte-3d/carte-3d.js?v=20261224e"></script>
   <script src="js/visites.js?v=20261218" defer></script>
 </body>
 </html>
