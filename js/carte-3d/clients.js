@@ -1,0 +1,96 @@
+// ================================================================
+// Prises envoyées par les clients (ma-prise.html) : échanges avec la
+// base et format des fiches. Les prises ajoutées à la main sont, elles,
+// dans prises.js.
+//
+// Parcours d'une prise :
+//   ma-prise.html → prises/{id} (en attente, lisible par l'admin seul)
+//   admin « Publier » → public/clones            (liste des fiches, 1 lecture)
+//                     → public/clone-{id}        (peau du poisson, lue de près)
+//                     → public/clone-photo-{id}  (photo, lue à l'ouverture de la fiche)
+// ================================================================
+const BASE = 'https://firestore.googleapis.com/v1/projects/lac-de-podensac/databases/(default)/documents';
+const CLE = 'AIzaSyAa3VmJepGZa7tcqWZ5Q3-qB-lkumfLmuA';
+
+export const NOMS = {
+  commune: 'Carpe commune', miroir: 'Carpe miroir', lineaire: 'Carpe linéaire', koi: 'Carpe koï', amour: 'Amour blanc',
+  brochet: 'Brochet', sandre: 'Sandre', perche: 'Perche', bass: 'Black-bass', silure: 'Silure', baeri: 'Esturgeon baeri', noir: 'Esturgeon noir',
+};
+// Coefficient de forme (poids en g × 100 / longueur³ en cm) : sert à estimer une longueur ou un embonpoint
+export const CONDITION = { commune: 1.8, miroir: 2, lineaire: 2, koi: 1.8, amour: 1.3, brochet: .75, sandre: 1, perche: 1.5, bass: 1.6, silure: .75, baeri: .6, noir: .6 };
+
+const nombre = (v, a, b, d = 0) => (typeof v === 'number' && isFinite(v) ? Math.min(b, Math.max(a, v)) : d);
+const texte = (v, n) => String(v ?? '').replace(/[\u0000-\u001f\u007f\u200b-\u200f\u202a-\u202e]/g, ' ').trim().slice(0, n);
+export const idValide = id => /^[a-z0-9]{16}$/.test(id);
+export const imageValide = s => typeof s === 'string' && /^data:image\/(jpeg|webp|png);base64,[A-Za-z0-9+/=]+$/.test(s);
+
+/** Remet une fiche au propre : tout ce qui vient de la base passe par ici. Renvoie null si elle est inutilisable. */
+export function nettoyer(f) {
+  if (!f || !idValide(f.id) || !Object.hasOwn(NOMS, f.e)) return null;
+  return {
+    id: f.id, n: texte(f.n, 40) || 'Un pêcheur', e: f.e, d: /^20\d\d-\d\d-\d\d$/.test(f.d) ? f.d : '',
+    p: nombre(f.p, 0, 150), t: nombre(f.t, 0, 300), m: texte(f.m, 200),
+    x: nombre(f.x, -565, 565), z: nombre(f.z, -147, 147),
+    g: [0, 1, 2].map(i => nombre(f.g && f.g[i], .6, 1.6, 1)),
+  };
+}
+export const nouvelId = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), v => (v % 36).toString(36)).join('');
+
+/** « Poste 4 » → « Près du poste 4 » */
+export const presDe = nom => (/^Poste/.test(nom) ? 'Près du p' + nom.slice(1) : 'Près de ' + nom);
+/** Longueur en cm, estimée d'après le poids si le pêcheur ne l'a pas donnée. */
+export const longueur = f => f.t || (f.p ? Math.cbrt(f.p * 1e5 / CONDITION[f.e]) : 0);
+/** Embonpoint : 1 = poisson moyen de son espèce. */
+export const embonpoint = f => (f.t && f.p ? Math.min(1.25, Math.max(.8, Math.sqrt(f.p * 1e5 / f.t ** 3 / CONDITION[f.e]))) : 1);
+
+async function lirePublic(doc, champ) {
+  const r = await fetch(`${BASE}/public/${doc}?key=${CLE}`);
+  if (r.status === 404) return null;
+  if (!r.ok) throw new Error('Lecture impossible : HTTP ' + r.status);
+  return (await r.json()).fields?.[champ]?.stringValue ?? null;
+}
+export async function lireListe() {
+  const t = await lirePublic('clones', 'liste');
+  return t ? JSON.parse(t).map(nettoyer).filter(Boolean) : [];
+}
+export async function lireImage(id, quoi) {
+  if (!idValide(id)) return null;
+  const s = await lirePublic((quoi === 'photo' ? 'clone-photo-' : 'clone-') + id, quoi);
+  return imageValide(s) ? s : null;
+}
+/** Les règles autorisant l'envoi des prises sont-elles publiées ? (prises/version-regles n'existe pas : 404 = oui, 403 = non, autre = on ne sait pas) */
+export async function envoiOuvert() {
+  try { const s = (await fetch(`${BASE}/prises/version-regles?key=${CLE}`)).status; return s === 404 ? true : s === 403 ? false : null; } catch { return null; }
+}
+export async function envoyer(fiche, texture, photo) {
+  const nom = `projects/lac-de-podensac/databases/(default)/documents/prises/${fiche.id}`;
+  const champs = { statut: 'attente', fiche: JSON.stringify(fiche), texture, photo };
+  const r = await fetch(`${BASE}:commit?key=${CLE}`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ writes: [{
+      update: { name: nom, fields: Object.fromEntries(Object.entries(champs).map(([k, v]) => [k, { stringValue: v }])) },
+      updateTransforms: [{ fieldPath: 'creeLe', setToServerValue: 'REQUEST_TIME' }], currentDocument: { exists: false },
+    }] }),
+  });
+  if (!r.ok) throw Object.assign(new Error('Envoi refusé : HTTP ' + r.status), { statut: r.status });
+}
+
+// ── Mes prises : gardées sur l'appareil du pêcheur, pour qu'il voie nager son poisson tout de suite ──
+const CASE = 'lac_mes_prises';
+export function mesPrises() {
+  try {
+    return JSON.parse(localStorage.getItem(CASE) || '[]')
+      .map(p => ({ fiche: nettoyer(p.fiche), texture: p.texture, photo: p.photo, envoyee: !!p.envoyee }))
+      .filter(p => p.fiche && imageValide(p.texture));
+  } catch { return []; }
+}
+export function garder(prise) {
+  let liste = [prise, ...mesPrises().filter(p => p.fiche.id !== prise.fiche.id)].slice(0, 5);
+  while (liste.length) {
+    try { localStorage.setItem(CASE, JSON.stringify(liste)); return true; } catch { liste = liste.slice(0, -1); }
+  }
+  return false;
+}
+export function oublier(id) {
+  try { localStorage.setItem(CASE, JSON.stringify(mesPrises().filter(p => p.fiche.id !== id))); } catch { /* navigation privée */ }
+}

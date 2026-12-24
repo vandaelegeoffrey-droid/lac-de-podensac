@@ -72,10 +72,21 @@ body[data-mode="poisson"] #scene { cursor:pointer; }
 .prise dl:empty { display:none; }
 .prise dt { opacity:.75; } .prise dd { margin:0; font-weight:600; }
 .prise .source { margin:0 16px; font-size:.78rem; }
+.prise .mot { margin:0 16px 8px; font-size:.92rem; font-weight:400; overflow-wrap:anywhere; }
 .prise button { display:none; }
 .prise.epinglee { pointer-events:auto; right:16px; top:calc(230px + env(safe-area-inset-top)); }
 .prise.epinglee .action { display:block; width:calc(100% - 32px); margin:12px 16px 0; }
 .prise.epinglee .fermer { display:block; border-radius:0 0 0 14px; background:var(--verre); top:0; right:0; }
+.liste { z-index:7; right:16px; top:calc(78px + env(safe-area-inset-top)); width:320px; max-height:calc(100% - 130px); display:flex; flex-direction:column; gap:10px; background:var(--foret); }
+.liste h2 { font:600 1.2rem/1.2 Fraunces,Georgia,serif; margin:0; }
+.liste input { width:100%; min-height:44px; padding:0 14px; border:1px solid var(--trait); border-radius:10px; background:#0c221d; color:var(--creme); font:inherit; font-size:16px; }
+.liste input::placeholder { color:var(--creme); opacity:.75; }
+#liste-corps { overflow-y:auto; overscroll-behavior:contain; margin:0 -8px; }
+#liste-corps button { display:block; width:100%; min-height:44px; padding:8px; border:0; border-radius:8px; background:none; text-align:left; }
+#liste-corps button:hover { background:rgba(246,240,228,.1); }
+#liste-corps strong, #liste-corps span { display:block; overflow-wrap:anywhere; } #liste-corps span { font-size:.82rem; font-weight:400; }
+#liste-vide { margin:0; font-size:.92rem; }
+.liste .action { display:grid; place-items:center; flex:none; text-decoration:none; }
 #b-turbo { position:fixed; z-index:4; right:26px; bottom:calc(70px + env(safe-area-inset-bottom)); width:84px; height:84px; border-radius:50%; border:0; background:var(--ambre); color:var(--encre); font-weight:600; touch-action:none; user-select:none; -webkit-user-select:none; }
 @media (hover:hover) and (pointer:fine) { #b-turbo { display:none; } }
 
@@ -99,8 +110,9 @@ body[data-mode="poisson"] #scene { cursor:pointer; }
   .mesures strong { font-size:1.1rem; }
   .mesures span { font-size:.72rem; }
   .actions { right:10px; }
+  .liste { left:10px; right:10px; width:auto; max-height:calc(100% - 120px); }
   .prise.epinglee { left:10px; right:10px; width:auto; top:auto; bottom:calc(46px + env(safe-area-inset-bottom)); background:var(--foret); }
-  .prise.epinglee img { max-height:150px; }
+  .prise.epinglee img { max-height:110px; }
   .actions button { padding:0 13px; font-size:.86rem; }
 }
 @media (max-height:480px) {

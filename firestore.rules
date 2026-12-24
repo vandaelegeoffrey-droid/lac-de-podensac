@@ -32,6 +32,21 @@ service cloud.firestore {
       allow read, update, delete: if isAdmin();
     }
 
+    // Prises des clients (ma-prise.html) : le public peut seulement envoyer une prise
+    // à valider. Publiée depuis l'admin, elle est copiée dans « public ».
+    // « version-regles » n'existe pas : l'admin s'en sert pour savoir si ces règles sont en place.
+    match /prises/{id} {
+      allow get: if id == 'version-regles';
+      allow create: if id.matches('^[a-z0-9]{16}$')
+        && request.resource.data.keys().hasOnly(['statut', 'fiche', 'texture', 'photo', 'creeLe'])
+        && request.resource.data.statut == 'attente'
+        && request.resource.data.creeLe == request.time
+        && request.resource.data.fiche is string && request.resource.data.fiche.size() < 2000
+        && request.resource.data.texture is string && request.resource.data.texture.size() < 260000
+        && request.resource.data.photo is string && request.resource.data.photo.size() < 400000;
+      allow read, update, delete: if isAdmin();
+    }
+
     // Mesure d'audience (js/visites.js) : un document par jour (visites/AAAA-MM-JJ)
     // qui ne contient que des compteurs, sans aucune donnée personnelle.
     // Le public peut seulement incrémenter le compteur du jour ; lecture = admin.

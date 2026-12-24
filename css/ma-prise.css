@@ -1,0 +1,46 @@
+/* Formulaire « Ma prise » (ma-prise.html) */
+.mp { background: var(--gray-bg); }
+.mp-carte { background: var(--white); border-radius: 18px; padding: 28px; margin: 0 auto 20px; max-width: 1040px; scroll-margin-top: 96px; box-shadow: var(--shadow); }
+.mp-carte h2 { font-size: 1.4rem; margin: 0 0 8px; }
+.mp-carte > p { margin: 0 0 18px; color: var(--gray-dark); line-height: 1.6; }
+.mp .form-group label { text-transform: none; letter-spacing: 0; font-size: 0.92rem; }
+.mp .form-control { font-size: 1rem; min-height: 48px; }
+.mp .form-group:last-child { margin-bottom: 0; }
+.mp-depart, .mp-champs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 18px; }
+.mp-depart .form-group { margin-bottom: 0; }
+.mp-consigne { font-weight: 600; }
+.mp-etabli { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 18px; align-items: start; }
+.mp-etabli canvas { display: block; width: 100%; border-radius: 12px; }
+#mp-photo { background: #0c211c; touch-action: pan-y; cursor: crosshair; user-select: none; -webkit-user-select: none; }
+.mp-apercu { position: relative; background: linear-gradient(#4f9d8c, #12463f); border-radius: 12px; overflow: hidden; }
+#mp-3d { aspect-ratio: 4 / 3; }
+.mp-apercu p { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; padding: 20px; color: #fff; text-align: center; }
+.mp-outils { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.mp-outils button { min-height: 44px; padding: 0 16px; border: 1px solid var(--primary); border-radius: 999px; background: none; color: var(--dark); font: 600 0.9rem var(--font-body); cursor: pointer; }
+.mp-outils button[aria-pressed="true"] { background: var(--primary); color: #fff; }
+.mp-plan { overflow-x: auto; margin-top: 10px; border-radius: 12px; background: #dfe8d6; }
+.mp-plan > div { min-width: 700px; padding: 10px; }
+.mp-plan canvas { display: block; width: 100%; cursor: crosshair; touch-action: pan-x pan-y; }
+[data-theme="dark"] .mp-plan { background: #22332c; }
+.mp-lieu { margin: 8px 0 0; color: var(--gray-dark); }
+.mp-accord { display: flex; gap: 12px; align-items: flex-start; margin: 4px 0 18px; line-height: 1.55; cursor: pointer; }
+.mp-accord input { width: 22px; height: 22px; flex: none; margin: 1px 0 0; accent-color: var(--primary); }
+.mp-accord a { color: var(--primary); }
+[data-theme="dark"] .mp-accord a { color: var(--sage); }
+.mp-carte .mp-erreur { margin: 14px 0; color: var(--danger); font-weight: 600; }
+[data-theme="dark"] .mp-carte .mp-erreur { color: #ff9d92; }
+#mp-miennes ul { list-style: none; margin: 0; padding: 0; }
+#mp-miennes li { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; padding: 8px 0; }
+#mp-miennes a, #mp-miennes button { min-height: 44px; display: inline-flex; align-items: center; }
+#mp-miennes a { font-weight: 600; color: var(--primary); }
+[data-theme="dark"] #mp-miennes a { color: var(--sage); }
+#mp-miennes button { border: 0; background: none; padding: 0; color: var(--gray-dark); font: inherit; text-decoration: underline; cursor: pointer; }
+.mp-fini .btn { margin: 0 8px 8px 0; }
+.mp [hidden] { display: none !important; }
+@media (max-width: 760px) {
+  .mp-carte { padding: 20px 16px; }
+  .mp-etabli, .mp-depart { grid-template-columns: minmax(0, 1fr); }
+  .mp-depart { gap: 16px; }
+  .mp-outils button { padding: 0 13px; }
+}
+@media (max-width: 460px) { .mp-champs { gap: 0 12px; } }

@@ -10,6 +10,7 @@ import { BufferGeometry, BufferAttribute } from './three-r188.min.js?v=20261224e
 // Profils : [x, dos, ventre, demi-largeur], tête en x = 0,5, longueur totale 1
 const CARPE = [[.5, .008, -.012, .012], [.47, .032, -.034, .03], [.42, .062, -.054, .046], [.35, .092, -.076, .06], [.26, .124, -.098, .072], [.14, .146, -.112, .078], [0, .138, -.106, .07], [-.12, .108, -.084, .054], [-.22, .072, -.058, .036], [-.30, .048, -.042, .022], [-.35, .044, -.04, .014]];
 const MIROIR = CARPE.map(([x, h, b, l]) => { const k = 1 + .16 * Math.exp(-(((x - .1) / .2) ** 2)); return [x, h * k, b * k, l * (k + .04)]; });
+const AMOUR = CARPE.map(([x, h, b, l]) => [x, h * .74, b * .78, l * .92]);
 
 /** Voiles (nageoires) : listes de points du bord d'attaque vers l'arrière, remplies en éventail. */
 const queueFourche = (x, h, e = .5) => [[[x, h * .3, 0], [x - .07, h * .75, 0], [-e - .01, h * 1.12, 0], [-e + .06, 0, 0], [-e - .01, -h * 1.05, 0], [x - .07, -h * .7, 0], [x, -h * .3, 0]], true];
@@ -19,6 +20,7 @@ const paire = (x, y, z, l, t) => [-1, 1].map(s => [[[x, y, z * s], [x - l * .45,
 const FORMES = {
   carpe: { coupe: CARPE, oeil: [.395, .028, .018], voiles: [queueFourche(-.34, .135), [[[.15, .14, 0], [.11, .215, 0], [.02, .195, 0], [-.1, .16, 0], [-.17, .125, 0], [-.15, .09, 0], [0, .12, 0]]], [[[-.16, -.06, 0], [-.21, -.125, 0], [-.27, -.115, 0], [-.24, -.045, 0]]], ...paire(.27, -.07, .055, .13, .05), ...paire(.05, -.1, .035, .1, .05)], barbes: [[.475, -.02, .02, .03, .045], [.46, -.024, .028, .02, .03]] },
   miroir: { coupe: MIROIR, oeil: [.395, .03, .018], voiles: [queueFourche(-.34, .14), [[[.15, .16, 0], [.11, .245, 0], [.02, .222, 0], [-.1, .175, 0], [-.18, .13, 0], [-.15, .09, 0], [0, .14, 0]]], [[[-.16, -.06, 0], [-.21, -.13, 0], [-.27, -.12, 0], [-.24, -.045, 0]]], ...paire(.27, -.075, .058, .14, .055), ...paire(.05, -.115, .038, .11, .05)], barbes: [[.475, -.02, .02, .03, .045], [.46, -.024, .028, .02, .03]] },
+  amour: { coupe: AMOUR, oeil: [.41, .012, .016], voiles: [queueFourche(-.34, .13), [[[.06, .1, 0], [.03, .185, 0], [-.04, .15, 0], [-.07, .085, 0]]], [[[-.17, -.045, 0], [-.21, -.11, 0], [-.27, -.09, 0], [-.25, -.035, 0]]], ...paire(.27, -.055, .05, .13, .05), ...paire(.03, -.08, .032, .1, .05)] },
   perche: { coupe: [[.5, .008, -.014, .012], [.45, .036, -.042, .03], [.37, .074, -.068, .044], [.26, .126, -.094, .054], [.12, .134, -.104, .055], [-.02, .112, -.094, .047], [-.16, .076, -.068, .032], [-.28, .043, -.04, .019], [-.36, .034, -.032, .011]], oeil: [.405, .03, .023], voiles: [queueFourche(-.35, .11), [[[.24, .12, 0], [.2, .225, 0], [.12, .235, 0], [.02, .165, 0], [-.04, .1, 0]]], [[[-.05, .1, 0], [-.08, .165, 0], [-.2, .115, 0], [-.22, .055, 0]]], [[[-.12, -.075, 0], [-.16, -.15, 0], [-.23, -.115, 0], [-.23, -.05, 0]]], ...paire(.24, -.04, .05, .12, .04), ...paire(.18, -.095, .03, .1, .06)] },
   bass: { coupe: [[.5, .012, -.03, .016], [.45, .04, -.06, .038], [.36, .078, -.085, .054], [.24, .115, -.1, .062], [.1, .12, -.104, .06], [-.05, .102, -.092, .05], [-.18, .072, -.066, .034], [-.29, .048, -.045, .02], [-.36, .044, -.042, .012]], oeil: [.41, .032, .02], voiles: [queueFourche(-.35, .115), [[[.16, .115, 0], [.12, .165, 0], [.03, .16, 0], [-.03, .125, 0], [-.03, .09, 0]]], [[[-.03, .09, 0], [-.07, .185, 0], [-.17, .15, 0], [-.21, .06, 0]]], [[[-.1, -.075, 0], [-.14, -.155, 0], [-.21, -.12, 0], [-.22, -.05, 0]]], ...paire(.24, -.05, .056, .12, .04), ...paire(.17, -.1, .03, .1, .045)] },
   brochet: { coupe: [[.5, .012, -.018, .024], [.45, .017, -.024, .03], [.38, .024, -.03, .032], [.31, .042, -.042, .038], [.18, .062, -.056, .044], [0, .068, -.064, .046], [-.15, .064, -.06, .04], [-.27, .045, -.044, .026], [-.37, .028, -.028, .011]], oeil: [.355, .026, .014], voiles: [queueFourche(-.36, .1), [[[-.14, .062, 0], [-.18, .135, 0], [-.27, .12, 0], [-.29, .04, 0]]], [[[-.17, -.055, 0], [-.21, -.13, 0], [-.28, -.11, 0], [-.3, -.035, 0]]], ...paire(.26, -.045, .034, .1, .03), ...paire(-.02, -.06, .03, .09, .035)] },
@@ -34,6 +36,7 @@ export const ESPECES = {
   miroir: { nom: 'Carpe miroir', forme: 'miroir', motif: 2, taille: [1, 1.7], teintes: [[.55, .42, .24], [.48, .37, .22], [.62, .46, .24]], vit: 1.3 },
   commune: { nom: 'Carpe commune', forme: 'carpe', motif: 0, taille: [.9, 1.7], teintes: [[.52, .42, .2], [.44, .37, .22], [.58, .47, .22]], vit: 1.5 },
   koi: { nom: 'Carpe koï', forme: 'carpe', motif: 3, taille: [.8, 1.2], teintes: [[.95, .42, .12], [.92, .3, .12]], vit: 1.4 },
+  amour: { nom: 'Amour blanc', forme: 'amour', motif: 0, taille: [1.2, 1.9], teintes: [[.56, .5, .3]], vit: 1.4 },
   perche: { nom: 'Perche', forme: 'perche', motif: 4, taille: [.6, .95], teintes: [[.5, .55, .24], [.45, .52, .26]], vit: 1.8 },
   bass: { nom: 'Black-bass', forme: 'bass', motif: 5, taille: [.8, 1.2], teintes: [[.4, .5, .24], [.44, .5, .28]], vit: 1.3 },
   brochet: { nom: 'Brochet', forme: 'brochet', motif: 6, taille: [1.6, 2.3], teintes: [[.4, .48, .22], [.36, .44, .22]], vit: .35 },
@@ -137,7 +140,7 @@ export function fabriquerPoisson(nomForme) {
 
 // Nageoires de chaque forme, dans l'ordre de `voiles` (les paires comptent double)
 const PAIRES = ['pect', 'pect', 'ventrale', 'ventrale'];
-const NOMS_VOILES = { carpe: ['queue', 'dorsale', 'anale', ...PAIRES], miroir: ['queue', 'dorsale', 'anale', ...PAIRES], perche: ['queue', 'dorsale', 'dorsale2', 'anale', ...PAIRES], bass: ['queue', 'dorsale', 'dorsale2', 'anale', ...PAIRES],
+const NOMS_VOILES = { carpe: ['queue', 'dorsale', 'anale', ...PAIRES], miroir: ['queue', 'dorsale', 'anale', ...PAIRES], amour: ['queue', 'dorsale', 'anale', ...PAIRES], silure: ['queue', 'dorsale', 'anale', ...PAIRES], perche: ['queue', 'dorsale', 'dorsale2', 'anale', ...PAIRES], bass: ['queue', 'dorsale', 'dorsale2', 'anale', ...PAIRES],
   brochet: ['queue', 'dorsale', 'anale', ...PAIRES], sandre: ['queue', 'dorsale', 'dorsale2', 'anale', ...PAIRES], esturgeon: ['queue', 'dorsale', 'anale', ...PAIRES] };
 
 /**
