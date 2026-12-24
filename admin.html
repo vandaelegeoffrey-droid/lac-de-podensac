@@ -1242,7 +1242,7 @@
       <div class="admin-nav__right">
         <span class="admin-user" id="admin-user-email"></span>
         <button type="button" id="admin-install-btn" onclick="installAdminApp()" style="display:none;font-size:0.75rem;padding:4px 8px;border-radius:6px;border:1px solid #3d8a80;background:#3d8a80;color:#fff;cursor:pointer;white-space:nowrap;">📲 Installer l'appli</button>
-        <span id="admin-version" title="Version de l'admin chargée" style="font-size:0.68rem;opacity:0.6;white-space:nowrap;">v 2026-12-22 · 10h30</span>
+        <span id="admin-version" title="Version de l'admin chargée" style="font-size:0.68rem;opacity:0.6;white-space:nowrap;">v 2026-12-24 · 11h00</span>
         <button class="btn-logout" id="messages-btn" onclick="openMessagesModal()">✉️ Messages<span id="messages-badge" style="display:none;margin-left:5px;background:#d64541;color:#fff;border-radius:10px;padding:0 6px;font-size:0.7rem;font-weight:700;"></span></button>
         <button class="btn-logout" id="clients-btn" onclick="openClientsModal()">👤 Clients</button>
         <button class="btn-logout" id="partners-btn" onclick="openPartnersModal()">🤝 Partenaires</button>
@@ -1307,6 +1307,15 @@
             <button onclick="addIcsSource()" style="padding:7px 14px;border:1px dashed #3d8a80;border-radius:8px;background:#f0faf9;color:#3d8a80;cursor:pointer;font-size:0.82rem;">+ Ajouter une source</button>
             <button onclick="addIcsSource('Rent a Lake – nuitées','postes-1-6')" style="padding:7px 14px;border:1px dashed #1e6fd9;border-radius:8px;background:#f0f6ff;color:#1e6fd9;cursor:pointer;font-size:0.82rem;">+ Rent a Lake (nuitées → postes 1 à 6)</button>
             <button onclick="addIcsSource('Rent a Lake – carnassier','carnassier')" style="padding:7px 14px;border:1px dashed #1e6fd9;border-radius:8px;background:#f0f6ff;color:#1e6fd9;cursor:pointer;font-size:0.82rem;">+ Rent a Lake (journée → zone carnassier)</button>
+          </div>
+          <div style="background:#f6f9fc;border:1px solid #dbe6f3;border-radius:10px;padding:10px 12px;margin-bottom:14px;">
+            <div style="font-size:0.82rem;font-weight:600;color:#1553a8;margin-bottom:4px;">🔌 Relais calendriers (recommandé)</div>
+            <div style="font-size:0.74rem;color:#555;margin-bottom:8px;">Le navigateur n'a pas le droit de lire directement les calendriers de Rent a Lake ou Pitchup. Les relais publics gratuits sont souvent en panne. Votre propre relais Google (gratuit, 5 minutes une seule fois) règle le problème : copiez le code, collez-le sur <a href="https://script.google.com" target="_blank" rel="noopener">script.google.com</a> (Nouveau projet), puis Déployer → Nouveau déploiement → Application Web, accès « Tout le monde », et collez ici l'URL obtenue (elle finit par /exec).</div>
+            <div style="display:flex;flex-wrap:wrap;gap:8px;">
+              <input type="url" id="ics-relay-input" placeholder="https://script.google.com/macros/s/…/exec" oninput="setIcsRelay(this.value)"
+                style="flex:1 1 220px;padding:7px 10px;border:1px solid #ddd;border-radius:7px;font-size:0.82rem;">
+              <button type="button" onclick="copyIcsRelayCode(this)" style="padding:7px 12px;border:1px solid #1e6fd9;border-radius:7px;background:#fff;color:#1e6fd9;cursor:pointer;font-size:0.8rem;">📋 Copier le code du relais</button>
+            </div>
           </div>
           <div style="font-size:0.75rem;color:#999;margin-bottom:14px;">Rent a Lake : dans votre espace Rentalake, onglet « Calendrier et prix », section « Associer un calendrier », copiez le lien Rentalake de chaque annonce et collez-le ici (une ligne par annonce). Les sources sont enregistrées dans votre compte (téléphone et ordinateur). Synchro auto à l'ouverture de l'admin.</div>
           <hr style="border:none;border-top:1px solid #eee;margin:4px 0 14px;">
@@ -4302,8 +4311,15 @@
     'https://corsproxy.io/?url=',
     'https://api.allorigins.win/raw?url=',
     'https://api.codetabs.com/v1/proxy/?quest=',
-    'https://thingproxy.freeboard.io/fetch/',
   ];
+  // Relais personnel (Google Apps Script de Geoffrey, voir outils/relais-calendriers.gs) : essayé en premier
+  let _icsRelay = localStorage.getItem('ics_relay') || '';
+  function getIcsRelay() { return _icsRelay; }
+  function setIcsRelay(v) {
+    _icsRelay = String(v || '').trim();
+    localStorage.setItem('ics_relay', _icsRelay);
+    saveIcsSources(getIcsSources());
+  }
 
   // Sources par défaut (Pitchup pré-configuré)
   const ICS_DEFAULTS = [
@@ -4348,7 +4364,7 @@
     clearTimeout(saveIcsSources._t);
     saveIcsSources._t = setTimeout(() => {
       db.collection('config').doc('icsSources')
-        .set({ sources: _icsSourcesCache, updatedAt: firebase.firestore.FieldValue.serverTimestamp() })
+        .set({ sources: _icsSourcesCache, relay: _icsRelay, updatedAt: firebase.firestore.FieldValue.serverTimestamp() })
         .catch(e => console.warn('[ICS] Sources non enregistrées en ligne:', e.message));
     }, 600);
   }
@@ -4359,6 +4375,7 @@
       if (doc.exists && Array.isArray(doc.data().sources)) {
         _icsSourcesCache = normalizeIcsSources(doc.data().sources);
         localStorage.setItem(ICS_SOURCES_KEY, JSON.stringify(_icsSourcesCache));
+        if (typeof doc.data().relay === 'string') { _icsRelay = doc.data().relay; localStorage.setItem('ics_relay', _icsRelay); }
       } else {
         saveIcsSources(getIcsSources());
       }
@@ -4384,7 +4401,21 @@
     if (e.target === document.getElementById('ics-modal')) closeIcsModal();
   });
 
+  async function copyIcsRelayCode(btn) {
+    try {
+      const code = await (await fetch('outils/relais-calendriers.gs?v=' + Date.now())).text();
+      await navigator.clipboard.writeText(code);
+      btn.textContent = '✅ Code copié';
+    } catch (e) {
+      window.open('outils/relais-calendriers.gs', '_blank');
+      btn.textContent = '📄 Code ouvert dans un onglet';
+    }
+    setTimeout(() => { btn.textContent = '📋 Copier le code du relais'; }, 3000);
+  }
+
   function renderIcsSources() {
+    const relayInput = document.getElementById('ics-relay-input');
+    if (relayInput && document.activeElement !== relayInput) relayInput.value = getIcsRelay();
     const sources = getIcsSources();
     const container = document.getElementById('ics-sources-list');
     container.innerHTML = sources.map((s, i) => `
@@ -4598,18 +4629,35 @@
     if (!src.url) return { added:0, updated:0, errors:0, parsed:0, label: src.label };
     // webcal:// → https://
     const url = src.url.replace(/^webcals?:\/\//i, 'https://').replace('://m-www.pitchup.com', '://www.pitchup.com');
-    let text, lastErr = '';
-    for (const proxy of ICS_PROXIES) {
+    let text;
+    const errs = [];
+    const relay = getIcsRelay();
+    const tries = [
+      ...(relay ? [{ name: 'relais', href: relay + (relay.includes('?') ? '&' : '?') + 'url=' + encodeURIComponent(url) }] : []),
+      ...ICS_PROXIES.map(p => ({ name: p.split('/')[2], href: p + encodeURIComponent(url) })),
+    ];
+    for (const t of tries) {
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), 12000);
       try {
-        const res = await fetch(proxy + encodeURIComponent(url));
-        if (!res.ok) { lastErr = `HTTP ${res.status} (${proxy.split('/')[2]})`; continue; }
-        const t = await res.text();
-        if (!/BEGIN:VCALENDAR/i.test(t)) { lastErr = `réponse invalide (${proxy.split('/')[2]})`; continue; }
-        text = t;
+        const res = await fetch(t.href, { signal: ctrl.signal });
+        if (!res.ok) { errs.push(`${t.name} : HTTP ${res.status}`); continue; }
+        const body = await res.text();
+        if (!/BEGIN:VCALENDAR/i.test(body)) {
+          const m = /^ERREUR:\s*(.*)/.exec(body.trim());
+          errs.push(`${t.name} : ${m ? m[1] : 'réponse qui n\'est pas un calendrier'}`);
+          continue;
+        }
+        text = body;
         break;
-      } catch(e) { lastErr = `${e.message} (${proxy.split('/')[2]})`; }
+      } catch(e) {
+        errs.push(`${t.name} : ${e.name === 'AbortError' ? 'trop lent' : 'injoignable'}`);
+      } finally { clearTimeout(timer); }
     }
-    if (!text) return { added:0, updated:0, errors:1, parsed:0, label: src.label, err: lastErr };
+    if (!text) {
+      const conseil = relay ? '' : ' → installez le relais calendriers (voir plus haut)';
+      return { added:0, updated:0, errors:1, parsed:0, label: src.label, err: `lecture impossible (${errs.join(', ')})${conseil}` };
+    }
     return syncFromText(text, src);
   }
 
