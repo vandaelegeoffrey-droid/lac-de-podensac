@@ -10,6 +10,7 @@ import {
   Mesh, InstancedMesh, InstancedBufferAttribute, Points, Vector3, Matrix4, Quaternion, Euler,
   CatmullRomCurve3, DoubleSide, BackSide, SphereGeometry, OrbitControls,
 } from './three-r188.min.js';
+import { ESPECES, PEUPLEMENT, NOMS_LIEUX, trouverLieux, fabriquerPoisson, formeDe, SOMMET_POISSON, couleurPoisson } from './poissons.js?v=20261224c';
 
 const $ = id => document.getElementById(id);
 const borne = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -141,7 +142,7 @@ async function demarrer() {
           vec3 n2=normalize(n+vec3(bruit(vP.xz*2.)-.5,0.,bruit(vP.xz*2.+31.)-.5)*.5);
           float l=.34+.8*max(0.,dot(n2,normalize(vec3(-.3,.9,-.25))));
           c*=l; c+=vec3(.55,.62,.42)*caust(vP.xz*.42)*exp(-d*.24)*.75;
-          c*=exp(-d*vec3(.13,.05,.065)*.75);
+          c*=exp(-d*vec3(.13,.05,.065)*.7);
           vec3 v=vP-cameraPosition; float r=length(v);
           c=mix(c,teinteEau(v.y/r,uCamProf),brume(r));
         }
@@ -217,43 +218,37 @@ async function demarrer() {
   }));
   plancton.frustumCulled = false;
 
-  // ── Carpes ───────────────────────────────────────────────────
-  const geoCarpe = fabriquerCarpe();
-  const matCarpe = mat({
-    side: DoubleSide,
-    vertexShader: `
-      attribute vec3 teinte; attribute vec2 nage; attribute float nageoire; uniform float uT;
-      varying vec3 vL,vN,vP,vTe; varying float vF;
-      void main(){ vec3 p=position; float q=.5-p.x; p.z+=sin(nage.x-q*4.6)*nage.y*q*q*.34;
-        vL=position; vF=nageoire; vTe=teinte; vec4 w=modelMatrix*instanceMatrix*vec4(p,1.); vP=w.xyz;
-        vN=normalize(mat3(instanceMatrix)*normal); gl_Position=projectionMatrix*viewMatrix*w; }`,
-    fragmentShader: `uniform float uCamProf; varying vec3 vL,vN,vP,vTe; varying float vF; ${GLSL_BRUIT}${GLSL_EAU}
-      void main(){ vec3 n=normalize(vN); if(!gl_FrontFacing) n=-n;
-        vec3 c=mix(vTe*vec3(1.35,1.3,1.1)+.1,vTe*.5,smoothstep(-.09,.13,vL.y));
-        if(vF<.5){ vec2 e=vec2(vL.x*34.,vL.y*34.); e.x+=.5*mod(floor(e.y),2.); vec2 g=fract(e)-.5;
-            float ecaille=smoothstep(.2,.62,length(g+vec2(.12,0.))); c*=1.-.32*ecaille*smoothstep(.31,.24,vL.x);
-            c*=1.-.35*smoothstep(.012,.0,abs(vL.x-.265+vL.y*vL.y*3.))*step(abs(vL.y),.1);
-            float o=length(vec2(vL.x-.395,vL.y-.028)); c=mix(c,vec3(.75,.62,.28),smoothstep(.02,.016,o)); c=mix(c,vec3(.02),smoothstep(.013,.010,o));
-        } else c*=.78+.07*sin(vL.y*130.+vL.x*60.);
-        float l=.45+.65*max(0.,n.y*.75+.25)+.25*pow(max(0.,dot(n,normalize(vec3(-.3,.8,-.4)))),8.);
-        c*=l; vec3 v=vP-cameraPosition; float r=length(v);
-        c*=exp(vP.y/${EXAG_POISSON}.*vec3(.10,.03,.045)); gl_FragColor=vec4(mix(c,teinteEau(v.y/r,uCamProf),brume(r)),1.); }`,
-  });
-  const NC = tactile ? 26 : 40;
-  const bancs = new InstancedMesh(geoCarpe.clone(), matCarpe, NC);
-  const moi = new InstancedMesh(geoCarpe, matCarpe, 1);
-  for (const [m, n] of [[bancs, NC], [moi, 1]]) {
-    m.frustumCulled = false;
-    m.geometry.setAttribute('teinte', new InstancedBufferAttribute(new Float32Array(n * 3), 3));
-    m.geometry.setAttribute('nage', new InstancedBufferAttribute(new Float32Array(n * 2), 2));
+  // ── Poissons ─────────────────────────────────────────────────
+  const lieux = trouverLieux(sol, LX, LZ);
+  const NB_ESCORTE = tactile ? 8 : 12;      // carpes de passage, qui restent autour du visiteur
+  const habitants = [];
+  const naitre = (espece, plus) => {
+    const E = ESPECES[espece], h = Math.random();
+    return { espece, E, x: 0, y: 0, z: 0, cap: Math.random() * 6.3, vire: 0, vit: E.vit, taille: melange(E.taille[0], E.taille[1], h * h), phase: Math.random() * 9, ne: false,
+      teinte: E.teintes[Math.random() * E.teintes.length | 0], ...plus };
+  };
+  {
+    const rang = {};
+    lieux.forEach(l => {
+      const choix = PEUPLEMENT[l.type], groupe = choix[(rang[l.type] = (rang[l.type] ?? -1) + 1) % choix.length];
+      groupe.forEach(([espece, n, alt, r]) => { for (let i = 0; i < n; i++) habitants.push(naitre(espece, { lieu: l, alt: alt * (.7 + Math.random() * .7), r })); });
+    });
+    for (let i = 0; i < NB_ESCORTE; i++) habitants.push(naitre(['commune', 'miroir', 'commune', 'lineaire', 'commune', 'koi'][i % 6], { lieu: null, alt: .5 + Math.random() * 2.2 }));
   }
-  moi.geometry.attributes.teinte.array.set([.80, .55, .24]);
-  const TEINTES = [[.48, .40, .22], [.42, .37, .24], [.55, .45, .22], [.36, .34, .24], [.60, .50, .28], [.45, .38, .2]];
-  const autres = Array.from({ length: NC }, (_, i) => {
-    const koi = i % 13 === 5;
-    bancs.geometry.attributes.teinte.array.set(koi ? [.92, .42, .14] : TEINTES[i % TEINTES.length], i * 3);
-    return { x: 0, y: 0, z: 0, cap: 0, vire: 0, vit: 1, taille: .8 + Math.random() * 1, phase: Math.random() * 9, alt: .5 + Math.random() * 2.5, ne: false };
-  });
+  function banc(espece, n) {
+    const E = ESPECES[espece], g = fabriquerPoisson(E.forme);
+    g.setAttribute('teinte', new InstancedBufferAttribute(new Float32Array(n * 3), 3));
+    g.setAttribute('nage', new InstancedBufferAttribute(new Float32Array(n * 2), 2));
+    const m = new InstancedMesh(g, mat({ side: DoubleSide, uniforms: { uMotif: { value: E.motif } }, vertexShader: SOMMET_POISSON,
+      fragmentShader: couleurPoisson(GLSL_BRUIT + GLSL_EAU, formeDe(espece), EXAG_POISSON) }), n);
+    m.frustumCulled = false; m.count = 0;
+    return m;
+  }
+  const bancs = {};
+  Object.keys(ESPECES).forEach(e => { const n = habitants.filter(h => h.espece === e).length; if (n) bancs[e] = banc(e, n); });
+  const moi = banc('lineaire', 1);          // le visiteur : une belle miroir linéaire
+  moi.count = 1;
+  moi.geometry.attributes.teinte.array.set([.74, .5, .24]);
 
   // ── Herbiers (décor) : seulement en eau peu profonde ─────────
   const herbes = (() => {
@@ -293,7 +288,7 @@ async function demarrer() {
     m.frustumCulled = false;
     return m;
   })();
-  const sousEau = [dome, plafond, plancton, bancs, moi, herbes];
+  const sousEau = [dome, plafond, plancton, ...Object.values(bancs), moi, herbes];
   sousEau.forEach(o => { o.visible = false; scene.add(o); });
 
   // ── Postes ───────────────────────────────────────────────────
@@ -388,7 +383,6 @@ async function demarrer() {
 
   // ── Le poisson ───────────────────────────────────────────────
   const P = { x: 0, y: -4, z: 0, cap: 0, tang: 0, vit: 0, phase: 0, roulis: 0 };   // y en unités de la scène (accentué)
-  const regard = { cap: 0, tang: 0, t: 0 };       // coup d'œil pendant la visite guidée
   const camP = new Vector3(), viseP = new Vector3();
   let mode = 'carte', oeil = false, guide = null, camPrete = false;
 
@@ -401,6 +395,16 @@ async function demarrer() {
     }).filter(Boolean);
     if (pts.length < 4) pts.splice(0, 9, ...[-.35, -.1, .15, .35, .1, -.15].map((k, i) => ({ x: LX * k, z: axeMilieu(LX * k) + (i < 3 ? 22 : -22) })));
     pts.push({ x: -LX * .2, z: axeMilieu(-LX * .2) });
+    // petit détour par les hauts-fonds, fosses et cassures proches du trajet
+    const libres = new Set(lieux);
+    for (let i = 0; i < pts.length; i++) {
+      const a = pts[i], b = pts[(i + 1) % pts.length], ab = Math.hypot(b.x - a.x, b.z - a.z);
+      const vus = [...libres].map(l => ({ l, t: ((l.x - a.x) * (b.x - a.x) + (l.z - a.z) * (b.z - a.z)) / (ab * ab), det: Math.hypot(l.x - a.x, l.z - a.z) + Math.hypot(l.x - b.x, l.z - b.z) - ab }))
+        .filter(v => v.t > .12 && v.t < .88 && v.det < 22 && -v.l.d < -2.2).sort((u, v) => u.t - v.t);
+      let dernier = -1; const ajout = [];
+      vus.forEach(v => { if ((v.t - dernier) * ab > 38) { dernier = v.t; ajout.push({ x: v.l.x, z: v.l.z }); libres.delete(v.l); } });
+      pts.splice(i + 1, 0, ...ajout); i += ajout.length;
+    }
     const c = new CatmullRomCurve3(pts.map(p => new Vector3(p.x, 0, p.z)), true, 'centripetal');
     c.arcLengthDivisions = 600;
     return c;
@@ -410,8 +414,8 @@ async function demarrer() {
   function placer(m) {
     P.x = m.x; P.z = m.z; P.cap = m.cap || 0; P.tang = 0; P.vit = 0; P.roulis = 0;
     P.y = melange(sol(P.x, P.z), 0, .4) * EXAG_POISSON;
-    regard.cap = regard.tang = 0; camPrete = false;
-    autres.forEach(a => { a.ne = false; });
+    camPrete = false;
+    habitants.forEach(a => { a.ne = false; });
   }
   function lancerVisite(depuisIci) {
     let s = 0;
@@ -426,7 +430,6 @@ async function demarrer() {
   function arreterVisite() {
     if (!guide) return;
     guide = null; $('b-visite').setAttribute('aria-pressed', 'false');
-    P.cap += regard.cap; P.tang = borne(P.tang + regard.tang, -1.1, 1.1); regard.cap = regard.tang = 0;
     astucePoisson('À vous de nager !', 2500);
   }
   let minuterie;
@@ -451,11 +454,11 @@ async function demarrer() {
       U.uSous.value = sous ? 1 : 0;
       U.uExag.value = sous ? EXAG_POISSON : +$('exag').value;
       cam.near = sous ? .08 : 2; cam.far = sous ? 1200 : 4000;
-      touches.clear(); manche.x = manche.y = 0; turbo = false;
+      touches.clear(); vise.tenu = null; vise.fin = 0; turbo = false;
       if (sous) {
         cam.fov = innerWidth < innerHeight ? 76 : 64;
         if (mise) placer(mise); else if (calme) { placer(postes[0] ? postes[0].mise : { x: 0, z: 0 }); } else lancerVisite(false);
-        const aide = tactile ? 'Manette pour nager, glissez le doigt pour tourner' : 'Flèches ou ZQSD pour nager, souris glissée pour tourner, Maj pour accélérer';
+        const aide = tactile ? 'Appuyez à gauche, à droite, en haut ou en bas pour nager par là' : 'Cliquez à gauche, à droite, en haut ou en bas (ou flèches du clavier) pour nager par là, Maj pour accélérer';
         astucePoisson(guide ? 'Visite guidée en cours. ' + aide : aide, 8000);
       } else {
         guide = null; $('b-visite').setAttribute('aria-pressed', 'false');
@@ -473,8 +476,8 @@ async function demarrer() {
   $('b-visite').onclick = () => (guide ? arreterVisite() : lancerVisite(true));
   $('b-oeil').onclick = () => { oeil = !oeil; moi.visible = !oeil; camPrete = false; $('b-oeil').setAttribute('aria-pressed', oeil); };
 
-  // Commandes : clavier (touches physiques, donc ZQSD en AZERTY), manette, glisser
-  const touches = new Set(), manche = { x: 0, y: 0 };
+  // Commandes : appui sur l'image ou sur les flèches, clavier (touches physiques, donc ZQSD en AZERTY)
+  const touches = new Set();
   let turbo = false;
   const UTILES = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'KeyW', 'KeyA', 'KeyS', 'KeyD', 'Space', 'KeyC'];
   addEventListener('keydown', e => {
@@ -486,27 +489,27 @@ async function demarrer() {
   });
   addEventListener('keyup', e => { touches.delete(e.code); if (e.key === 'Shift') turbo = false; });
   addEventListener('blur', () => { touches.clear(); turbo = false; });
-  let glisse = null;
-  toile.addEventListener('pointerdown', e => { if (mode === 'poisson') { glisse = { id: e.pointerId, x: e.clientX, y: e.clientY }; toile.setPointerCapture(e.pointerId); } });
-  toile.addEventListener('pointermove', e => {
-    if (!glisse || glisse.id !== e.pointerId || mode !== 'poisson') return;
-    const k = tactile ? .0055 : .0042, dx = (e.clientX - glisse.x) * k, dy = (e.clientY - glisse.y) * k;
-    glisse.x = e.clientX; glisse.y = e.clientY;
-    if (guide) { regard.cap += dx; regard.tang = borne(regard.tang - dy, -1, 1); regard.t = 2; }
-    else { P.cap += dx; P.tang = borne(P.tang - dy, -1.1, 1.1); }
+  // Appuyer sur l'image : la carpe nage vers l'endroit touché (gauche, droite, haut, bas), tant qu'on appuie
+  const vise = { x: 0, y: 0, tenu: null, fin: 0 };
+  const versPointeur = e => {
+    const zone = v => Math.sign(v) * borne((Math.abs(v) - .07) / .6, 0, 1);
+    vise.x = zone((e.clientX / innerWidth - .5) * 2); vise.y = zone((.5 - e.clientY / innerHeight) * 2);
+  };
+  const lacher = id => { if (vise.tenu === id) { vise.tenu = null; vise.fin = Math.max(performance.now(), vise.debut + 600); } };   // un simple clic suffit à donner un coup de nageoire
+  toile.addEventListener('pointerdown', e => {
+    if (mode !== 'poisson' || vise.tenu !== null) return;
+    toile.setPointerCapture(e.pointerId); arreterVisite(); versPointeur(e); vise.tenu = e.pointerId; vise.debut = performance.now();
   });
-  for (const t of ['pointerup', 'pointercancel']) toile.addEventListener(t, e => { if (glisse && glisse.id === e.pointerId) glisse = null; });
+  toile.addEventListener('pointermove', e => { if (vise.tenu === e.pointerId) versPointeur(e); });
+  for (const t of ['pointerup', 'pointercancel']) toile.addEventListener(t, e => lacher(e.pointerId));
+  document.querySelectorAll('#fleches button').forEach(b => {
+    const [x, y] = b.dataset.dir.split(',').map(Number);
+    b.addEventListener('pointerdown', e => { b.setPointerCapture(e.pointerId); arreterVisite(); Object.assign(vise, { x, y, tenu: 'f' + e.pointerId, debut: performance.now() }); });
+    for (const t of ['pointerup', 'pointercancel']) b.addEventListener(t, e => lacher('f' + e.pointerId));
+    b.addEventListener('contextmenu', e => e.preventDefault());
+    b.addEventListener('keydown', e => { if (e.code === 'Enter' || e.code === 'Space') { e.preventDefault(); e.stopPropagation(); arreterVisite(); Object.assign(vise, { x, y, tenu: null, fin: performance.now() + 700 }); } });
+  });
   {
-    const el = $('manche'), bouton = el.firstElementChild;
-    const bouge = e => {
-      const r = el.getBoundingClientRect(), R = r.width / 2;
-      let x = (e.clientX - r.left - R) / R, y = (e.clientY - r.top - R) / R; const n = Math.max(1, Math.hypot(x, y));
-      x /= n; y /= n; manche.x = x; manche.y = -y; bouton.style.transform = `translate(${x * R * .6}px,${y * R * .6}px)`;
-    };
-    const lache = () => { manche.x = manche.y = 0; bouton.style.transform = ''; };
-    el.addEventListener('pointerdown', e => { el.setPointerCapture(e.pointerId); arreterVisite(); bouge(e); });
-    el.addEventListener('pointermove', e => { if (el.hasPointerCapture(e.pointerId)) bouge(e); });
-    el.addEventListener('pointerup', lache); el.addEventListener('pointercancel', lache);
     const v = $('b-turbo');
     v.addEventListener('pointerdown', e => { v.setPointerCapture(e.pointerId); arreterVisite(); turbo = true; });
     for (const t of ['pointerup', 'pointercancel']) v.addEventListener(t, () => { turbo = false; });
@@ -555,12 +558,15 @@ async function demarrer() {
       const av = Math.hypot(P.x - ax, P.z - az) || 1e-3;
       P.tang += (borne(Math.atan2(P.y - avant, av), -.5, .5) - P.tang) * Math.min(1, dt * 2);
       P.vit = v;
-      regard.t -= dt; if (regard.t < 0 && !glisse) { const r = Math.exp(-dt * 1.5); regard.cap *= r; regard.tang *= r; }
     } else {
-      vire = borne(k('ArrowRight') + k('KeyD') - k('ArrowLeft') - k('KeyA'), -1, 1) + manche.x * Math.abs(manche.x);
-      P.cap += vire * dt * 1.5;
-      const av = borne(k('ArrowUp') + k('KeyW') - (k('ArrowDown') + k('KeyS')) * .5, -.5, 1) + (manche.y > 0 ? manche.y : manche.y * .5);
-      const but = turbo ? 16 : av * 7.5;
+      const appuie = vise.tenu !== null || performance.now() < vise.fin;
+      const h = k('ArrowRight') - k('ArrowLeft'), v = k('ArrowUp') - k('ArrowDown');
+      vire = borne(h + k('KeyD') - k('KeyA') + (appuie ? vise.x : 0), -1, 1);
+      const monte = borne(v + (appuie ? vise.y : 0), -1, 1);
+      P.cap += vire * dt * 1.45;
+      P.tang += (monte * .8 - P.tang) * Math.min(1, dt * (monte ? 3 : 1.6));
+      const av = appuie || h || v ? 1 : k('KeyW') - k('KeyS') * .5;
+      const but = turbo ? 16 : av * 6.5;
       P.vit += (but - P.vit) * Math.min(1, dt * 2.6);
       const ct = Math.cos(P.tang), dx = Math.cos(P.cap) * ct * P.vit * dt, dz = Math.sin(P.cap) * ct * P.vit * dt;
       const libre = (x, z) => sol(x, z) < -LIMITE;
@@ -576,46 +582,77 @@ async function demarrer() {
   }
 
   const M = new Matrix4(), Q = new Quaternion(), E = new Euler(0, 0, 0, 'YZX'), S = new Vector3();
-  function poser(m, i, x, y, z, cap, tang, roulis, taille, phase, ampl) {
+  function poser(m, i, x, y, z, cap, tang, roulis, taille, phase, ampl, teinte) {
     E.set(roulis, -cap, tang); Q.setFromEuler(E);
     m.setMatrixAt(i, M.compose(V1.set(x, y, z), Q, S.setScalar(taille)));
     const a = m.geometry.attributes.nage.array; a[i * 2] = phase; a[i * 2 + 1] = ampl;
+    if (teinte) m.geometry.attributes.teinte.array.set(teinte, i * 3);
   }
   function animerAutres(dt) {
-    autres.forEach((a, i) => {
-      const d = Math.hypot(a.x - P.x, a.z - P.z);
-      if (!a.ne || d > VISI + 14) {   // réapparaît plus loin, dans la brume
+    for (const e in bancs) bancs[e].count = 0;
+    habitants.forEach(a => {
+      const l = a.lieu;
+      if (l && Math.hypot(l.x - P.x, l.z - P.z) > VISI + 26) { a.ne = false; return; }
+      let d = Math.hypot(a.x - P.x, a.z - P.z);
+      if (!a.ne || (!l && d > VISI + 14)) {
         const premier = !a.ne;
         a.ne = false;
-        for (let e = 0; e < 8 && !a.ne; e++) {
-          const g = P.cap + (Math.random() - .5) * (premier ? 5 : 2.4), r = premier ? 9 + Math.random() * 36 : VISI - 4 + Math.random() * 14;
-          const x = P.x + Math.cos(g) * r, z = P.z + Math.sin(g) * r;
-          if (sol(x, z) < -1.8) { a.x = x; a.z = z; a.cap = Math.random() * 6.3; a.y = sol(x, z) * EXAG_POISSON + a.alt; a.ne = true; }
+        for (let e = 0; e < 8 && !a.ne; e++) {   // les habitants naissent chez eux, les carpes de passage dans la brume
+          const g = l ? Math.random() * 6.3 : P.cap + (Math.random() - .5) * (premier ? 5 : 2.4);
+          const r = l ? Math.sqrt(Math.random()) * a.r : premier ? 9 + Math.random() * 36 : VISI - 4 + Math.random() * 14;
+          const x = (l || P).x + Math.cos(g) * r, z = (l || P).z + Math.sin(g) * r;
+          if (sol(x, z) < -1.5) { a.x = x; a.z = z; a.y = Math.min(sol(x, z) * EXAG_POISSON + a.alt, -.6); a.ne = true; }
         }
-        if (!a.ne) { poser(bancs, i, 0, 500, 0, 0, 0, 0, .001, 0, 0); return; }
+        if (!a.ne) return;
+        d = Math.hypot(a.x - P.x, a.z - P.z);
       }
       a.vire += (Math.random() - .5) * dt * 2.4; a.vire *= 1 - dt * .6; a.cap += a.vire * dt;
-      if (d < 4) a.cap += ecartAngle(a.cap, Math.atan2(a.z - P.z, a.x - P.x)) * dt * 2.5;
-      const v = (d < 4 ? 4.2 : 1.5) / Math.sqrt(a.taille); a.vit += (v - a.vit) * dt * 2;
+      if (l) {   // rentre vers son coin quand il s'en éloigne
+        const loin = Math.hypot(a.x - l.x, a.z - l.z) / a.r;
+        if (loin > .7) a.cap += ecartAngle(a.cap, Math.atan2(l.z - a.z, l.x - a.x)) * dt * borne(loin - .4, 0, 1.4);
+      }
+      const peur = d < 2.6;
+      if (peur) a.cap += ecartAngle(a.cap, Math.atan2(a.z - P.z, a.x - P.x)) * dt * 2.5;
+      const v = peur ? 4 : a.E.vit * (.75 + .35 * Math.sin(a.phase * .11 + a.taille * 9)); a.vit += (v - a.vit) * dt * 2;
       const nx = a.x + Math.cos(a.cap) * a.vit * dt, nz = a.z + Math.sin(a.cap) * a.vit * dt;
-      if (sol(a.x + Math.cos(a.cap) * 5, a.z + Math.sin(a.cap) * 5) > -1.8) a.cap += dt * 1.6;
-      if (sol(nx, nz) < -1.4) { a.x = nx; a.z = nz; }
-      const h = sol(a.x, a.z) * EXAG_POISSON;
-      const but = Math.min(h + a.alt, -.7); a.y += (but - a.y) * dt; a.y = Math.max(a.y, h + .3 * a.taille);
-      a.phase += dt * (1.6 + a.vit * 1.5);
-      poser(bancs, i, a.x, a.y, a.z, a.cap, 0, 0, a.taille, a.phase, .8);
+      if (sol(a.x + Math.cos(a.cap) * 5, a.z + Math.sin(a.cap) * 5) > -1.6) a.cap += dt * 1.6;
+      if (sol(nx, nz) < -1.3) { a.x = nx; a.z = nz; }
+      const h = sol(a.x, a.z) * EXAG_POISSON, avant = a.y;
+      a.y += (Math.min(h + a.alt, -.6) - a.y) * dt; a.y = Math.max(a.y, h + .16 * a.taille);
+      const tang = borne((a.y - avant) / Math.max(.3, a.vit) / Math.max(dt, .001), -.35, .35);
+      a.tang = (a.tang || 0) + (tang - (a.tang || 0)) * Math.min(1, dt * 2);
+      a.phase += dt * (1.6 + a.vit * 1.5) / Math.sqrt(a.taille); a.d = d;
+      const m = bancs[a.espece];
+      poser(m, m.count++, a.x, a.y, a.z, a.cap, a.tang, 0, a.taille, a.phase, .8, a.teinte);
     });
-    bancs.instanceMatrix.needsUpdate = true; bancs.geometry.attributes.nage.needsUpdate = true;
+    for (const e in bancs) { const m = bancs[e]; m.instanceMatrix.needsUpdate = m.geometry.attributes.nage.needsUpdate = m.geometry.attributes.teinte.needsUpdate = true; }
+  }
+
+  // Nom des espèces les plus proches, une étiquette par espèce
+  const noms = Array.from({ length: 3 }, () => { const s = document.createElement('span'); s.className = 'espece'; s.style.visibility = 'hidden'; $('etiquettes').append(s); return s; });
+  function nommer() {
+    const proches = {};
+    if (mode === 'poisson') habitants.forEach(a => { if (a.ne && a.d < 13 && (!proches[a.espece] || a.d < proches[a.espece].d)) proches[a.espece] = a; });
+    const vus = Object.values(proches).sort((a, b) => a.d - b.d).filter(a => {
+      V1.set(a.x, a.y + a.taille * .24 + .12, a.z).project(cam);
+      a.px = (V1.x + 1) * innerWidth / 2; a.py = (1 - V1.y) * innerHeight / 2;
+      return V1.z < 1 && Math.abs(V1.x) < .92 && V1.y < .6 && V1.y > -.8;
+    });
+    noms.forEach((s, i) => {
+      const a = vus[i];
+      s.style.visibility = a ? 'visible' : 'hidden';
+      if (a) { s.textContent = a.E.nom; s.style.transform = `translate(${a.px.toFixed(1)}px,${a.py.toFixed(1)}px) translate(-50%,-100%)`; s.style.opacity = borne((13 - a.d) / 3, 0, 1); }
+    });
   }
 
   function cameraPoisson(dt) {
-    const cap = P.cap + regard.cap, tang = borne(P.tang + regard.tang, -1.2, 1.2), ct = Math.cos(tang);
+    const cap = P.cap, tang = P.tang, ct = Math.cos(tang);
     const fx = Math.cos(cap) * ct, fy = Math.sin(tang), fz = Math.sin(cap) * ct;
     if (oeil) {
       cam.position.set(P.x + Math.cos(P.cap) * .7, P.y + .12, P.z + Math.sin(P.cap) * .7);
       viseP.set(cam.position.x + fx, cam.position.y + fy, cam.position.z + fz);
     } else {
-      const R = 4.4;
+      const R = 3.9;
       V1.set(P.x - fx * R, P.y - fy * R + 1.05, P.z - fz * R);
       V1.y = borne(V1.y, sol(V1.x, V1.z) * EXAG_POISSON + .6, Math.max(-.22, sol(V1.x, V1.z) * EXAG_POISSON + .6));
       if (!camPrete) camP.copy(V1); else camP.lerp(V1, 1 - Math.exp(-dt * 9));
@@ -637,7 +674,8 @@ async function demarrer() {
     $('m-fond').textContent = metres(-sol(P.x, P.z));
     let pr = null, dm = 60;
     postes.forEach(p => { const d = Math.hypot(p.x - P.x, p.z - P.z); if (d < dm) { dm = d; pr = p; } });
-    $('m-lieu').textContent = pr ? `${pr.nom}, à ${Math.round(dm)} m` : 'Au large';
+    const ici = lieux.find(l => Math.hypot(l.x - P.x, l.z - P.z) < 16);
+    $('m-lieu').textContent = [ici && NOMS_LIEUX[ici.type], pr ? `${pr.nom}, à ${Math.round(dm)} m` : ici ? '' : 'Au large'].filter(Boolean).join(' · ');
     dessinerMini();
   }
 
@@ -670,12 +708,21 @@ async function demarrer() {
     if (mode === 'carte') orbite.update(dt);
     else {
       nager(dt); animerAutres(dt); cameraPoisson(dt);
-      poser(moi, 0, P.x, P.y, P.z, P.cap, P.tang, P.roulis, 1.5, P.phase, .55 + Math.min(.6, Math.abs(P.vit) / 14));
+      poser(moi, 0, P.x, P.y, P.z, P.cap, P.tang, P.roulis, 1.7, P.phase, .55 + Math.min(.6, Math.abs(P.vit) / 14));
       moi.instanceMatrix.needsUpdate = true; moi.geometry.attributes.nage.needsUpdate = true;
       tableau(t);
     }
     cam.updateMatrixWorld();
-    etiquettes();
+    etiquettes(); nommer();
+    rendu.render(scene, cam);
+  }
+
+  /** Planche des espèces, de profil (contrôle visuel, page ouverte avec ?test). */
+  function figer(liste) {
+    for (const e in bancs) bancs[e].count = 0;
+    U.uCamProf.value = 1; cam.position.set(0, -1, 0); cam.position.y = -2.3; cam.lookAt(0, -2.3, -10); cam.updateMatrixWorld(); moi.visible = fond.visible = herbes.visible = false;
+    liste.forEach((e, i) => poser(bancs[e], bancs[e].count++, (i % 3 - 1) * 1.9, -1.1 - (i / 3 | 0) * .8, -3.3, -.25, 0, 0, 1.6, 1.2, .5, ESPECES[e].teintes[0]));
+    for (const e in bancs) for (const a of [bancs[e].instanceMatrix, bancs[e].geometry.attributes.nage, bancs[e].geometry.attributes.teinte]) a.needsUpdate = true;
     rendu.render(scene, cam);
   }
 
@@ -689,7 +736,7 @@ async function demarrer() {
   }
   const suivre = () => { const veut = location.hash === '#poisson' ? 'poisson' : 'carte'; if (veut !== mode) changerMode(veut); };
   addEventListener('hashchange', suivre);
-  if (new URLSearchParams(location.search).has('test')) window.lac3d = { image, pas: nager, P, sol, postes, circuit, changerMode, placer, arreterVisite, cam, get guide() { return guide; } };
+  if (new URLSearchParams(location.search).has('test')) window.lac3d = { image, figer, lieux, habitants, vise, pas: nager, P, sol, postes, circuit, changerMode, placer, arreterVisite, cam, get guide() { return guide; } };
   else requestAnimationFrame(boucle);
   suivre();
   $('attente').classList.add('fini');
@@ -701,33 +748,3 @@ async function lire(nom) {
   return r;
 }
 function css(c) { return `rgb(${c.map(v => Math.round(v * 255)).join(',')})`; }
-
-/** Carpe d'un mètre de long, tête vers +x. */
-function fabriquerCarpe() {
-  const p = [], f = [], ix = [];
-  // [x, haut, bas, demi-largeur]
-  const coupe = [[.5, .008, -.012, .012], [.47, .032, -.034, .03], [.42, .062, -.054, .046], [.35, .092, -.076, .06], [.26, .124, -.098, .072], [.14, .146, -.112, .078], [0, .138, -.106, .07], [-.12, .108, -.084, .054], [-.22, .072, -.058, .036], [-.30, .048, -.042, .022], [-.35, .044, -.04, .014]];
-  const N = 14;
-  coupe.forEach(([x, h, b, l], i) => {
-    for (let k = 0; k < N; k++) {
-      const a = k / N * Math.PI * 2, s = Math.sin(a), c = Math.cos(a);
-      p.push(x, s > 0 ? s * h : -s * b, c * l); f.push(0);
-      if (i) { const q = (i - 1) * N, k2 = (k + 1) % N; ix.push(q + k, q + k2, q + N + k, q + k2, q + N + k2, q + N + k); }
-    }
-  });
-  const voile = (pts, tri) => { const o = p.length / 3; pts.forEach(v => { p.push(...v); f.push(1); }); tri.forEach(v => ix.push(o + v)); };
-  voile([[-.34, .04, 0], [-.34, -.038, 0], [-.42, .1, 0], [-.52, .15, 0], [-.45, .0, 0], [-.52, -.14, 0], [-.42, -.09, 0]], [0, 2, 4, 2, 3, 4, 0, 4, 1, 1, 4, 6, 6, 4, 5]);           // queue
-  voile([[.15, .14, 0], [.11, .215, 0], [.02, .195, 0], [-.1, .16, 0], [-.17, .125, 0], [-.15, .09, 0], [0, .13, 0]], [0, 1, 6, 1, 2, 6, 2, 3, 6, 3, 5, 6, 3, 4, 5]);                    // dorsale
-  voile([[-.16, -.07, 0], [-.24, -.05, 0], [-.27, -.115, 0], [-.21, -.125, 0]], [0, 1, 3, 1, 2, 3]);                                                                                       // anale
-  for (const s of [-1, 1]) {
-    voile([[.27, -.065, .055 * s], [.21, -.08, .058 * s], [.13, -.115, .15 * s], [.2, -.095, .165 * s]], [0, 1, 3, 1, 2, 3]);                                                              // pectorales
-    voile([[.05, -.1, .035 * s], [-.01, -.1, .035 * s], [-.06, -.15, .085 * s], [0, -.155, .09 * s]], [0, 1, 3, 1, 2, 3]);                                                                  // ventrales
-    voile([[.475, -.018, .02 * s], [.462, -.022, .026 * s], [.448, -.062, .04 * s]], [0, 1, 2]);                                                                                            // barbillons
-  }
-  const g = new BufferGeometry();
-  g.setAttribute('position', new BufferAttribute(new Float32Array(p), 3));
-  g.setAttribute('nageoire', new BufferAttribute(new Float32Array(f), 1));
-  g.setIndex(ix);
-  g.computeVertexNormals();
-  return g;
-}
