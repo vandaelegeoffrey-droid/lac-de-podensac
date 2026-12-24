@@ -330,7 +330,7 @@ const NAGEOIRE = `
     else if(m==5){ c=mix(vec3(.46,.48,.26),vec3(.30,.32,.20),t); if(role>3) c=vec3(.62,.60,.36); c*=.85+.3*bruit(g*vec2(.8,1.)); }
     else if(m==8){ c=vec3(.27,.26,.25)*(.65+.8*bruit(g*vec2(.35,.7))); }
     else if(m==9){ c=mix(ch*.9,ch*1.1+.05,smoothstep(.55,1.,t)); }
-    else if(m==3){ c=mix(ch,vec3(.96,.93,.88),smoothstep(.05,.75,t)*.8); }
+    else if(m==3){ c=mix(ch,vec3(.96,.93,.88),smoothstep(.05,.75,t)*BLANC); }
     else if(m==10){ c=mix(vec3(.42,.39,.28),vec3(.30,.28,.22),t); }
     else { // carpes : dorsale brun olive, bas de la queue et anale orangés
       vec3 brun=vec3(.40,.34,.22), feu=vec3(.80,.40,.14); float o=role==0?smoothstep(.3,.75,s)*.85+.12:role==3?.85:role>3?.6:.08;
@@ -341,6 +341,7 @@ const NAGEOIRE = `
     return c; }`;
 
 export const couleurPrise = (fonctions, exag) => `
+  #define BLANC .12  // koï photographiée : nageoires de la couleur du corps
   uniform sampler2D uRobe; uniform float uCamProf,uGain,uVise; varying vec2 vUv; varying vec3 vL,vN,vP,vTe; varying vec4 vA; varying float vF,vR; ${fonctions}${NAGEOIRE}
   void main(){ vec3 n=normalize(vN); if(!gl_FrontFacing) n=-n; vec3 c=texture2D(uRobe,vUv).rgb*uGain; float op=1., voile=step(10.,vF);
     #ifdef BROCHET
@@ -358,6 +359,7 @@ export const couleurPrise = (fonctions, exag) => `
 
 /** Robe de chaque espèce. `fonctions` : bruit et teinte de l'eau, partagés avec le décor. */
 export const couleurPoisson = (fonctions, exag) => `
+  #define BLANC .8
   uniform float uCamProf,uMotif; varying vec3 vL,vN,vP,vTe; varying vec4 vA; varying float vF,vR; ${fonctions}${NAGEOIRE}
   // une rangée de grosses écailles : u le long du corps, v en travers ; renvoie (présence, relief)
   vec2 rangee(float u, float v){ float f=fract(u)-.5; float r=length(vec2(f*.96+.06,v)); float m=smoothstep(.55,.49,r);

@@ -10,11 +10,11 @@ import {
   Vector2, Mesh, InstancedMesh, InstancedBufferAttribute, Points, Vector3, Matrix4, Quaternion, Euler,
   CatmullRomCurve3, DoubleSide, BackSide, SphereGeometry, OrbitControls, TextureLoader,
 } from './three-r188.min.js?v=20261224e';
-import { ESPECES, PEUPLEMENT, NOMS_LIEUX, MODELES, reglages, GLSL_BRUIT, trouverLieux, fabriquerPoisson, SOMMET_POISSON, couleurPoisson, fabriquerPrise, SOMMET_PRISE, couleurPrise } from './poissons.js?v=20261224m';
+import { ESPECES, PEUPLEMENT, NOMS_LIEUX, MODELES, reglages, GLSL_BRUIT, trouverLieux, fabriquerPoisson, SOMMET_POISSON, couleurPoisson, fabriquerPrise, SOMMET_PRISE, couleurPrise } from './poissons.js?v=20261224n';
 import { chargerRelief, couleurProf } from './relief.js?v=20261224f';
-import { NOMS, presDe, mesPrises, lireLac, lireImage } from './clients.js?v=20261224m';
-import { silhouette, gabarit, remodeler } from './clone.js?v=20261224m';
-import { PRISES, GROSSIR, faits } from './prises.js?v=20261224m';
+import { NOMS, presDe, mesPrises, lireLac, lireImage } from './clients.js?v=20261224n';
+import { silhouette, gabarit, remodeler } from './clone.js?v=20261224n';
+import { PRISES, GROSSIR, faits } from './prises.js?v=20261224n';
 
 const $ = id => document.getElementById(id);
 const borne = (v, a, b) => Math.min(b, Math.max(a, v));
