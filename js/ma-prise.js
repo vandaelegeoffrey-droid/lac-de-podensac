@@ -3,12 +3,12 @@
 // La photo est traitée dans le navigateur ; seules une copie réduite
 // (sans position GPS) et la peau du poisson sont envoyées.
 // ================================================================
-import { formeDe } from './carte-3d/poissons.js?v=20261224f';
-import { sensDuDos, ajusterContour, boutsDeQueue, contour, derouler } from './carte-3d/decoupe.js?v=20261224g';
-import { queueType } from './carte-3d/clone.js?v=20261224g';
-import { creerApercu } from './carte-3d/apercu.js?v=20261224g';
+import { formeDe } from './carte-3d/poissons.js?v=20261224h';
+import { sensDuDos, ajusterContour, boutsDeQueue, contour, derouler, suivreTrace, aUneQueue } from './carte-3d/decoupe.js?v=20261224h';
+import { queueType } from './carte-3d/clone.js?v=20261224h';
+import { creerApercu } from './carte-3d/apercu.js?v=20261224h';
 import { chargerRelief } from './carte-3d/relief.js?v=20261224f';
-import { NOMS, CONDITION, nettoyer, nouvelId, presDe, envoyer, garder, mesPrises, oublier } from './carte-3d/clients.js?v=20261224g';
+import { NOMS, CONDITION, nettoyer, nouvelId, presDe, envoyer, garder, mesPrises, oublier } from './carte-3d/clients.js?v=20261224h';
 
 const $ = id => document.getElementById(id);
 const borne = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -17,7 +17,8 @@ const dire = (id, t) => { $(id).textContent = t || ''; $(id).hidden = !t; };
 
 // ── 1. Photo ────────────────────────────────────────────────────
 let photo = null, pixels = null, masque = null, mg = null;     // photo (≤ 1600 px), ses pixels, zones gommées
-let pg = null, etape = '', outil = 'points', vue = null;       // points du contour, étape, outil, cadrage
+let pg = null, etape = '', outil = 'points', vue = null, vueTout = null;       // points du contour, étape, outil, cadrage (et celui du poisson entier)
+let trace = null, trait = null, corpsTrace = false;             // queue dessinée au doigt, trait en cours, corps dessiné
 
 $('mp-fichier').onchange = async e => {
   const f = e.target.files[0];
@@ -45,7 +46,7 @@ function commencer() {
   dire('mp-erreur-photo');
   masque = document.createElement('canvas'); masque.width = Math.ceil(photo.width / 2); masque.height = Math.ceil(photo.height / 2);
   mg = masque.getContext('2d', { willReadFrequently: true });
-  pg = {}; choisirOutil('points');
+  pg = {}; trace = trait = null; corpsTrace = false; etape = ''; vueTout = null; choisirOutil('points');
   $('mp-atelier').hidden = false; $('mp-outils').hidden = true;
   vue = { x: 0, y: 0, l: photo.width, h: photo.height };
   dimensionner(); passer('nez');
@@ -56,25 +57,45 @@ function passer(e) {
   $('mp-consigne').textContent = {
     nez: 'Touchez le bout du nez du poisson.',
     queue: 'Touchez maintenant l\'endroit où le corps finit et où la nageoire de la queue commence.',
-    contour: 'Ajustez les points pour que la ligne suive le dos, le ventre et la queue. Des doigts sur le poisson ? Gommez-les.',
+    contour: CONSIGNES.points + ' La queue n\'est pas bonne ? Dessinez-la.',
   }[e];
   if (e === 'contour') $('mp-photo').setAttribute('aria-label', 'Votre photo avec le contour du poisson : faites glisser les points');
   dessiner();
 }
+const CONSIGNES = {
+  points: 'Ajustez les points pour que la ligne suive le dos, le ventre et la queue.',
+  corps: 'Faites le tour du poisson d\'un seul trait, sans les nageoires du dos et du ventre. Vous pouvez inclure la queue.',
+  queue: 'Faites le tour de la nageoire de la queue d\'un seul trait. Pour corriger, redessinez-la.',
+  gomme: 'Passez sur les doigts : la peau voisine les remplace.',
+};
 const forme = () => formeDe($('mp-espece').value);
 function placerContour() {
   const c = forme().coupe, dos = pg.dosForce ?? sensDuDos(pixels, pg.nez, pg.queue, c);
   const force = pg.dosForce;
   pg = ajusterContour(pixels, pg.nez, pg.queue, dos, c);
   if (force !== undefined) pg.dosForce = force;
+  if (trace) pg.trace = trace;
+  corpsTrace = false;
   [pg.qh, pg.qb] = boutsDeQueue(pg, c, queueType($('mp-espece').value)).map(p => ({ x: borne(p.x, 0, photo.width - 1), y: borne(p.y, 0, photo.height - 1) }));
   const pts = points().map(p => p.p), xs = pts.map(p => p.x), ys = pts.map(p => p.y), m = Math.hypot(pg.queue.x - pg.nez.x, pg.queue.y - pg.nez.y) * .13;
   const x = Math.min(...xs) - m, y = Math.min(...ys) - m;                    // on se rapproche du poisson
-  vue = { x, y, l: Math.max(...xs) + m - x, h: Math.max(...ys) + m - y };
+  vueTout = { x, y, l: Math.max(...xs) + m - x, h: Math.max(...ys) + m - y };
+  cadrer();
+}
+/** Tout le poisson, ou la queue en gros plan quand on la dessine. */
+function cadrer() {
+  if (!vueTout) return;
+  if (outil !== 'queue') vue = vueTout;
+  else {
+    const dx = pg.queue.x - pg.nez.x, dy = pg.queue.y - pg.nez.y, L = Math.hypot(dx, dy), r = borne(vueTout.h / vueTout.l, .5, 1.5), l = L * .56 * Math.max(1, 1 / r);
+    const caler = (v, t, max) => (t < max ? borne(v, 0, max - t) : (max - t) / 2);      // sans sortir de la photo
+    vue = { x: caler(pg.queue.x + dx * .13 - l / 2, l, photo.width), y: caler(pg.queue.y + dy * .13 - l * r / 2, l * r, photo.height), l, h: l * r };
+  }
+  $('mp-auto').hidden = !trace && !corpsTrace;
   dimensionner();
 }
 const points = () => [
-  { p: pg.nez, bout: 1 }, { p: pg.queue, bout: 1 }, ...pg.hauts.map(p => ({ p })), ...pg.bas.map(p => ({ p })), { p: pg.qh, nag: 1 }, { p: pg.qb, nag: 1 },
+  { p: pg.nez, bout: 1 }, { p: pg.queue, bout: 1 }, ...pg.hauts.map(p => ({ p })), ...pg.bas.map(p => ({ p })), ...(pg.trace ? [] : [{ p: pg.qh, nag: 1 }, { p: pg.qb, nag: 1 }]),
 ];
 
 // ── 2. Atelier : contour et gomme ───────────────────────────────
@@ -101,6 +122,9 @@ function peindre(c, e) {
   for (const [t, l] of [['rgba(8,24,19,.65)', 5], ['#fff', 2]]) {
     c.strokeStyle = t; c.lineWidth = l * e;
     for (const k of ['d', 'v']) { c.beginPath(); for (let i = 0; i <= 60; i++) { const p = versEcran(bord(.5 + (xq - .5) * i / 60)[k]); c.lineTo(p.x, p.y); } c.stroke(); }
+    if (pg.trace && !(trait && outil === 'queue')) { c.beginPath(); pg.trace.forEach(p => { const q = versEcran(p); c.lineTo(q.x, q.y); }); c.closePath(); c.stroke(); }
+    if (trait) { c.save(); if (l === 2) c.strokeStyle = '#f2a541'; c.lineWidth = (l + 1) * e; c.lineJoin = 'round'; c.beginPath(); trait.forEach(p => { const q = versEcran(p); c.lineTo(q.x, q.y); }); c.stroke(); c.restore(); }
+    if (pg.trace || outil === 'queue') continue;
     c.setLineDash([7 * e, 6 * e]); c.beginPath(); [bord(xq).d, pg.qh, pg.qb, bord(xq).v].forEach((p, i) => { const q = versEcran(p); if (i !== 2) c.lineTo(q.x, q.y); else c.moveTo(q.x, q.y); }); c.stroke(); c.setLineDash([]);
   }
   if (outil === 'points') points().forEach(p => rond(c, p.p, p.nag ? '#7bb79e' : p.bout ? '#f2a541' : '#fff', e));
@@ -122,7 +146,7 @@ function pointSous(e) {
   return points().map(q => ({ q: q.p, d: Math.hypot(q.p.x - p.x, q.p.y - p.y) })).filter(q => q.d < r).sort((a, b) => a.d - b.d)[0];
 }
 toile.addEventListener('touchstart', e => {   // la page défile, sauf si l'on tient un point ou la gomme
-  if (etape === 'contour' && (outil === 'gomme' || pointSous(e.touches[0]))) e.preventDefault();
+  if (etape === 'contour' && (outil !== 'points' || pointSous(e.touches[0]))) e.preventDefault();
 }, { passive: false });
 toile.addEventListener('click', e => {
   if (etape !== 'nez' && etape !== 'queue') return;
@@ -136,37 +160,59 @@ toile.addEventListener('pointerdown', e => {
   if (etape !== 'contour') return;
   const s = outil === 'points' ? pointSous(e) : null;
   if (outil === 'points' && !s) return;
-  toile.setPointerCapture(e.pointerId); tenu = s ? s.q : 'gomme'; doigt = versPhoto(e);
+  toile.setPointerCapture(e.pointerId); tenu = s ? s.q : outil; doigt = versPhoto(e);
+  if (tenu === 'corps' || tenu === 'queue') trait = [doigt];
   if (tenu === 'gomme') gommer(doigt, doigt);
   dessiner();
 });
 toile.addEventListener('pointermove', e => {
   if (!tenu) return;
   const p = versPhoto(e);
+  if (trait) {
+    if (Math.hypot(p.x - trait.at(-1).x, p.y - trait.at(-1).y) * ech > 3) trait.push(p);
+    doigt = p; return dessiner();
+  }
   if (tenu === 'gomme') gommer(doigt, p); else { tenu.x = p.x; tenu.y = p.y; }
   doigt = p; dessiner(); bientot();
 });
-for (const t of ['pointerup', 'pointercancel']) toile.addEventListener(t, () => { if (tenu) { tenu = doigt = null; dessiner(); fabriquer(); } });
+for (const t of ['pointerup', 'pointercancel']) toile.addEventListener(t, () => {
+  if (!tenu) return;
+  const fini = t === 'pointerup' && trait, o = tenu; tenu = doigt = trait = null;
+  if (fini) tracer(fini, o);
+  dessiner(); fabriquer();
+});
+/** Le trait dessiné au doigt devient le contour du corps ou de la queue ; il se referme tout seul. */
+function tracer(T, quoi) {
+  const c = forme().coupe, L = Math.hypot(pg.queue.x - pg.nez.x, pg.queue.y - pg.nez.y), xs = T.map(p => p.x), ys = T.map(p => p.y);
+  const grand = Math.hypot(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)), avecQueue = aUneQueue(pg, c, T);
+  if (T.length < 8 || grand < L * (quoi === 'queue' ? .08 : .5) || (quoi === 'queue' && !avecQueue)) {
+    $('mp-consigne').textContent = 'Le trait est trop court. ' + CONSIGNES[quoi]; return;
+  }
+  if (quoi === 'corps') { Object.assign(pg, suivreTrace(pg, c, T)); corpsTrace = true; }
+  if (avecQueue) pg.trace = trace = T;
+  $('mp-consigne').textContent = quoi === 'queue' ? 'Queue enregistrée. Pour corriger, redessinez-la.' : 'Contour enregistré. Redessinez-le, ou ajustez-le avec « Déplacer les points ».';
+  $('mp-auto').hidden = false;
+}
 function gommer(a, b) {
   mg.strokeStyle = '#d64541'; mg.lineCap = 'round'; mg.lineWidth = 26 * toile.width / toile.clientWidth / ech / 2;
   mg.beginPath(); mg.moveTo(a.x / 2, a.y / 2); mg.lineTo(b.x / 2 + .01, b.y / 2); mg.stroke();
 }
+const OUTILS = ['points', 'corps', 'queue', 'gomme'];
 function choisirOutil(o) {
-  outil = o; $('mp-points').setAttribute('aria-pressed', o === 'points'); $('mp-gomme').setAttribute('aria-pressed', o === 'gomme');
-  if (etape === 'contour') $('mp-consigne').textContent = o === 'gomme' ? 'Passez sur les doigts : la peau voisine les remplace.' : 'Ajustez les points pour que la ligne suive le dos, le ventre et la queue.';
-  dessiner();
+  outil = o; for (const n of OUTILS) $('mp-' + n).setAttribute('aria-pressed', o === n);
+  if (etape === 'contour') { $('mp-consigne').textContent = CONSIGNES[o]; cadrer(); }
 }
-$('mp-points').onclick = () => choisirOutil('points');
-$('mp-gomme').onclick = () => choisirOutil('gomme');
+for (const n of OUTILS) $('mp-' + n).onclick = () => choisirOutil(n);
+$('mp-auto').onclick = () => { trace = null; placerContour(); fabriquer(); };
 $('mp-inverser').onclick = () => { pg.dosForce = -pg.dos; placerContour(); fabriquer(); };
 $('mp-recommencer').onclick = commencer;
 addEventListener('resize', dimensionner);
 
 // ── Aperçu 3D ───────────────────────────────────────────────────
-let apercu, g3 = [], attente = 0;
+let apercu, g3 = [], q3, attente = 0;
 function fabriquer(fin = .5) {
   clearTimeout(attente); attente = 0;
-  const peau = peler(fin); g3 = peau.g;
+  const peau = peler(fin); g3 = peau.g; q3 = peau.q;
   if (apercu === undefined) apercu = creerApercu($('mp-3d'));
   if (!apercu) { $('mp-attente').textContent = 'L\'aperçu 3D ne marche pas sur cet appareil, mais vous pouvez envoyer votre prise.'; return; }
   apercu.montrer(fiche(), peau.toile.toDataURL('image/jpeg', .85)).then(() => { $('mp-attente').hidden = true; });
@@ -222,7 +268,7 @@ $('mp-poste').onchange = () => {
 // ── Envoi ───────────────────────────────────────────────────────
 const nombre = id => { const t = $(id).value.replace(/\s|kg|cm/gi, '').replace(',', '.'); return t === '' ? 0 : Number(t); };
 let id = nouvelId();
-const fiche = () => nettoyer({ id, n: $('mp-nom').value, e: $('mp-espece').value, d: $('mp-date').value, p: nombre('mp-poids'), t: nombre('mp-taille'), m: $('mp-mot').value, x: marque ? marque.x : 0, z: marque ? marque.z : 0, g: g3 });
+const fiche = () => nettoyer({ id, n: $('mp-nom').value, e: $('mp-espece').value, d: $('mp-date').value, p: nombre('mp-poids'), t: nombre('mp-taille'), m: $('mp-mot').value, x: marque ? marque.x : 0, z: marque ? marque.z : 0, g: g3, q: q3 });
 function verifier() {
   const p = nombre('mp-poids'), t = nombre('mp-taille');
   const cas = [
@@ -250,7 +296,7 @@ $('ma-prise').onsubmit = async e => {
   if (!pg || !pg.hauts || !verifier()) return;
   const b = $('mp-envoyer'), t = b.textContent; b.disabled = true; b.textContent = 'Envoi en cours…';
   await new Promise(r => setTimeout(r, 30));
-  const peau = peler(1); g3 = peau.g;
+  const peau = peler(1); g3 = peau.g; q3 = peau.q;
   const f = fiche(), prise = { fiche: f, texture: image(peau.toile, 1024, 240000, .82), photo: image(photo, 900, 380000, .76), envoyee: false };
   try {
     await envoyer(f, prise.texture, prise.photo);

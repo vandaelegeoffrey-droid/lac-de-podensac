@@ -143,6 +143,22 @@ const PAIRES = ['pect', 'pect', 'ventrale', 'ventrale'];
 const NOMS_VOILES = { carpe: ['queue', 'dorsale', 'anale', ...PAIRES], miroir: ['queue', 'dorsale', 'anale', ...PAIRES], amour: ['queue', 'dorsale', 'anale', ...PAIRES], silure: ['queue', 'dorsale', 'anale', ...PAIRES], perche: ['queue', 'dorsale', 'dorsale2', 'anale', ...PAIRES], bass: ['queue', 'dorsale', 'dorsale2', 'anale', ...PAIRES],
   brochet: ['queue', 'dorsale', 'anale', ...PAIRES], sandre: ['queue', 'dorsale', 'dorsale2', 'anale', ...PAIRES], esturgeon: ['queue', 'dorsale', 'anale', ...PAIRES] };
 
+/** Triangles d'un polygone quelconque (« oreilles » coupées une à une) : indices des sommets. */
+export function trianguler(P) {
+  const croix = (a, b, c) => (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]), t = [];
+  let r = P.map((_, i) => i);
+  if (P.reduce((s, a, i) => { const b = P[(i + 1) % P.length]; return s + a[0] * b[1] - b[0] * a[1]; }, 0) < 0) r.reverse();
+  while (r.length > 2) {
+    const n = r.length, k = r.findIndex((v, i) => {
+      const a = P[r[(i + n - 1) % n]], b = P[v], c = P[r[(i + 1) % n]];
+      return croix(a, b, c) > 0 && !r.some((w, j) => j !== i && j !== (i + 1) % n && j !== (i + n - 1) % n && croix(a, b, P[w]) >= 0 && croix(b, c, P[w]) >= 0 && croix(c, a, P[w]) >= 0);
+    });
+    if (k >= 0) t.push(r[(k + n - 1) % n], r[k], r[(k + 1) % n]);
+    r.splice(Math.max(0, k), 1);          // tracé qui se croise : on saute le point gênant
+  }
+  return t;
+}
+
 /**
  * Poisson d'une vraie prise, d'après les silhouettes relevées sur sa photo (outils/prises.py).
  * coupe : [x, dos, ventre, u] de la queue au museau ; voiles : [x, y, u, v]. Les nageoires cachées
@@ -172,9 +188,15 @@ export function fabriquerPrise({ forme, coupe, voiles, repliee }) {
     [mi(uvs[0], uvs[z]), ...uvs].forEach(v => uv.push(...v));
     for (let i = 1; i < pts.length; i++) ix.push(o, o + i, o + i + 1);
   };
+  const dessinee = (pts, uvs) => {        // contour tracé à la main, découpé en triangles
+    const o = p.length / 3;
+    pts.forEach((q, i) => { p.push(q[0], q[1], 0); uv.push(...uvs[i]); f.push(1); rel.push(0); });
+    ix.push(...trianguler(pts).map(i => o + i));
+  };
   const vues = new Set(voiles.map(v => v.nom));
-  voiles.forEach(({ nom, p: pts }) => {
+  voiles.forEach(({ nom, p: pts, libre }) => {
     const uvs = pts.map(q => [q[2], q[3]]);
+    if (libre) return dessinee(pts, uvs);
     if (nom !== 'pect' && nom !== 'ventrale') return voile(pts.map(q => [q[0], q[1], 0]), uvs, nom === 'queue');
     const r = [(pts[0][0] + pts[pts.length - 1][0]) / 2, (pts[0][1] + pts[pts.length - 1][1]) / 2], b = lire(coupe, r[0], 2), z0 = flanc(r[0], Math.max(r[1], b)) * .92;
     for (const s of [-1, 1]) voile(pts.map(q => [q[0], q[1], (z0 + Math.hypot(q[0] - r[0], q[1] - r[1]) * (nom === 'pect' ? .75 : .45)) * s]), uvs);
