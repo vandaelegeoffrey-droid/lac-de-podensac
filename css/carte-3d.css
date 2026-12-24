@@ -64,6 +64,18 @@ body[data-mode="poisson"] .poste { pointer-events:none; }
 #fleches button:nth-child(1) { grid-area:1/2; } #fleches button:nth-child(2) { grid-area:2/1; } #fleches button:nth-child(3) { grid-area:2/3; } #fleches button:nth-child(4) { grid-area:3/2; }
 body[data-mode="poisson"] #scene { cursor:pointer; }
 .espece { position:absolute; left:0; top:0; font-size:.85rem; font-weight:600; white-space:nowrap; text-shadow:0 1px 3px #04211d,0 0 8px #04211d; }
+.prise-nom { padding:3px 10px; border-radius:12px; background:var(--ambre); color:var(--encre); text-shadow:none; }
+.prise { z-index:6; width:300px; padding:0 0 14px; overflow:hidden; pointer-events:none; }
+.prise img { display:block; width:100%; height:auto; max-height:170px; object-fit:contain; background:#0c221d; }
+.prise h2 { font:600 1.15rem/1.2 Fraunces,Georgia,serif; margin:12px 16px 6px; }
+.prise dl { display:grid; grid-template-columns:auto 1fr; gap:2px 14px; margin:0 16px 8px; font-size:.92rem; }
+.prise dl:empty { display:none; }
+.prise dt { opacity:.75; } .prise dd { margin:0; font-weight:600; }
+.prise .source { margin:0 16px; font-size:.78rem; }
+.prise button { display:none; }
+.prise.epinglee { pointer-events:auto; right:16px; top:calc(230px + env(safe-area-inset-top)); }
+.prise.epinglee .action { display:block; width:calc(100% - 32px); margin:12px 16px 0; }
+.prise.epinglee .fermer { display:block; border-radius:0 0 0 14px; background:var(--verre); top:0; right:0; }
 #b-turbo { position:fixed; z-index:4; right:26px; bottom:calc(70px + env(safe-area-inset-bottom)); width:84px; height:84px; border-radius:50%; border:0; background:var(--ambre); color:var(--encre); font-weight:600; touch-action:none; user-select:none; -webkit-user-select:none; }
 @media (hover:hover) and (pointer:fine) { #b-turbo { display:none; } }
 
@@ -87,6 +99,8 @@ body[data-mode="poisson"] #scene { cursor:pointer; }
   .mesures strong { font-size:1.1rem; }
   .mesures span { font-size:.72rem; }
   .actions { right:10px; }
+  .prise.epinglee { left:10px; right:10px; width:auto; top:auto; bottom:calc(46px + env(safe-area-inset-bottom)); background:var(--foret); }
+  .prise.epinglee img { max-height:150px; }
   .actions button { padding:0 13px; font-size:.86rem; }
 }
 @media (max-height:480px) {

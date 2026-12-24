@@ -1,0 +1,47 @@
+// ================================================================
+// Vraies prises du lac : poissons modélisés d'après leur photo
+// (robe et silhouette fabriquées par outils/prises.py).
+//
+// N'écrire que ce qui est confirmé. Champs facultatifs, absents de la fiche s'ils manquent :
+//   cm       longueur en centimètres (donne aussi la taille du poisson en 3D)
+//   kg       poids
+//   date     'AAAA-MM-JJ' ou texte libre (« août 2025 »)
+//   poste    numéro du poste (js/postes.js) : le poisson nage alors devant ce poste
+//   lieu     texte libre, si ce n'est pas un poste
+//   pecheur  prénom ou nom à afficher
+// Sans poste, le poisson est placé dans un coin qui convient à son espèce.
+// ================================================================
+export const PRISES = [
+  { id: 16, nom: 'Carpe miroir linéaire', espece: 'lineaire' },
+  { id: 20, nom: 'Esturgeon noir', espece: 'noir' },
+  { id: 3, nom: 'Carpe commune', espece: 'commune', date: '2026-09-11' },
+  { id: 2, nom: 'Brochet', espece: 'brochet' },
+  { id: 5, nom: 'Carpe miroir', espece: 'miroir', date: '2026-07-18' },
+  { id: 10, nom: 'Sandre', espece: 'sandre' },
+  { id: 23, nom: 'Black-bass', espece: 'bass' },
+  { id: 4, nom: 'Carpe miroir', espece: 'miroir', date: '2026-06-20' },
+  { id: 1, nom: 'Esturgeon', espece: 'baeri' },
+  { id: 22, nom: 'Perche', espece: 'perche' },
+  { id: 13, nom: 'Carpe miroir', espece: 'miroir' },
+  { id: 15, nom: 'Esturgeon noir', espece: 'noir' },
+  { id: 19, nom: 'Carpe commune', espece: 'commune' },
+  { id: 7, nom: 'Carpe miroir', espece: 'miroir' },
+  { id: 6, nom: 'Esturgeon', espece: 'baeri' },
+  { id: 17, nom: 'Carpe miroir', espece: 'miroir' },
+];
+
+/** Grossissement des poissons sous l'eau : une carpe de 80 cm mesure 1,5 unité, comme les autres habitants. */
+export const GROSSIR = 1.85;
+
+/** Lignes de la fiche : [intitulé, valeur], seulement ce qui est connu. */
+export function faits(p, nomPoste) {
+  const jour = d => (/^\d{4}-\d\d-\d\d$/.test(d) ? new Date(d + 'T12:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }) : d);
+  const nombre = v => v.toLocaleString('fr-FR');
+  return [
+    p.cm && ['Taille', p.cm >= 100 ? (p.cm / 100).toLocaleString('fr-FR', { minimumFractionDigits: 2 }) + ' m' : nombre(p.cm) + ' cm'],
+    p.kg && ['Poids', nombre(p.kg) + ' kg'],
+    p.date && ['Date', jour(p.date)],
+    (nomPoste || p.lieu) && ['Lieu', nomPoste || p.lieu],
+    p.pecheur && ['Pêcheur', p.pecheur],
+  ].filter(Boolean);
+}
