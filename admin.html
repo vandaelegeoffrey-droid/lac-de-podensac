@@ -4996,7 +4996,13 @@
           }
           if (existing.nom && existing.nom !== existing.summary) delete data.nom; // nom corrigé à la main
           if (existing.icsUid) delete data.icsUid; // l'UID change à chaque lecture chez Rent a Lake : ne pas réécrire pour ça
+          const statutImport = data.status;
           if (data.status !== 'cancelled' && existing.status) delete data.status;
+          // Annulée par erreur par une synchro précédente (UID changeant) mais toujours dans le calendrier : on la rétablit
+          if (existing.status === 'cancelled' && existing.annuleParSync && statutImport !== 'cancelled') {
+            data.status = 'confirmed';
+            data.annuleParSync = firebase.firestore.FieldValue.delete();
+          }
           if (!icsChanged(existing, data)) return; // rien de neuf : aucune écriture (quota Firestore)
           batch.update(ref, data); updated++;
         } else {
