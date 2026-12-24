@@ -32,7 +32,7 @@ export function nettoyer(f) {
     p: nombre(f.p, 0, 150), t: nombre(f.t, 0, 300), m: texte(f.m, 200),
     x: nombre(f.x, -565, 565), z: nombre(f.z, -147, 147),
     g: Array.from({ length: f.g && f.g.length === 6 ? 6 : 3 }, (_, i) => nombre(f.g && f.g[i], .6, 1.6, 1)),   // corpulence : 6 repères, 3 pour les premières prises
-   
+    ...(Array.isArray(f.q) && f.q.length > 4 && f.q.length < 31 ? { q: f.q.map(p => [nombre(p && p[0], -1, 0, -.4), nombre(p && p[1], -.5, .5)]) } : {}),   // queue dessinée à la main
   };
 }
 export const nouvelId = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), v => (v % 36).toString(36)).join('');

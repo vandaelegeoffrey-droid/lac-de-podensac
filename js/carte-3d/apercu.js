@@ -4,8 +4,8 @@
 // tourner en glissant. Un seul moteur 3D sert à tous les aperçus.
 // ================================================================
 import { WebGLRenderer, Scene, PerspectiveCamera, Mesh, ShaderMaterial, TextureLoader, Vector2, DoubleSide } from './three-r188.min.js?v=20261224e';
-import { fabriquerPrise, SOMMET_PRISE, couleurPrise } from './poissons.js?v=20261224f';
-import { silhouette, gabarit } from './clone.js?v=20261224g';
+import { fabriquerPrise, SOMMET_PRISE, couleurPrise } from './poissons.js?v=20261224h';
+import { silhouette, gabarit } from './clone.js?v=20261224h';
 
 const calme = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const FAUSSE_EAU = 'vec3 teinteEau(float a,float b){ return vec3(.1,.3,.28); } float brume(float d){ return 0.; }';

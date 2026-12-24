@@ -115,22 +115,81 @@ export function boutsDeQueue(pg, coupe, voile) {
 }
 const pointes = voile => [voile.reduce((a, b) => (b[1] > a[1] ? b : a)), voile.reduce((a, b) => (b[1] < a[1] ? b : a))];
 
+// ── Contours tracés au doigt par le pêcheur ─────────────────────
+const dansTrace = (T, x, y) => { let d = false; for (let i = 0, j = T.length - 1; i < T.length; j = i++) if (T[i].y > y !== T[j].y > y && x < (T[j].x - T[i].x) * (y - T[i].y) / (T[j].y - T[i].y) + T[i].x) d = !d; return d; };
+
+/** Pose les poignées du dos et du ventre sur le tracé `T` (points de la photo, boucle fermée). */
+export function suivreTrace(pg, coupe, T) {
+  const r = repere(pg, coupe), hauts = [], bas = [];
+  REPERES.forEach((x, i) => {
+    const a = r.axe(x), u = [];
+    T.forEach((p, k) => {                    // là où le tracé coupe la perpendiculaire au corps
+      const q = T[(k + 1) % T.length], ax = -r.n.y, ay = r.n.x, s = (p.x - a.x) * ax + (p.y - a.y) * ay, t = (q.x - a.x) * ax + (q.y - a.y) * ay;
+      if (s > 0 !== t > 0) { const m = s / (s - t); u.push((p.x + (q.x - p.x) * m - a.x) * r.n.x + (p.y + (q.y - p.y) * m - a.y) * r.n.y); }
+    });
+    const h = Math.max(...u), b = Math.min(...u), bon = u.length > 1 && h - b > .02 * r.ech;
+    hauts.push(bon ? { x: a.x + r.n.x * h, y: a.y + r.n.y * h } : pg.hauts[i]);
+    bas.push(bon ? { x: a.x + r.n.x * b, y: a.y + r.n.y * b } : pg.bas[i]);
+  });
+  return { hauts, bas };
+}
+
+/** Le tracé dépasse-t-il assez du corps pour contenir la nageoire de la queue ? */
+export const aUneQueue = (pg, coupe, T) => { const r = repere(pg, coupe), l = r.ech * (.5 - r.xq); return Math.max(...T.map(p => ((p.x - pg.queue.x) * (pg.queue.x - pg.nez.x) + (p.y - pg.queue.y) * (pg.queue.y - pg.nez.y)) / l)) > .06 * r.ech; };
+
+const longueurCorps = (bord, xq) => {       // en suivant la courbure du poisson
+  const M = [.5, ...REPERES, xq].map(x => { const { d, v } = bord(x); return { x: (d.x + v.x) / 2, y: (d.y + v.y) / 2 }; });
+  let arc = 0; for (let i = 1; i < M.length; i++) arc += Math.hypot(M[i].x - M[i - 1].x, M[i].y - M[i - 1].y);
+  return arc / (.5 - xq);
+};
+
+/** Queue dessinée : ses points [x, y] dans le repère du corps, du dos au ventre, et le passage vers la photo. */
+function queueTracee(pg, coupe, bord, ech) {
+  const T = pg.trace, [xq, hq, bq] = coupe[coupe.length - 1], n = T.length, fin = bord(xq), av = bord(xq + .06);
+  const m = { x: (av.d.x + av.v.x) / 2, y: (av.d.y + av.v.y) / 2 }, l = Math.hypot(pg.queue.x - m.x, pg.queue.y - m.y) || 1;
+  let ax = { x: (pg.queue.x - m.x) / l, y: (pg.queue.y - m.y) / l }; const cy = (hq + bq) / 2;
+  const proche = p => T.reduce((k, q, i) => (Math.hypot(q.x - p.x, q.y - p.y) < Math.hypot(T[k].x - p.x, T[k].y - p.y) ? i : k), 0);
+  const a = proche(fin.d), b = proche(fin.v), tour = (i, j) => { const s = []; for (let k = i; ; k = (k + 1) % n) { s.push(T[k]); if (k === j) return s; } };
+  const loin = s => Math.max(...s.map(p => (p.x - pg.queue.x) * ax.x + (p.y - pg.queue.y) * ax.y));
+  const s1 = tour(a, b), s2 = tour(b, a).reverse();     // les deux moitiés du tracé : on garde celle qui part vers l'arrière
+  const arc = loin(s1) > loin(s2) ? s1 : s2, bx = Math.min(...arc.map(p => p.x)), hx = Math.max(...arc.map(p => p.x)), by = Math.min(...arc.map(p => p.y)), hy = Math.max(...arc.map(p => p.y));
+  // Hors de l'eau la queue pend : on la remet dans l'axe du corps, d'après le centre de sa surface
+  let sx = 0, sy = 0, ns = 0;
+  for (let i = 0; i < 40; i++) for (let j = 0; j < 40; j++) { const x = bx + (hx - bx) * (i + .5) / 40, y = by + (hy - by) * (j + .5) / 40; if (dansTrace(arc, x, y)) { sx += x - pg.queue.x; sy += y - pg.queue.y; ns++; } }
+  const lc = Math.hypot(sx, sy);
+  if (ns && (sx * ax.x + sy * ax.y) / lc > .5) ax = { x: sx / lc, y: sy / lc };
+  const nr = { x: -ax.y * pg.dos, y: ax.x * pg.dos };
+  const corps = p => { const x = p.x - pg.queue.x, y = p.y - pg.queue.y; return [Math.min(xq, xq - (x * ax.x + y * ax.y) / ech), cy + (x * nr.x + y * nr.y) / ech]; };
+  let pts = arc.map(corps), tol = .004, court;
+  const simple = P => {                      // garde les angles, enlève les tremblements
+    if (P.length < 3) return P;
+    const [p, q] = [P[0], P.at(-1)], L = Math.hypot(q[0] - p[0], q[1] - p[1]); let k = 0, d = 0;
+    P.forEach((c, i) => { const e = L < 1e-6 ? Math.hypot(c[0] - p[0], c[1] - p[1]) : Math.abs((q[0] - p[0]) * (c[1] - p[1]) - (q[1] - p[1]) * (c[0] - p[0])) / L; if (e > d) { d = e; k = i; } });
+    return d < tol ? [p, q] : [...simple(P.slice(0, k + 1)).slice(0, -1), ...simple(P.slice(k))];
+  };
+  do { court = simple(pts); tol *= 1.3; } while (court.length > 26);
+  pts = [[xq + .012, hq * .9], ...court, [xq + .012, bq * .9]].map(p => [+borne(p[0], -1, 0).toFixed(4), +borne(p[1], -.5, .5).toFixed(4)]);
+  return { pts, versPhoto: (x, y) => { const d = (xq - x) * ech, h = (y - cy) * ech; return [pg.queue.x + ax.x * d + nr.x * h, pg.queue.y + ax.y * d + nr.y * h]; } };
+}
+
 /** Position dans l'image finale des points de la nageoire de queue (légèrement resserrés pour ne pas prendre le décor). */
-export function uvQueue(voile) {
+export function uvQueue(voile, serre = .1) {
   const xs = voile.map(q => q[0]), ys = voile.map(q => q[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
   const cy = (voile[0][1] + voile[voile.length - 1][1]) / 2;
   return voile.map(q => {
-    const x = q[0] + (x1 - q[0]) * .1, y = q[1] + (cy - q[1]) * .1;
+    const x = q[0] + (x1 - q[0]) * serre, y = q[1] + (cy - q[1]) * serre;
     return [(3 + (x - x0) / (x1 - x0) * (CASE - 6)) / LARGEUR, (ROBE + 3 + (y1 - y) / (y1 - y0) * (NAGEOIRES - 6)) / (ROBE + NAGEOIRES)];
   });
 }
 
 /**
  * Fabrique la peau du poisson. `gomme(x, y)` : vrai si le pêcheur a gommé ce point (mains, épuisette…).
- * `fin` : 1 = pleine qualité, 0.5 = aperçu rapide. Renvoie { toile, g : corpulence à chaque repère }.
+ * `fin` : 1 = pleine qualité, 0.5 = aperçu rapide. Renvoie { toile, g : corpulence à chaque repère, q : queue dessinée }.
+ * `pg.trace` : contour de la queue tracé au doigt (points de la photo), s'il y en a un.
  */
 export function derouler(img, pg, coupe, voile, gomme, fin = 1) {
-  const bord = contour(pg, coupe), { xq } = repere(pg, coupe);
+  const bord = contour(pg, coupe), { xq } = repere(pg, coupe), vraie = longueurCorps(bord, xq), tracee = pg.trace ? queueTracee(pg, coupe, bord, vraie) : null;
+  if (tracee) voile = tracee.pts;
   const W = LARGEUR * fin, H = ROBE * fin, px = new Float32Array(W * H * 3), trou = new Uint8Array(W * H);
   let somme = 0, nb = 0;
   for (let i = 0; i < W; i++) {
@@ -163,15 +222,17 @@ export function derouler(img, pg, coupe, voile, gomme, fin = 1) {
   const B = [xq, (voile[0][1] + voile[voile.length - 1][1]) / 2], [U, D] = pointes(voile);
   const ux = U[0] - B[0], uy = U[1] - B[1], dx = D[0] - B[0], dy = D[1] - B[1], det = ux * dy - dx * uy || 1e-6, mg = 3 * fin;
   // Couleurs de référence : la fin du corps et la racine de la nageoire. Ce qui en est loin (herbe, eau, vêtement) est remplacé.
-  const mi = { x: (pg.qh.x + pg.qb.x) / 2 - pg.queue.x, y: (pg.qh.y + pg.qb.y) / 2 - pg.queue.y }, fond = [0, 0, 0]; let nf = 0;
+  const bouts = tracee ? pg.trace : [pg.qh, pg.qb], mi = { x: bouts.reduce((s, p) => s + p.x, 0) / bouts.length - pg.queue.x, y: bouts.reduce((s, p) => s + p.y, 0) / bouts.length - pg.queue.y }, fond = [0, 0, 0]; let nf = 0;
   for (let j = H * .3 | 0; j < H * .7; j += 2) for (let i = 0; i < W * .08; i += 2) { nf++; for (let c = 0; c < 3; c++) fond[c] += px[(j * W + i) * 3 + c]; }
   const racine = [.12, .2, .28, .36, .44].map(t => lire(img, pg.queue.x + mi.x * t, pg.queue.y + mi.y * t)).sort((a, b) => a[0] + a[1] + a[2] - b[0] - b[1] - b[2])[2];
   const corps = fond.map(v => v / nf), refs = [corps, racine.map((v, c) => (Math.hypot(...racine.map((r, k) => r - corps[k])) > 130 ? corps[c] : v))];
   for (let j = 0; j < N; j++) for (let i = 0; i < L; i++) {
     const x = x0 + (i - mg) / (L - 2 * mg) * (x1 - x0) - B[0], y = y1 - (j - mg) / (N - 2 * mg) * (y1 - y0) - B[1];
     const s = (x * dy - dx * y) / det, t = (ux * y - x * uy) / det, q = pg.queue;
-    const c = lire(img, q.x + (pg.qh.x - q.x) * s + (pg.qb.x - q.x) * t, q.y + (pg.qh.y - q.y) * s + (pg.qb.y - q.y) * t), k = (j * L + i) * 4;
-    const loin = Math.min(...refs.map(r => Math.hypot(c[0] - r[0], c[1] - r[1], c[2] - r[2]))), m2 = borne((loin - 50) / 40, 0, 1);
+    const [fx, fy] = tracee ? tracee.versPhoto(x + B[0], y + B[1]) : [q.x + (pg.qh.x - q.x) * s + (pg.qb.x - q.x) * t, q.y + (pg.qh.y - q.y) * s + (pg.qb.y - q.y) * t];
+    const c = lire(img, fx, fy), k = (j * L + i) * 4;
+    const loin = Math.min(...refs.map(r => Math.hypot(c[0] - r[0], c[1] - r[1], c[2] - r[2])));
+    const m2 = gomme && gomme(fx, fy) ? 1 : tracee ? +!dansTrace(pg.trace, fx, fy) : borne((loin - 50) / 40, 0, 1);   // queue dessinée : on fait confiance au tracé
     const rayon = .72 + .28 * (.5 + .5 * Math.sin((s - t) / (Math.abs(s) + Math.abs(t) + .05) * 34));
     for (let a = 0; a < 3; a++) queue.data[k + a] = (c[a] * (1 - m2) + refs[1][a] * rayon * m2) * gain;
     queue.data[k + 3] = 255;
@@ -187,10 +248,7 @@ export function derouler(img, pg, coupe, voile, gomme, fin = 1) {
   }
   g2.putImageData(nag, L, H);
 
-  const M = [.5, ...REPERES, xq].map(x => { const { d, v } = bord(x); return { x: (d.x + v.x) / 2, y: (d.y + v.y) / 2 }; });
-  let arc = 0; for (let i = 1; i < M.length; i++) arc += Math.hypot(M[i].x - M[i - 1].x, M[i].y - M[i - 1].y);
-  const vraie = arc / (.5 - xq);
-  return { toile, g: REPERES.map(x => { const { d, v, h, b } = bord(x); return +borne(Math.hypot(d.x - v.x, d.y - v.y) / ((h + b) * vraie), .7, 1.5).toFixed(3); }) };
+  return { toile, q: tracee ? voile : undefined, g: REPERES.map(x => { const { d, v, h, b } = bord(x); return +borne(Math.hypot(d.x - v.x, d.y - v.y) / ((h + b) * vraie), .7, 1.5).toFixed(3); }) };
 }
 
 /** Rebouche chaque zone gommée avec le morceau de peau voisin qui s'y raccorde le mieux (comme outils/prises.py). */
