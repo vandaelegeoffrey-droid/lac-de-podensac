@@ -531,6 +531,7 @@ async function demarrer() {
       p.photoDemandee = true;
       lireImage(p.client.id, 'photo').then(t => { p.photo = t; if (t && (p === epinglee || p === survolee)) montrerPrise(p, p === epinglee ? null : souris); }).catch(() => { p.photoDemandee = false; });
     }
+    $('prise-resume').textContent = faits(p, p.posteNom).filter(([t]) => ['Taille', 'Poids', 'Pêcheur'].includes(t)).map(f => f[1]).join(' · ');
     $('prise-mot').textContent = p.mot ? `« ${p.mot} »` : ''; $('prise-mot').hidden = !p.mot;
     $('prise-source').textContent = p.attente ? 'Visible par vous seul, en attendant la validation par le lac.' : p.client ? 'Clone 3D fabriqué à partir de la photo du pêcheur.' : 'Modélisé d\'après cette photo, prise au lac.';
     $('prise-faits').replaceChildren(...faits(p, p.posteNom).flatMap(([t, v]) => { const a = document.createElement('dt'), b = document.createElement('dd'); a.textContent = t; b.textContent = v; return [a, b]; }));
@@ -544,7 +545,12 @@ async function demarrer() {
       const libre = c => { gros(p, c); return Math.min(p.y - sol(V1.x, V1.z) * EXAG_POISSON, .8) - Math.hypot(V1.x - cam.position.x, V1.z - cam.position.z) * .001; };
       cotePrise = libre(1) >= libre(-1) ? 1 : -1;
     }
-    $('prise').classList.toggle('epinglee', !!p); montrerPrise(p);
+    $('prise').classList.toggle('epinglee', !!p); document.body.classList.toggle('devant-prise', !!p);
+    deplier(false); montrerPrise(p);
+  }
+  function deplier(oui) {       // petit écran : la fiche complète à la demande
+    $('prise').classList.toggle('ouverte', oui); $('prise').scrollTop = 0;
+    $('prise-plus').setAttribute('aria-expanded', oui); $('prise-plus').textContent = oui ? 'Réduire' : 'Voir la fiche';
   }
   /** Se place à côté d'une prise, le poisson de profil devant soi. */
   function allerVoir(p) {
@@ -591,6 +597,7 @@ async function demarrer() {
   $('liste-fermer').onclick = () => ouvrirListe(false);
   $('liste-cherche').oninput = remplirListe;
   $('prise-suivante').onclick = () => { const l = parDate(); allerVoir(l[(l.indexOf(epinglee) + 1) % l.length]); };
+  $('prise-plus').onclick = () => deplier(!$('prise').classList.contains('ouverte'));
   $('prise-fermer').onclick = () => epingler(null);
 
   function placer(m) {
@@ -653,7 +660,7 @@ async function demarrer() {
         orbite.update();
       }
       cam.updateProjectionMatrix();
-      decale = 0; cam.clearViewOffset();
+      decaleX = decaleY = 0; cam.clearViewOffset();
       history.replaceState(null, '', prise ? (prise.client ? '#clone-' + prise.client.id : '#prise-' + prise.id) : sous ? '#poisson' : location.pathname + location.search);
       setTimeout(() => $('fondu').classList.remove('plein'), 60);
     }, 360);
@@ -838,19 +845,22 @@ async function demarrer() {
   }
 
   /** Devant une prise : gros plan de profil, avec un léger va-et-vient pour voir son volume. */
-  let cotePrise = 1, decale = 0, tPrise = 0;
+  let cotePrise = 1, decaleX = 0, decaleY = 0, tPrise = 0;
+  const petit = matchMedia('(max-width:640px), (max-height:480px)');
   function gros(p, cote, a = 0) {
-    const g = p.cap + cote * (Math.PI / 2 + a), D = p.taille * (innerWidth < innerHeight ? 1.75 : 1.08) + .15;
+    const g = p.cap + cote * (Math.PI / 2 + a), D = p.taille * (innerWidth < innerHeight ? 1.4 : 1.08) + .15;
     return V1.set(p.x + Math.cos(g) * D, p.y + p.taille * .12, p.z + Math.sin(g) * D);
   }
   function cameraPoisson(dt) {
     const cap = P.cap, tang = P.tang, ct = Math.cos(tang);
     const fx = Math.cos(cap) * ct, fy = Math.sin(tang), fz = Math.sin(cap) * ct;
-    const but = epinglee ? 1 : 0;
-    if (decale !== but) {   // le poisson se décale pour laisser la place à la fiche
-      decale = Math.abs(but - decale) < .01 || !camPrete ? but : melange(decale, but, 1 - Math.exp(-dt * 5));
-      const W = innerWidth, H = innerHeight;
-      if (decale) cam.setViewOffset(W, H, W < H ? 0 : W * .1 * decale, W < H ? H * .12 * decale : 0, W, H); else cam.clearViewOffset();
+    const W = innerWidth, H = innerHeight, fiche = epinglee && petit.matches && W < H ? $('prise').getBoundingClientRect().top : 0;
+    // le poisson se place au milieu de l'espace que laisse la fiche
+    const bx = epinglee && W >= H ? W * .1 : 0, by = !epinglee || W >= H ? 0 : fiche ? H / 2 - (70 + fiche) / 2 : H * .12;
+    if (decaleX !== bx || decaleY !== by) {
+      const k = camPrete ? 1 - Math.exp(-dt * 5) : 1, vers = (v, b) => (Math.abs(b - v) < .5 ? b : melange(v, b, k));
+      decaleX = vers(decaleX, bx); decaleY = vers(decaleY, by);
+      if (decaleX || decaleY) cam.setViewOffset(W, H, decaleX, decaleY, W, H); else cam.clearViewOffset();
     }
     if (epinglee) {
       const p = epinglee; tPrise += dt;

@@ -20,7 +20,7 @@
   <link rel="icon" href="/favicon.ico" sizes="48x48">
   <link rel="icon" href="/images/favicon-192.png" type="image/png" sizes="192x192">
   <link rel="apple-touch-icon" href="images/apple-touch-icon.png">
-  <link rel="stylesheet" href="css/carte-3d.css?v=20261224f">
+  <link rel="stylesheet" href="css/carte-3d.css?v=20261224o">
 </head>
 <body data-mode="carte">
   <canvas id="scene" aria-label="Relief du fond du lac en 3D"></canvas>
@@ -79,10 +79,14 @@
     <button type="button" class="fermer" id="prise-fermer" aria-label="Fermer">✕</button>
     <img id="prise-photo" alt="" width="640" height="300">
     <h2 id="prise-nom"></h2>
+    <p class="resume" id="prise-resume"></p>
     <dl id="prise-faits"></dl>
     <p class="mot" id="prise-mot" hidden></p>
     <p class="source" id="prise-source"></p>
-    <button type="button" class="action" id="prise-suivante">Prise suivante</button>
+    <div class="boutons">
+      <button type="button" class="action plus" id="prise-plus" aria-expanded="false">Voir la fiche</button>
+      <button type="button" class="action" id="prise-suivante">Prise suivante</button>
+    </div>
   </section>
   <!-- Toutes les prises, à retrouver par nom -->
   <section class="panneau liste vue-poisson" id="liste" hidden aria-label="Prises du lac">
@@ -108,7 +112,7 @@
   <noscript><p class="secours">Cette carte a besoin de JavaScript. <a href="images/bathymetrie-lac.jpg">Voir le relevé en image</a></p></noscript>
 
   <script src="js/postes.js?v=20261214g"></script>
-  <script type="module" src="js/carte-3d/carte-3d.js?v=20261224n"></script>
+  <script type="module" src="js/carte-3d/carte-3d.js?v=20261224o"></script>
   <script src="js/visites.js?v=20261218" defer></script>
 </body>
 </html>
