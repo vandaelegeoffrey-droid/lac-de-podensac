@@ -36,7 +36,9 @@ function couleurProf(p) {
 }
 
 const GLSL_BRUIT = `
-  float h21(vec2 p){ p = fract(p*vec2(123.34,456.21)); p += dot(p,p+45.32); return fract(p.x*p.y); }
+  // tirage en entiers : la version flottante laissait des carreaux visibles sur certaines cartes graphiques (Adreno)
+  float h21(vec2 p){ uvec2 q=uvec2(ivec2(floor(p+.5))); uint n=(q.x*1597334677u)^(q.y*3812015801u);
+    n=(n^(n>>15u))*2246822519u; n^=n>>13u; return float(n&0xffffffu)/16777215.; }
   float bruit(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f);
     return mix(mix(h21(i),h21(i+vec2(1,0)),f.x), mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x), f.y); }
   float fbm(vec2 p){ return bruit(p)*.5+bruit(p*2.03+7.)*.27+bruit(p*4.1+3.)*.15+bruit(p*8.3)*.08; }`;
