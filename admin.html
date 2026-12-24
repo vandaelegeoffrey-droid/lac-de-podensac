@@ -1125,6 +1125,8 @@
       color: var(--primary); background: rgba(61,138,128,0.1);
       border-radius: 6px; padding: 3px 9px; margin-bottom: 8px;
     }
+    .nrm-price-note { font-size: 0.8rem; line-height: 1.45; margin-bottom: 8px; padding: 7px 10px; border-radius: 8px; background: #fff8ec; color: #7a4b00; }
+    .nrm-price-note button { border: none; background: none; padding: 4px 0; color: var(--primary); font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; }
     .nrm-reste-box {
       width: 100%; padding: 9px 11px; border-radius: 9px;
       background: var(--bg); font-weight: 800; font-size: 0.95rem;
@@ -1242,7 +1244,7 @@
       <div class="admin-nav__right">
         <span class="admin-user" id="admin-user-email"></span>
         <button type="button" id="admin-install-btn" onclick="installAdminApp()" style="display:none;font-size:0.75rem;padding:4px 8px;border-radius:6px;border:1px solid #3d8a80;background:#3d8a80;color:#fff;cursor:pointer;white-space:nowrap;">📲 Installer l'appli</button>
-        <span id="admin-version" title="Version de l'admin chargée" style="font-size:0.68rem;opacity:0.6;white-space:nowrap;">v 2026-12-24 · 14h00</span>
+        <span id="admin-version" title="Version de l'admin chargée" style="font-size:0.68rem;opacity:0.6;white-space:nowrap;">v 2026-12-24 · 15h00</span>
         <button class="btn-logout" id="messages-btn" onclick="openMessagesModal()">✉️ Messages<span id="messages-badge" style="display:none;margin-left:5px;background:#d64541;color:#fff;border-radius:10px;padding:0 6px;font-size:0.7rem;font-weight:700;"></span></button>
         <button class="btn-logout" id="clients-btn" onclick="openClientsModal()">👤 Clients</button>
         <button class="btn-logout" id="partners-btn" onclick="openPartnersModal()">🤝 Partenaires</button>
@@ -1464,7 +1466,7 @@
             </div>
             <div class="nrm-field">
               <label class="nrm-label">Formule *</label>
-              <select class="nrm-select" id="nrm-formule" onchange="nrmSyncPecheEnd();nrmRenderMateriel();nrmUpdatePrice()">
+              <select class="nrm-select" id="nrm-formule" onchange="nrmSyncPecheEnd();nrmRenderMateriel();nrmDatesChanged()">
                 <option value="demi">Demi-journée — 15 €</option>
                 <option value="jour" selected>Journée — 20 €</option>
                 <option value="nuit-1">24 h — 35 €</option>
@@ -1480,11 +1482,11 @@
           <div class="nrm-row">
             <div class="nrm-field">
               <label class="nrm-label">Date début *</label>
-              <input type="date" class="nrm-input" id="nrm-date-debut" onchange="nrmSyncPecheEnd();nrmUpdatePrice()">
+              <input type="date" class="nrm-input" id="nrm-date-debut" onchange="nrmOnPecheDebut();nrmDatesChanged()">
             </div>
             <div class="nrm-field">
               <label class="nrm-label">Date fin *</label>
-              <input type="date" class="nrm-input" id="nrm-date-fin" onchange="nrmSyncPecheFormule();nrmRenderMateriel();nrmUpdatePrice()">
+              <input type="date" class="nrm-input" id="nrm-date-fin" onchange="nrmSyncPecheFormule();nrmRenderMateriel();nrmDatesChanged()" onblur="nrmFixPecheFin()">
             </div>
           </div>
           <div id="nrm-peche-duree" class="nrm-duree-tag" style="display:none;"></div>
@@ -1500,11 +1502,11 @@
           </div>
           <label class="nrm-checkbox-row">
             <input type="checkbox" id="nrm-canne4" onchange="nrmUpdatePrice()">
-            <span>4ème canne (+10 € / nuit max(20 €, n×10 €))</span>
+            <span>4ème canne (+10 € / nuit, minimum 20 €)</span>
           </label>
           <label class="nrm-checkbox-row" id="nrm-barque-row" hidden>
             <input type="checkbox" id="nrm-barque" onchange="nrmUpdatePrice()">
-            <span>Location de barque (30 € / 1j · 40 € / 2j · 45 € / 3j+)</span>
+            <span>Location de barque <span id="nrm-barque-tarif"></span></span>
           </label>
         </div>
 
@@ -1548,7 +1550,7 @@
           <div class="nrm-group-title">Réservation canoé</div>
           <div class="nrm-field">
             <label class="nrm-label">Formule *</label>
-            <select class="nrm-select" id="nrm-formule-canoe" onchange="nrmUpdatePrice()">
+            <select class="nrm-select" id="nrm-formule-canoe" onchange="nrmDatesChanged()">
               <option value="demi">Demi-journée — 15 €</option>
               <option value="jour" selected>Journée — 20 €</option>
             </select>
@@ -1556,11 +1558,11 @@
           <div class="nrm-row">
             <div class="nrm-field">
               <label class="nrm-label">Date début *</label>
-              <input type="date" class="nrm-input" id="nrm-date-canoe-debut" onchange="nrmSyncEnd('nrm-date-canoe-debut','nrm-date-canoe-fin');nrmUpdatePrice()">
+              <input type="date" class="nrm-input" id="nrm-date-canoe-debut" onchange="nrmSyncEnd('nrm-date-canoe-debut','nrm-date-canoe-fin');nrmDatesChanged()">
             </div>
             <div class="nrm-field">
               <label class="nrm-label">Date fin</label>
-              <input type="date" class="nrm-input" id="nrm-date-canoe-fin" onchange="nrmUpdatePrice()">
+              <input type="date" class="nrm-input" id="nrm-date-canoe-fin" onchange="nrmDatesChanged()">
             </div>
           </div>
           <div id="nrm-canoe-duree" class="nrm-duree-tag" style="display:none;"></div>
@@ -1597,15 +1599,17 @@
           <div class="nrm-row">
             <div class="nrm-field">
               <label class="nrm-label">Date arrivée *</label>
-              <input type="date" class="nrm-input" id="nrm-date-cc-debut" onchange="nrmComputeCCFin();nrmUpdatePrice()">
+              <input type="date" class="nrm-input" id="nrm-date-cc-debut" onchange="nrmOnSejourDebut('cc');nrmDatesChanged()">
             </div>
             <div class="nrm-field">
-              <label class="nrm-label">Nb nuits *</label>
-              <input type="number" class="nrm-input" id="nrm-cc-nuits" value="1" min="1" max="30" onchange="nrmComputeCCFin();nrmUpdatePrice()" oninput="nrmComputeCCFin();nrmUpdatePrice()">
+              <label class="nrm-label">Date départ *</label>
+              <input type="date" class="nrm-input" id="nrm-date-cc-fin" onchange="nrmSejourNuits('cc');nrmDatesChanged()" onblur="nrmSejourFin('cc')">
             </div>
           </div>
-          <div id="nrm-cc-depart-display" style="font-size:0.8rem;color:var(--gray);margin-bottom:6px;"></div>
-          <input type="hidden" id="nrm-date-cc-fin">
+          <div class="nrm-field">
+            <label class="nrm-label">Nb nuits *</label>
+            <input type="number" class="nrm-input" id="nrm-cc-nuits" value="1" min="1" oninput="nrmSejourFin('cc');nrmDatesChanged()">
+          </div>
           <div class="nrm-row">
             <div class="nrm-field">
               <label class="nrm-label">Électricité (kWh consommés)</label>
@@ -1640,15 +1644,17 @@
           <div class="nrm-row">
             <div class="nrm-field">
               <label class="nrm-label">Date arrivée *</label>
-              <input type="date" class="nrm-input" id="nrm-date-tente-debut" onchange="nrmComputeTenteFin();nrmUpdatePrice()">
+              <input type="date" class="nrm-input" id="nrm-date-tente-debut" onchange="nrmOnSejourDebut('tente');nrmDatesChanged()">
             </div>
             <div class="nrm-field">
-              <label class="nrm-label">Nb nuits *</label>
-              <input type="number" class="nrm-input" id="nrm-tente-nuits" value="1" min="1" max="30" onchange="nrmComputeTenteFin();nrmUpdatePrice()" oninput="nrmComputeTenteFin();nrmUpdatePrice()">
+              <label class="nrm-label">Date départ *</label>
+              <input type="date" class="nrm-input" id="nrm-date-tente-fin" onchange="nrmSejourNuits('tente');nrmDatesChanged()" onblur="nrmSejourFin('tente')">
             </div>
           </div>
-          <div id="nrm-tente-depart-display" style="font-size:0.8rem;color:var(--gray);margin-bottom:6px;"></div>
-          <input type="hidden" id="nrm-date-tente-fin">
+          <div class="nrm-field">
+            <label class="nrm-label">Nb nuits *</label>
+            <input type="number" class="nrm-input" id="nrm-tente-nuits" value="1" min="1" oninput="nrmSejourFin('tente');nrmDatesChanged()">
+          </div>
           <div id="nrm-tente-duree" class="nrm-duree-tag" style="display:none;"></div>
           <label class="nrm-checkbox-row">
             <input type="checkbox" id="nrm-tente-elec" onchange="nrmUpdatePrice()">
@@ -1711,9 +1717,10 @@
               <span>Prix à facturer (€)</span>
               <button type="button" onclick="nrmClearOverride()" style="font-size:0.7rem;color:var(--primary);background:none;border:none;cursor:pointer;font-weight:700;padding:0;">↺ Auto</button>
             </label>
-            <input type="number" class="nrm-input" id="nrm-price-override" placeholder="Laisser vide = calculé" min="0" onchange="nrmUpdatePrice()">
+            <input type="number" class="nrm-input" id="nrm-price-override" placeholder="Laisser vide = calculé" min="0" oninput="nrmPriceTyped()">
           </div>
         </div>
+        <div id="nrm-price-note" class="nrm-price-note" style="display:none;"></div>
         <div class="nrm-row">
           <div class="nrm-field">
             <label class="nrm-label">Total réglé (€)</label>
@@ -3639,6 +3646,12 @@
     return Math.round((new Date(e+'T00:00:00') - new Date(s+'T00:00:00')) / 86400000);
   }
 
+  function nrmAddDays(dateStr, n) {
+    const d = new Date(dateStr + 'T00:00:00');
+    d.setDate(d.getDate() + n);
+    return toDateStr(d);
+  }
+
   window.nrmSyncEnd = function(startId, endId) {
     const s = document.getElementById(startId).value;
     const endEl = document.getElementById(endId);
@@ -3648,27 +3661,42 @@
   };
 
   // Pêche : la date de fin suit la formule (demi-journée / journée = même jour, N nuits = début + N)
-  window.nrmSyncPecheEnd = function() {
+  window.nrmSyncPecheEnd = function(nbNuits) {
     const s = document.getElementById('nrm-date-debut').value;
-    if (!s) return;
     const formule = document.getElementById('nrm-formule').value;
-    const nuits = formule.startsWith('nuit-') ? (parseInt(formule.split('-')[1]) || 1) : 0;
-    const d = new Date(s + 'T00:00:00');
-    d.setDate(d.getDate() + nuits);
-    document.getElementById('nrm-date-fin').value = toDateStr(d);
+    const nuits = nbNuits != null ? nbNuits : (formule.startsWith('nuit-') ? (parseInt(formule.split('-')[1]) || 1) : 0);
+    nrmPecheDuree = nuits;
+    if (!s) return;
+    document.getElementById('nrm-date-fin').value = nrmAddDays(s, nuits);
+  };
+
+  // Changer la date de début décale la fin en gardant la durée ; si la fin a été saisie en premier, on la garde
+  let nrmPecheDuree = null; // nuits saisies (la formule s'arrête à 7)
+  window.nrmOnPecheDebut = function() {
+    const s = document.getElementById('nrm-date-debut').value;
+    const f = document.getElementById('nrm-date-fin').value;
+    if (nrmPecheDuree == null && s && f && f >= s) nrmSyncPecheFormule();
+    else nrmSyncPecheEnd(nrmPecheDuree);
   };
 
   // Pêche : si on change la date de fin à la main, la formule suit (23 → 27 = 96 h / 4 nuits)
   window.nrmSyncPecheFormule = function() {
     const s = document.getElementById('nrm-date-debut').value;
-    const finEl = document.getElementById('nrm-date-fin');
-    const f = finEl.value;
-    if (!s || !f) return;
+    const f = document.getElementById('nrm-date-fin').value;
+    if (!s) nrmPecheDuree = null;
+    if (!s || !f || f < s) return; // fin avant début : saisie en cours, corrigée en quittant le champ
     const formuleEl = document.getElementById('nrm-formule');
-    if (f < s) { finEl.value = s; if (formuleEl.value.startsWith('nuit-')) formuleEl.value = 'jour'; return; }
-    const nuits = Math.round((new Date(f + 'T00:00:00') - new Date(s + 'T00:00:00')) / 86400000);
-    if (nuits <= 0) { if (formuleEl.value.startsWith('nuit-')) formuleEl.value = 'jour'; return; }
-    formuleEl.value = 'nuit-' + Math.min(nuits, 7);
+    const nuits = nrmDaysBetween('nrm-date-debut', 'nrm-date-fin');
+    nrmPecheDuree = nuits;
+    if (nuits > 0) formuleEl.value = 'nuit-' + Math.min(nuits, 7);
+    else if (formuleEl.value.startsWith('nuit-')) formuleEl.value = 'jour';
+  };
+  window.nrmFixPecheFin = function() {
+    const s = document.getElementById('nrm-date-debut').value;
+    const finEl = document.getElementById('nrm-date-fin');
+    if (!s || (finEl.value && finEl.value >= s)) return;
+    finEl.value = s;
+    nrmSyncPecheFormule(); nrmRenderMateriel(); nrmDatesChanged();
   };
 
   // Nombre de nuits d'une réservation pêche : les dates saisies priment sur la formule
@@ -3678,26 +3706,22 @@
     return formule.startsWith('nuit-') ? (parseInt(formule.split('-')[1]) || 1) : 0;
   }
 
-  window.nrmComputeCCFin = function() {
-    const debut = document.getElementById('nrm-date-cc-debut').value;
-    const nuits = parseInt(document.getElementById('nrm-cc-nuits').value) || 1;
+  // Camping-car (cc) et tente : date de départ et nombre de nuits se suivent
+  window.nrmSejourFin = function(t) {
+    const debut = document.getElementById(`nrm-date-${t}-debut`).value;
     if (!debut) return;
-    const d = new Date(debut + 'T00:00:00');
-    d.setDate(d.getDate() + nuits);
-    const fin = toDateStr(d);
-    document.getElementById('nrm-date-cc-fin').value = fin;
-    document.getElementById('nrm-cc-depart-display').textContent = `Départ : ${formatDate(fin)}`;
+    const nuits = Math.max(1, parseInt(document.getElementById(`nrm-${t}-nuits`).value) || 1);
+    document.getElementById(`nrm-date-${t}-fin`).value = nrmAddDays(debut, nuits);
+    nrmSejourOk[t] = true;
   };
-
-  window.nrmComputeTenteFin = function() {
-    const debut = document.getElementById('nrm-date-tente-debut').value;
-    const nuits = parseInt(document.getElementById('nrm-tente-nuits').value) || 1;
-    if (!debut) return;
-    const d = new Date(debut + 'T00:00:00');
-    d.setDate(d.getDate() + nuits);
-    const fin = toDateStr(d);
-    document.getElementById('nrm-date-tente-fin').value = fin;
-    document.getElementById('nrm-tente-depart-display').textContent = `Départ : ${formatDate(fin)}`;
+  window.nrmSejourNuits = function(t) {
+    const n = nrmDaysBetween(`nrm-date-${t}-debut`, `nrm-date-${t}-fin`);
+    if (n > 0) { document.getElementById(`nrm-${t}-nuits`).value = n; nrmSejourOk[t] = true; }
+  };
+  const nrmSejourOk = {}; // vrai une fois les deux dates reliées
+  window.nrmOnSejourDebut = function(t) {
+    if (!nrmSejourOk[t] && nrmDaysBetween(`nrm-date-${t}-debut`, `nrm-date-${t}-fin`) > 0) nrmSejourNuits(t);
+    else nrmSejourFin(t);
   };
 
   window.nrmOnActivityChange = function() {
@@ -3781,87 +3805,116 @@
     if (inputs.length) inputs[inputs.length - 1].focus();
   };
 
+  // ── Prix : calculé depuis les dates et la grille 💶 Tarifs ──
+  // Une seule formule de calcul, pour l'affichage et pour l'enregistrement.
+  const nrmEuro = v => LacTarifs.fmt(Math.round(v * 100) / 100) + ' €';
+
+  function nrmCalcPrice() {
+    const val = id => document.getElementById(id).value;
+    const int = id => parseInt(val(id)) || 0;
+    const T = LacTarifs.get();
+    const pl = n => n > 1 ? 's' : '';
+    const lignes = [];
+    let total = 0;
+    const add = (txt, montant) => { total += montant; lignes.push(`${txt} : ${nrmEuro(montant)}`); };
+
+    if (nrmType === 'peche') {
+      const formule = val('nrm-formule');
+      const nuits = nrmPecheNuits(formule, val('nrm-date-debut'), val('nrm-date-fin'));
+      const demi = !nuits && formule === 'demi';
+      const jours = Math.max(1, nuits);
+      const nb = int('nrm-nb') || 1;
+      add((nuits ? `${nuits} nuit${pl(nuits)}` : demi ? 'Demi-journée' : 'Journée') + (nb > 1 ? ` × ${nb} pêcheurs` : ''),
+        (nuits ? LacTarifs.nuits(nuits) : demi ? T.peche.demi : T.peche.jour) * nb);
+      const accomp = int('nrm-accomp');
+      if (accomp) add(`${accomp} accompagnant${pl(accomp)}`, accomp * (nuits ? T.accompagnant.nuit * nuits : demi ? T.accompagnant.demi : T.accompagnant.jour));
+      if (document.getElementById('nrm-canne4').checked && !demi)
+        add('4e canne', nuits ? Math.max(2, nuits) * T.canne4.nuit : T.canne4.jour);
+      const barque = (jours >= 3 ? T.barquePoste.j3 : jours === 2 ? T.barquePoste.j2 : T.barquePoste.j1) * jours;
+      if (val('nrm-activity') === 'carnassier-barque') add('Barque', demi ? T.barque.demi : barque);
+      else if (document.getElementById('nrm-barque').checked) add('Barque', barque);
+      let mat = 0;
+      document.querySelectorAll('#nrm-materiel-list input[type=checkbox]:checked').forEach(cb => { mat += (parseFloat(cb.dataset.prix) || 0) * jours; });
+      if (mat) add('Matériel', mat);
+
+    } else if (nrmType === 'bateau') {
+      const tB = {'petit-dej':70,'midi':210,'apres-midi':110,'soiree':210,'demi-matin':270,'demi-soir':270};
+      total = tB[val('nrm-formule-bateau')] || 0;
+
+    } else if (nrmType === 'canoe') {
+      const jours = Math.max(1, nrmDaysBetween('nrm-date-canoe-debut', 'nrm-date-canoe-fin') + 1);
+      const demi = val('nrm-formule-canoe') === 'demi';
+      add(`${jours} ${demi ? 'demi-journée' : 'journée'}${pl(jours)}`, (demi ? T.canoe.demi : T.canoe.jour) * jours);
+
+    } else {
+      const t = nrmType === 'tente' ? 'tente' : 'cc';
+      const tarif = parseFloat(val(`nrm-${t}-tarif`)) || T.emplacement.nuit;
+      const nuits = Math.max(1, int(`nrm-${t}-nuits`));
+      add(`${nuits} nuit${pl(nuits)} × ${nrmEuro(tarif)}`, tarif * nuits);
+      if (t === 'tente') {
+        if (document.getElementById('nrm-tente-elec').checked) add('Électricité', 3 * nuits);
+      } else {
+        const kwh = parseFloat(val('nrm-cc-kwh')) || 0;
+        const kwhTarif = parseFloat(val('nrm-cc-kwh-tarif')) || 3;
+        if (kwh > 0) add(`Électricité ${kwh} kWh × ${nrmEuro(kwhTarif)}`, kwh * kwhTarif);
+      }
+    }
+    return { total: Math.round(total * 100) / 100, detail: lignes.join(' · ') };
+  }
+
+  // Prix à facturer : '' = calculé ; 'saisi' = tapé par Geoffrey ; 'enregistre' = repris de la réservation
+  // modifiée ; 'plateforme' = montant Rent a Lake… (jamais recalculé)
+  let nrmPrixOrigine = '';
+  let nrmAncienPrix = null;
+
+  window.nrmPriceTyped = function() {
+    nrmPrixOrigine = document.getElementById('nrm-price-override').value.trim() !== '' ? 'saisi' : '';
+    nrmAncienPrix = null;
+    nrmUpdatePrice();
+  };
   window.nrmClearOverride = function() {
     document.getElementById('nrm-price-override').value = '';
+    nrmPrixOrigine = ''; nrmAncienPrix = null;
+    nrmUpdatePrice();
+  };
+  window.nrmRestorePrice = function() {
+    document.getElementById('nrm-price-override').value = nrmAncienPrix;
+    nrmPrixOrigine = 'saisi'; nrmAncienPrix = null;
+    nrmUpdatePrice();
+  };
+  // Dates ou formule changées : l'ancien prix enregistré laisse la place au prix calculé
+  window.nrmDatesChanged = function() {
+    if (nrmPrixOrigine === 'enregistre') {
+      const o = document.getElementById('nrm-price-override');
+      nrmAncienPrix = o.value; o.value = ''; nrmPrixOrigine = '';
+    }
     nrmUpdatePrice();
   };
 
   window.nrmUpdatePrice = function() {
-    let calcPrice = 0;
-    let dureeTxt = '';
-
+    const { total: calcPrice, detail } = nrmCalcPrice();
+    const tag = document.getElementById({ peche: 'nrm-peche-duree', canoe: 'nrm-canoe-duree', campingcar: 'nrm-cc-duree', tente: 'nrm-tente-duree' }[nrmType] || '');
+    if (tag) { tag.textContent = detail; tag.style.display = detail ? '' : 'none'; }
     if (nrmType === 'peche') {
-      const formule = document.getElementById('nrm-formule').value;
-      const activity = document.getElementById('nrm-activity').value;
-      const TARIFS_NUITS = window.TARIFS_NUITS; const _TA = LacTarifs.get();
-      const nuits = nrmPecheNuits(formule, document.getElementById('nrm-date-debut').value, document.getElementById('nrm-date-fin').value);
-      const isNuit = nuits > 0;
-      const unitPrice = isNuit ? (TARIFS_NUITS[nuits] || nuits * TARIFS_NUITS[1]) : (formule === 'demi' ? _TA.peche.demi : _TA.peche.jour);
-      const nb = parseInt(document.getElementById('nrm-nb').value)||1;
-      calcPrice = unitPrice * nb;
-      const accomp = parseInt(document.getElementById('nrm-accomp').value)||0;
-      const aT = formule === 'demi' ? _TA.accompagnant.demi : _TA.accompagnant.jour;
-      calcPrice += aT * accomp;
-      if (document.getElementById('nrm-canne4').checked && formule !== 'demi') {
-        calcPrice += isNuit ? Math.max(2 * _TA.canne4.nuit, nuits * _TA.canne4.nuit) : _TA.canne4.jour;
-      }
-      // Barque checkbox: shown for postes (all formulas); hidden for carnassier-barque (auto-included)
-      const barqueRow = document.getElementById('nrm-barque-row');
-      const isCarnBarque = activity === 'carnassier-barque';
-      barqueRow.hidden = isCarnBarque;
-      if (isCarnBarque) {
-        // Barque auto-included: demi=20€, jour=30€, nuit-1=30€, nuit-2=40€, nuit-3+=15€/nuit
-        const barqueTarif = formule === 'demi' ? 20 : !isNuit ? 30 : nuits === 1 ? 30 : nuits === 2 ? 40 : 15 * nuits;
-        calcPrice += barqueTarif;
-      } else if (document.getElementById('nrm-barque').checked) {
-        // Carpe/postes barque: 30€/1j, 40€/2j, 45€/3j+
-        const sessions = isNuit ? nuits : 1;
-        calcPrice += sessions >= 3 ? 45 : sessions === 2 ? 40 : 30;
-      }
-      document.querySelectorAll('#nrm-materiel-list input[type=checkbox]:checked').forEach(cb => {
-        calcPrice += parseFloat(cb.dataset.prix) || 0;
-      });
-      const el = document.getElementById('nrm-peche-duree');
-      el.style.display = 'none';
-
-    } else if (nrmType === 'bateau') {
-      const tB = {'petit-dej':70,'midi':210,'apres-midi':110,'soiree':210,'demi-matin':270,'demi-soir':270};
-      calcPrice = tB[document.getElementById('nrm-formule-bateau').value] || 0;
-
-    } else if (nrmType === 'canoe') {
-      const formule = document.getElementById('nrm-formule-canoe').value;
-      const diff = nrmDaysBetween('nrm-date-canoe-debut', 'nrm-date-canoe-fin');
-      const duree = Math.max(1, diff > 0 ? diff + 1 : 1);
-      dureeTxt = diff > 0 ? `${duree} session${duree>1?'s':''}` : '';
-      calcPrice = (formule==='demi' ? LacTarifs.get().canoe.demi : LacTarifs.get().canoe.jour) * duree;
-      const el = document.getElementById('nrm-canoe-duree');
-      el.textContent = dureeTxt; el.style.display = dureeTxt ? '' : 'none';
-
-    } else if (nrmType === 'campingcar') {
-      const tarif = parseInt(document.getElementById('nrm-cc-tarif').value)||15;
-      const kwh = parseFloat(document.getElementById('nrm-cc-kwh').value)||0;
-      const kwhTarif = parseFloat(document.getElementById('nrm-cc-kwh-tarif').value)||3;
-      const nbNuits = Math.max(parseInt(document.getElementById('nrm-cc-nuits').value)||1, 1);
-      const elecPrice = Math.round(kwh * kwhTarif * 100) / 100;
-      let parts = [`${nbNuits} nuit${nbNuits>1?'s':''} × ${tarif} €`];
-      if (elecPrice > 0) parts.push(`Élec. ${kwh} kWh × ${kwhTarif} € = ${elecPrice} €`);
-      dureeTxt = parts.join(' · ');
-      calcPrice = tarif * nbNuits + elecPrice;
-      const el = document.getElementById('nrm-cc-duree');
-      el.textContent = dureeTxt; el.style.display = dureeTxt ? '' : 'none';
-
-    } else if (nrmType === 'tente') {
-      const tarif = parseInt(document.getElementById('nrm-tente-tarif').value)||15;
-      const nbNuits = Math.max(parseInt(document.getElementById('nrm-tente-nuits').value)||1, 1);
-      const elec = document.getElementById('nrm-tente-elec').checked;
-      const elecTarif = 3;
-      let parts = [`${nbNuits} nuit${nbNuits>1?'s':''} × ${tarif} €`];
-      if (elec) parts.push(`Élec. ${nbNuits} × ${elecTarif} €`);
-      dureeTxt = parts.join(' · ');
-      calcPrice = tarif * nbNuits + (elec ? elecTarif * nbNuits : 0);
-      const el = document.getElementById('nrm-tente-duree');
-      el.textContent = dureeTxt; el.style.display = dureeTxt ? '' : 'none';
+      // Barque : comprise dans « Carnassier — barque lac », sinon en option
+      document.getElementById('nrm-barque-row').hidden = document.getElementById('nrm-activity').value === 'carnassier-barque';
+      const B = LacTarifs.get().barquePoste;
+      document.getElementById('nrm-barque-tarif').textContent = `(${nrmEuro(B.j1)} / 1 j · ${nrmEuro(B.j2 * 2)} / 2 j · ${nrmEuro(B.j3)} par jour dès 3 j)`;
     }
+
+    const note = document.getElementById('nrm-price-note');
+    const saisi = document.getElementById('nrm-price-override').value.trim();
+    note.textContent = '';
+    if (nrmAncienPrix != null && Number(nrmAncienPrix) !== calcPrice) {
+      note.append(`Prix recalculé avec les nouvelles dates (avant : ${nrmEuro(Number(nrmAncienPrix))}). `);
+      note.insertAdjacentHTML('beforeend', '<button type="button" onclick="nrmRestorePrice()">Remettre l\'ancien prix</button>');
+    } else if (saisi !== '' && Number(saisi) !== calcPrice) {
+      note.append(nrmPrixOrigine === 'plateforme' ? 'Montant de la plateforme : il ne suit pas les dates.'
+        : nrmPrixOrigine === 'enregistre' ? 'Prix enregistré, différent du prix calculé. Il sera recalculé si vous changez les dates.'
+        : 'Prix saisi à la main : il ne suit pas les dates. ');
+      if (nrmPrixOrigine === 'saisi') note.insertAdjacentHTML('beforeend', '<button type="button" onclick="nrmClearOverride()">Revenir au prix calculé</button>');
+    }
+    note.style.display = note.textContent ? '' : 'none';
 
     document.getElementById('nrm-price-calc').textContent = calcPrice > 0 ? calcPrice + ' €' : '—';
 
@@ -3901,6 +3954,7 @@
     { const g = document.getElementById('nrm-client-gifts'); if (g) { g.style.display = 'none'; g.innerHTML = ''; } }
     document.getElementById('nrm-acompte').value = 0;
     document.getElementById('nrm-price-override').value = '';
+    nrmPrixOrigine = ''; nrmAncienPrix = null;
     // Tarif emplacement tente / van / camping-car en vigueur (15 €/nuit depuis le 14/12/2026)
     document.getElementById('nrm-cc-tarif').value = LacTarifs.get().emplacement.nuit;
     document.getElementById('nrm-tente-tarif').value = LacTarifs.get().emplacement.nuit;
@@ -3908,9 +3962,9 @@
     nrmPaiements = []; document.getElementById('nrm-paiements').innerHTML = '';
     document.querySelectorAll('.nrm-moyen-btn').forEach(b => b.classList.remove('active'));
 
-    if (type === 'peche') {
+    // Tous les types sont préparés, pour garder la date si on change d'onglet (pêche → tente…)
+    {
       document.getElementById('nrm-date-debut').value = dateStr || '';
-      document.getElementById('nrm-date-fin').value = '';
       document.getElementById('nrm-peche-duree').style.display = 'none';
       const sel = document.getElementById('nrm-poste');
       sel.innerHTML = (typeof POSTES !== 'undefined' ? POSTES : [])
@@ -3921,37 +3975,47 @@
       document.getElementById('nrm-activity').value = isCarnResource ? 'carnassier-bord' : 'postes';
       document.getElementById('nrm-poste-row').style.display = isCarnResource ? 'none' : '';
       document.getElementById('nrm-formule').value = 'jour';
+      document.getElementById('nrm-date-fin').value = '';
+      nrmPecheDuree = null;
+      if (dateStr) nrmSyncPecheEnd();
       document.getElementById('nrm-nb').value = 1;
       document.getElementById('nrm-accomp').value = 0;
       document.getElementById('nrm-canne4').checked = false;
       document.getElementById('nrm-barque').checked = false;
-    } else if (type === 'bateau') {
+    }
+    {
       document.getElementById('nrm-date-bateau').value = dateStr || '';
-      if (resourceKey && resourceKey !== 'bateau') document.getElementById('nrm-bateau').value = resourceKey;
+      if (type === 'bateau' && resourceKey && resourceKey !== 'bateau') document.getElementById('nrm-bateau').value = resourceKey;
       document.getElementById('nrm-nb-bateau').value = 2;
-    } else if (type === 'canoe') {
+    }
+    {
       document.getElementById('nrm-date-canoe-debut').value = dateStr || '';
-      document.getElementById('nrm-date-canoe-fin').value = '';
+      document.getElementById('nrm-date-canoe-fin').value = dateStr || '';
+      document.getElementById('nrm-formule-canoe').value = 'jour';
       document.getElementById('nrm-canoe-duree').style.display = 'none';
       document.getElementById('nrm-nb-canoe').value = 2;
-    } else if (type === 'campingcar') {
+    }
+    {
       document.getElementById('nrm-date-cc-debut').value = dateStr || '';
       document.getElementById('nrm-cc-nuits').value = 1;
       document.getElementById('nrm-cc-kwh').value = 0;
       document.getElementById('nrm-cc-duree').style.display = 'none';
-      document.getElementById('nrm-cc-depart-display').textContent = '';
       const num = (resourceKey||'').split('-')[1];
-      if (num) document.getElementById('nrm-cc-emplacement').value = num;
-      if (dateStr) nrmComputeCCFin();
-    } else if (type === 'tente') {
+      if (type === 'campingcar' && num) document.getElementById('nrm-cc-emplacement').value = num;
+      document.getElementById('nrm-date-cc-fin').value = '';
+      nrmSejourOk.cc = false;
+      if (dateStr) nrmSejourFin('cc');
+    }
+    {
       document.getElementById('nrm-date-tente-debut').value = dateStr || '';
       document.getElementById('nrm-tente-nuits').value = 1;
       document.getElementById('nrm-tente-duree').style.display = 'none';
-      document.getElementById('nrm-tente-depart-display').textContent = '';
       const num = (resourceKey||'').split('-')[1];
-      if (num) document.getElementById('nrm-tente-emplacement').value = num;
+      if (type === 'tente' && num) document.getElementById('nrm-tente-emplacement').value = num;
       document.getElementById('nrm-tente-elec').checked = false;
-      if (dateStr) nrmComputeTenteFin();
+      document.getElementById('nrm-date-tente-fin').value = '';
+      nrmSejourOk.tente = false;
+      if (dateStr) nrmSejourFin('tente');
     }
 
     if (typeof nrmGiftReset === 'function') nrmGiftReset(null);
@@ -3997,6 +4061,7 @@
       document.getElementById('nrm-formule').value = r.formule || 'jour';
       document.getElementById('nrm-date-debut').value = r.dateDebut || '';
       document.getElementById('nrm-date-fin').value = r.dateFin || '';
+      nrmPecheDuree = r.dateDebut ? nrmPecheNuits(r.formule || 'jour', r.dateDebut, r.dateFin) : null;
       document.getElementById('nrm-peche-duree').style.display = 'none';
       const isCarnEdit = r.activity && r.activity.startsWith('carnassier') || r.posteId === 'zone-carnassier' || (typeof r.posteId === 'string' && r.posteId.includes('carn'));
       document.getElementById('nrm-activity').value = isCarnEdit ? (r.activity || 'carnassier-bord') : 'postes';
@@ -4033,27 +4098,28 @@
       document.getElementById('nrm-date-cc-debut').value = r.dateDebut || '';
       document.getElementById('nrm-cc-nuits').value = r.duree || 1;
       document.getElementById('nrm-cc-duree').style.display = 'none';
-      document.getElementById('nrm-cc-depart-display').textContent = '';
       document.getElementById('nrm-cc-tarif').value = r.tarifNuit || 13;
       document.getElementById('nrm-cc-kwh').value = r.kwh || 0;
       document.getElementById('nrm-cc-kwh-tarif').value = r.kwhTarif || 3;
       if (r.emplacement) document.getElementById('nrm-cc-emplacement').value = r.emplacement;
-      nrmComputeCCFin();
+      nrmSejourFin('cc');
 
     } else if (type === 'tente') {
       document.getElementById('nrm-date-tente-debut').value = r.dateDebut || '';
       document.getElementById('nrm-tente-nuits').value = r.duree || 1;
       document.getElementById('nrm-tente-duree').style.display = 'none';
-      document.getElementById('nrm-tente-depart-display').textContent = '';
       document.getElementById('nrm-tente-tarif').value = r.tarifNuit || 13;
       document.getElementById('nrm-tente-elec').checked = !!r.electricite;
       if (r.emplacement) document.getElementById('nrm-tente-emplacement').value = r.emplacement;
-      nrmComputeTenteFin();
+      nrmSejourFin('tente');
     }
 
     if (typeof nrmGiftReset === 'function') nrmGiftReset(r);
     nrmPayRender();
-    // Show calculated price & set override to saved total if it differs from calc
+    // Prix enregistré identique au prix calculé : laisser en automatique ; sinon le garder tant que les dates ne changent pas
+    nrmAncienPrix = null;
+    nrmPrixOrigine = r.totalPrice == null ? '' : (r.icsUid || r.icsSourceId || r.prixASaisir) ? 'plateforme' : 'enregistre';
+    if (nrmPrixOrigine === 'enregistre' && Number(r.totalPrice) === nrmCalcPrice().total) nrmClearOverride();
     nrmUpdatePrice();
     document.getElementById('new-res-overlay').classList.add('open');
   };
@@ -4090,11 +4156,9 @@
         const dateDebut = document.getElementById('nrm-date-debut').value;
         const dateFin   = document.getElementById('nrm-date-fin').value;
         if (!dateDebut) { toast('Date début requise','error'); btn.disabled=false; btn.textContent='Enregistrer'; return; }
-        const TARIFS_NUITS = window.TARIFS_NUITS; const _TA = LacTarifs.get();
         // 23 → 27 = 4 nuits, même si la formule est restée sur « Journée »
         const nuits = nrmPecheNuits(formule, dateDebut, dateFin);
         const isNuit = nuits > 0;
-        const unitPrice = isNuit ? (TARIFS_NUITS[nuits] || nuits * TARIFS_NUITS[1]) : (formule === 'demi' ? _TA.peche.demi : _TA.peche.jour);
         // Auto-compute dateFin: for nuit, departure = dateDebut + nuits; for jour/demi, same day
         const autoDateFin = (() => {
           if (!isNuit || nuits <= 0) return dateDebut;
@@ -4104,39 +4168,24 @@
         })();
         const finalDateFin = isNuit ? (dateFin || autoDateFin) : dateDebut;
         const dates = makeDates(dateDebut, isNuit ? nuits : 1);
-        const nbP = parseInt(document.getElementById('nrm-nb').value)||1;
-        let totalPrice = unitPrice * nbP;
         const accomp=parseInt(document.getElementById('nrm-accomp').value)||0;
-        const aT = formule==='demi' ? _TA.accompagnant.demi : _TA.accompagnant.jour;
-        totalPrice += aT * accomp;
         const canne4=document.getElementById('nrm-canne4').checked;
-        if(canne4 && formule!=='demi') totalPrice += isNuit ? Math.max(2 * _TA.canne4.nuit, nuits * _TA.canne4.nuit) : _TA.canne4.jour;
         const nrmActivity = document.getElementById('nrm-activity').value;
         const isCarnassier = nrmActivity.startsWith('carnassier');
         const isCarnBarque = nrmActivity === 'carnassier-barque';
-        let barque = isCarnBarque || document.getElementById('nrm-barque').checked;
-        if (isCarnBarque) {
-          const barqueTarif = formule === 'demi' ? 20 : !isNuit ? 30 : nuits === 1 ? 30 : nuits === 2 ? 40 : 15 * nuits;
-          totalPrice += barqueTarif;
-        } else if (document.getElementById('nrm-barque').checked) {
-          // Carpe/postes barque: 30€/1j, 40€/2j, 45€/3j+
-          const sessions = isNuit ? nuits : 1;
-          totalPrice += sessions >= 3 ? 45 : sessions === 2 ? 40 : 30;
-        }
+        const barque = isCarnBarque || document.getElementById('nrm-barque').checked;
         const materiel=[];
         document.querySelectorAll('#nrm-materiel-list input[type=checkbox]:checked').forEach(cb=>{
-          totalPrice+=parseFloat(cb.dataset.prix)||0;
           materiel.push(cb.dataset.id);
         });
         const posteIdVal = isCarnassier ? 'zone-carnassier' : parseInt(document.getElementById('nrm-poste').value);
-        Object.assign(data,{type:'peche',posteId:posteIdVal,activity:isCarnassier?nrmActivity:(nrmEditId?firebase.firestore.FieldValue.delete():null),formule,dateDebut,dateFin:finalDateFin,dates,nb:parseInt(document.getElementById('nrm-nb').value)||1,nbAccompagnants:accomp,canne4,barque,materiel,totalPrice});
+        Object.assign(data,{type:'peche',posteId:posteIdVal,activity:isCarnassier?nrmActivity:(nrmEditId?firebase.firestore.FieldValue.delete():null),formule,dateDebut,dateFin:finalDateFin,dates,nb:parseInt(document.getElementById('nrm-nb').value)||1,nbAccompagnants:accomp,canne4,barque,materiel});
 
       } else if (nrmType === 'bateau') {
         const date=document.getElementById('nrm-date-bateau').value;
         if(!date){toast('Date requise','error');btn.disabled=false;btn.textContent='Enregistrer';return;}
         const fB=document.getElementById('nrm-formule-bateau').value;
-        const tB={'petit-dej':70,'midi':210,'apres-midi':110,'soiree':210,'demi-matin':270,'demi-soir':270};
-        Object.assign(data,{type:'bateau',bateau:document.getElementById('nrm-bateau').value,formule:fB,date,nb:parseInt(document.getElementById('nrm-nb-bateau').value)||2,totalPrice:tB[fB]||0});
+        Object.assign(data,{type:'bateau',bateau:document.getElementById('nrm-bateau').value,formule:fB,date,nb:parseInt(document.getElementById('nrm-nb-bateau').value)||2});
 
       } else if (nrmType === 'canoe') {
         const dateDebut=document.getElementById('nrm-date-canoe-debut').value;
@@ -4145,32 +4194,28 @@
         const formule=document.getElementById('nrm-formule-canoe').value;
         const diff=dateFin!==dateDebut?nrmDaysBetween('nrm-date-canoe-debut','nrm-date-canoe-fin'):0;
         const duree=Math.max(1,diff+1);
-        const totalPrice=(formule==='demi' ? LacTarifs.get().canoe.demi : LacTarifs.get().canoe.jour)*duree;
-        Object.assign(data,{type:'canoe',formule,dateDebut,dateFin,dates:makeDates(dateDebut,duree),duree,nb:parseInt(document.getElementById('nrm-nb-canoe').value)||2,totalPrice});
+        Object.assign(data,{type:'canoe',formule,dateDebut,dateFin,dates:makeDates(dateDebut,duree),duree,nb:parseInt(document.getElementById('nrm-nb-canoe').value)||2});
 
       } else if (nrmType === 'campingcar') {
         const dateDebut=document.getElementById('nrm-date-cc-debut').value;
         if(!dateDebut){toast('Date arrivée requise','error');btn.disabled=false;btn.textContent='Enregistrer';return;}
-        nrmComputeCCFin();
+        nrmSejourFin('cc');
         const dateFin=document.getElementById('nrm-date-cc-fin').value||dateDebut;
-        const tarif=parseInt(document.getElementById('nrm-cc-tarif').value)||15;
+        const tarif=parseFloat(document.getElementById('nrm-cc-tarif').value)||LacTarifs.get().emplacement.nuit;
         const kwh=parseFloat(document.getElementById('nrm-cc-kwh').value)||0;
         const kwhTarif=parseFloat(document.getElementById('nrm-cc-kwh-tarif').value)||3;
-        const elecPrice=Math.round(kwh*kwhTarif*100)/100;
         const nbNuits=Math.max(1,parseInt(document.getElementById('nrm-cc-nuits').value)||1);
-        const totalPrice=tarif*nbNuits+elecPrice;
-        Object.assign(data,{type:'campingcar',emplacement:document.getElementById('nrm-cc-emplacement').value,tarifNuit:tarif,kwh,kwhTarif,dateDebut,dateFin,dates:makeDates(dateDebut,nbNuits),duree:nbNuits,totalPrice});
+        Object.assign(data,{type:'campingcar',emplacement:document.getElementById('nrm-cc-emplacement').value,tarifNuit:tarif,kwh,kwhTarif,dateDebut,dateFin,dates:makeDates(dateDebut,nbNuits),duree:nbNuits});
 
       } else if (nrmType === 'tente') {
         const dateDebut=document.getElementById('nrm-date-tente-debut').value;
         if(!dateDebut){toast('Date arrivée requise','error');btn.disabled=false;btn.textContent='Enregistrer';return;}
-        nrmComputeTenteFin();
+        nrmSejourFin('tente');
         const dateFin=document.getElementById('nrm-date-tente-fin').value||dateDebut;
-        const tarif=parseInt(document.getElementById('nrm-tente-tarif').value)||15;
+        const tarif=parseFloat(document.getElementById('nrm-tente-tarif').value)||LacTarifs.get().emplacement.nuit;
         const nbNuits=Math.max(1,parseInt(document.getElementById('nrm-tente-nuits').value)||1);
         const elec=document.getElementById('nrm-tente-elec').checked;
-        const totalPrice=tarif*nbNuits+(elec?3*nbNuits:0);
-        Object.assign(data,{type:'tente',emplacement:document.getElementById('nrm-tente-emplacement').value,tarifNuit:tarif,electricite:elec||null,dateDebut,dateFin,dates:makeDates(dateDebut,nbNuits),duree:nbNuits,totalPrice});
+        Object.assign(data,{type:'tente',emplacement:document.getElementById('nrm-tente-emplacement').value,tarifNuit:tarif,electricite:elec||null,dateDebut,dateFin,dates:makeDates(dateDebut,nbNuits),duree:nbNuits});
       }
 
       // Paiements (éventuellement répartis entre plusieurs moyens)
@@ -4182,6 +4227,7 @@
       else if (moyensUtilises.length === 1) data.moyenPaiement = moyensUtilises[0];
       else if (nrmEditId) data.moyenPaiement = firebase.firestore.FieldValue.delete();
 
+      data.totalPrice = nrmCalcPrice().total;
       // Price override
       const priceOverride = document.getElementById('nrm-price-override').value.trim();
       if (priceOverride !== '') data.totalPrice = parseFloat(priceOverride) || data.totalPrice;
