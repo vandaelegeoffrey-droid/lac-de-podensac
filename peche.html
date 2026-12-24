@@ -101,8 +101,16 @@
       <div class="section-header text-center" style="margin-bottom:24px;">
         <span class="section-label">Profondeurs</span>
         <h2 class="section-title">Carte bathymétrique du lac</h2>
-        <p class="section-subtitle">Cliquez sur la carte pour l'agrandir.</p>
+        <p class="section-subtitle">Explorez le relief du fond en 3D, ou plongez et visitez le lac comme un poisson.</p>
       </div>
+      <a href="carte-3d.html#poisson" class="carte3d-apercu" aria-label="Visiter le lac sous l'eau, en 3D">
+        <img src="images/web/carte-3d-apercu.jpg" loading="lazy" width="1200" height="630" alt="Vue sous l'eau du lac de Podensac en 3D : une carpe nage au-dessus du fond">
+      </a>
+      <div class="carte3d-boutons">
+        <a href="carte-3d.html#poisson" class="btn btn--primary">Nager sous l'eau</a>
+        <a href="carte-3d.html" class="btn btn--secondary">Voir la carte 3D</a>
+      </div>
+      <p style="text-align:center;margin:0 0 16px;">Le relevé d'origine : cliquez dessus pour l'agrandir.</p>
       <div style="text-align:center;">
         <img id="bathy-thumb"
           src="images/web/bathymetrie-lac.jpg" loading="lazy" width="974" height="1100"
@@ -122,6 +130,9 @@
             style="position:absolute;top:16px;right:20px;background:rgba(255,255,255,0.15);border:none;color:#fff;font-size:1.8rem;width:44px;height:44px;border-radius:50%;cursor:pointer;line-height:1;">✕</button>
   </div>
   <style>
+    .carte3d-apercu { display:block; max-width:974px; margin:0 auto; }
+    .carte3d-apercu img { display:block; width:100%; height:auto; border-radius:14px; box-shadow:0 4px 24px rgba(0,0,0,0.14); }
+    .carte3d-boutons { display:flex; flex-wrap:wrap; justify-content:center; gap:12px; margin:20px 0 40px; }
     #bathy-modal { display: none; }
     #bathy-modal.open { display: flex; }
   </style>
