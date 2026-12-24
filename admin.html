@@ -999,6 +999,11 @@
     }
     .cal-planning-day-col.weekend .cal-planning-day-header-cell { color: #c05000; }
     .cal-planning-day-col.today-col .cal-planning-day-header-cell { color: var(--primary); font-weight: 800; }
+    .cal-planning-maree {
+      flex: 1; display: flex; align-items: center; justify-content: center;
+      font-size: 0.72rem; font-weight: 600; color: var(--gray);
+    }
+    .cal-planning-maree.forte { background: #c62828; color: #fff; font-weight: 800; }
     .cal-planning-blocks-area {
       position: relative; flex: 1;
     }
@@ -1244,7 +1249,7 @@
       <div class="admin-nav__right">
         <span class="admin-user" id="admin-user-email"></span>
         <button type="button" id="admin-install-btn" onclick="installAdminApp()" style="display:none;font-size:0.75rem;padding:4px 8px;border-radius:6px;border:1px solid #3d8a80;background:#3d8a80;color:#fff;cursor:pointer;white-space:nowrap;">📲 Installer l'appli</button>
-        <span id="admin-version" title="Version de l'admin chargée" style="font-size:0.68rem;opacity:0.6;white-space:nowrap;">v 2026-12-24 · 15h30</span>
+        <span id="admin-version" title="Version de l'admin chargée" style="font-size:0.68rem;opacity:0.6;white-space:nowrap;">v 2026-12-24 · 16h00</span>
         <button class="btn-logout" id="messages-btn" onclick="openMessagesModal()">✉️ Messages<span id="messages-badge" style="display:none;margin-left:5px;background:#d64541;color:#fff;border-radius:10px;padding:0 6px;font-size:0.7rem;font-weight:700;"></span></button>
         <button class="btn-logout" id="clients-btn" onclick="openClientsModal()">👤 Clients</button>
         <button class="btn-logout" id="partners-btn" onclick="openPartnersModal()">🤝 Partenaires</button>
@@ -1404,6 +1409,7 @@
           <span><span class="cal-legend-dot" style="background:rgba(232,149,30,0.6)"></span>🔥 Bateau confirmé</span>
           <span><span class="cal-legend-dot" style="background:rgba(232,149,30,0.35)"></span>🔥 Bateau en attente</span>
           <span><span class="cal-legend-dot" style="background:#ccc"></span>Annulée</span>
+          <span>🌊 Coefficient de marée du jour, <b style="color:#c62828">en rouge au-dessus de 90</b></span>
         </div>
       </div>
 
@@ -1867,6 +1873,7 @@
   <script src="js/tarifs.js?v=20261224"></script>
   <script src="js/partenaires.js?v=20261212"></script>
   <script src="js/copie-locale.js?v=20261222"></script>
+  <script src="js/marees.js?v=20261224"></script>
   <script>
   // ================================================================
   // Admin JS
@@ -3060,9 +3067,22 @@
       addTimeline(`<div class="cal-planning-timeline" style="width:${NUM_DAYS * DAY_W}px;">${dayCols}${blocksHtml}</div>`);
     }
 
-    function sectionHead(label) {
+    // Coefficient de marée de chaque jour (le plus fort des deux pleines mers)
+    function mareesHtml() {
+      if (!window.Marees) return '';
+      return days.map(({ str, isWeekend, isToday, isMonthStart }) => {
+        const { coefs, max, estime } = Marees.duJour(str);
+        const cls = [isWeekend ? 'weekend' : '', isToday ? 'today-col' : ''].filter(Boolean).join(' ');
+        const borderLeft = isMonthStart ? 'border-left:2px solid var(--primary-light);' : '';
+        const info = `Coefficient de marée : ${coefs.join(' puis ')}${estime ? ' (calculé, à 1 ou 2 points près)' : ''}`;
+        return `<div class="cal-planning-day-col ${cls}" style="width:${DAY_W}px;min-width:${DAY_W}px;cursor:default;${borderLeft}" title="${info}">
+          <div class="cal-planning-maree${max > Marees.SEUIL ? ' forte' : ''}">${max}</div></div>`;
+      }).join('');
+    }
+
+    function sectionHead(label, contenu = '') {
       addLabel(label, 'section-head');
-      addTimeline(`<div class="cal-planning-timeline" style="width:${NUM_DAYS * DAY_W}px;background:rgba(42,96,89,0.025);"></div>`, 'background:rgba(42,96,89,0.025);');
+      addTimeline(`<div class="cal-planning-timeline" style="width:${NUM_DAYS * DAY_W}px;background:rgba(42,96,89,0.025);">${contenu}</div>`, 'background:rgba(42,96,89,0.025);');
     }
 
     // Header
@@ -3081,7 +3101,7 @@
     addTimeline(`<div class="cal-planning-timeline" style="width:${NUM_DAYS * DAY_W}px;background:rgba(42,96,89,0.03);">${headerDayCols}</div>`, 'border-bottom:2px solid var(--border);');
 
     // Sections
-    sectionHead('🎣 Pêche — Postes');
+    sectionHead('<span style="line-height:1.35">🎣 Pêche<br>🌊 Marée</span>', mareesHtml());
     posteRows.forEach(buildRow);
     sectionHead('🐟 Carnassier (5 zones)');
     carnassierRows.forEach(buildRow);
