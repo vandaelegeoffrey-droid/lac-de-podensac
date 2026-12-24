@@ -3,10 +3,10 @@
 // d'outils/prises.py (fabriquerPrise), mais la silhouette se déduit de
 // la fiche et la peau vient de decoupe.js.
 // ================================================================
-import { ESPECES, formeDe } from './poissons.js?v=20261224h';
-import { GROSSIR } from './prises.js?v=20261224f';
-import { REPERES, REPERES_V1, uvQueue } from './decoupe.js?v=20261224h';
-import { longueur, embonpoint } from './clients.js?v=20261224h';
+import { ESPECES, formeDe } from './poissons.js?v=20261224i';
+import { GROSSIR } from './prises.js?v=20261224i';
+import { REPERES, REPERES_V1, uvQueue } from './decoupe.js?v=20261224i';
+import { longueur, embonpoint } from './clients.js?v=20261224i';
 
 const borne = (v, a, b) => Math.min(b, Math.max(a, v));
 export const queueType = espece => formeDe(espece).voiles[0][0];

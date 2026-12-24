@@ -3,12 +3,12 @@
 // La photo est traitée dans le navigateur ; seules une copie réduite
 // (sans position GPS) et la peau du poisson sont envoyées.
 // ================================================================
-import { formeDe } from './carte-3d/poissons.js?v=20261224h';
-import { sensDuDos, ajusterContour, boutsDeQueue, contour, derouler, suivreTrace, aUneQueue } from './carte-3d/decoupe.js?v=20261224h';
-import { queueType } from './carte-3d/clone.js?v=20261224h';
-import { creerApercu } from './carte-3d/apercu.js?v=20261224h';
+import { formeDe } from './carte-3d/poissons.js?v=20261224i';
+import { sensDuDos, ajusterContour, boutsDeQueue, contour, derouler, suivreTrace, aUneQueue } from './carte-3d/decoupe.js?v=20261224i';
+import { queueType } from './carte-3d/clone.js?v=20261224i';
+import { creerApercu } from './carte-3d/apercu.js?v=20261224i';
 import { chargerRelief } from './carte-3d/relief.js?v=20261224f';
-import { NOMS, CONDITION, nettoyer, nouvelId, presDe, envoyer, garder, mesPrises, oublier } from './carte-3d/clients.js?v=20261224h';
+import { NOMS, CONDITION, nettoyer, nouvelId, presDe, envoyer, garder, mesPrises, oublier } from './carte-3d/clients.js?v=20261224i';
 
 const $ = id => document.getElementById(id);
 const borne = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -268,7 +268,7 @@ $('mp-poste').onchange = () => {
 // ── Envoi ───────────────────────────────────────────────────────
 const nombre = id => { const t = $(id).value.replace(/\s|kg|cm/gi, '').replace(',', '.'); return t === '' ? 0 : Number(t); };
 let id = nouvelId();
-const fiche = () => nettoyer({ id, n: $('mp-nom').value, e: $('mp-espece').value, d: $('mp-date').value, p: nombre('mp-poids'), t: nombre('mp-taille'), m: $('mp-mot').value, x: marque ? marque.x : 0, z: marque ? marque.z : 0, g: g3, q: q3 });
+const fiche = () => nettoyer({ id, n: $('mp-nom').value, e: $('mp-espece').value, d: $('mp-date').value, p: nombre('mp-poids'), t: nombre('mp-taille'), m: $('mp-mot').value, a: $('mp-appat').value, x: marque ? marque.x : 0, z: marque ? marque.z : 0, g: g3, q: q3 });
 function verifier() {
   const p = nombre('mp-poids'), t = nombre('mp-taille');
   const cas = [

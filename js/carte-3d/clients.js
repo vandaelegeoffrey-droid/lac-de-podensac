@@ -29,7 +29,7 @@ export function nettoyer(f) {
   if (!f || !idValide(f.id) || !Object.hasOwn(NOMS, f.e)) return null;
   return {
     id: f.id, n: texte(f.n, 40) || 'Un pêcheur', e: f.e, d: /^20\d\d-\d\d-\d\d$/.test(f.d) ? f.d : '',
-    p: nombre(f.p, 0, 150), t: nombre(f.t, 0, 300), m: texte(f.m, 200),
+    p: nombre(f.p, 0, 150), t: nombre(f.t, 0, 300), m: texte(f.m, 200), a: texte(f.a, 60),
     x: nombre(f.x, -565, 565), z: nombre(f.z, -147, 147),
     g: Array.from({ length: f.g && f.g.length === 6 ? 6 : 3 }, (_, i) => nombre(f.g && f.g[i], .6, 1.6, 1)),   // corpulence : 6 repères, 3 pour les premières prises
     ...(Array.isArray(f.q) && f.q.length > 4 && f.q.length < 31 ? { q: f.q.map(p => [nombre(p && p[0], -1, 0, -.4), nombre(p && p[1], -.5, .5)]) } : {}),   // queue dessinée à la main
