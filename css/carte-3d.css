@@ -44,6 +44,7 @@ body[data-mode="poisson"] .haut { background:linear-gradient(rgba(6,28,26,.72),r
 body[data-mode="poisson"] .poste { pointer-events:none; }
 
 .astuce { position:fixed; z-index:3; left:50%; top:calc(78px + env(safe-area-inset-top)); transform:translateX(-50%); margin:0; padding:8px 16px; width:max-content; max-width:calc(100vw - 32px); border-radius:18px; background:var(--verre); font-size:.88rem; text-align:center; transition:opacity .6s; pointer-events:none; }
+#astuce-poisson { top:auto; bottom:calc(44px + env(safe-area-inset-bottom)); }
 .astuce.finie { opacity:0; }
 .note { position:fixed; z-index:2; left:16px; right:16px; bottom:calc(10px + env(safe-area-inset-bottom)); margin:0; font-size:.75rem; font-weight:400; text-align:center; text-shadow:0 1px 4px #000; pointer-events:none; }
 
