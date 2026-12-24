@@ -4,8 +4,8 @@
 // tourner en glissant. Un seul moteur 3D sert à tous les aperçus.
 // ================================================================
 import { WebGLRenderer, Scene, PerspectiveCamera, Mesh, ShaderMaterial, TextureLoader, Vector2, DoubleSide } from './three-r188.min.js?v=20261224e';
-import { fabriquerPrise, SOMMET_PRISE, couleurPrise } from './poissons.js?v=20261224i';
-import { silhouette, gabarit } from './clone.js?v=20261224i';
+import { fabriquerPrise, reglages, GLSL_BRUIT, SOMMET_PRISE, couleurPrise } from './poissons.js?v=20261224l';
+import { silhouette, gabarit } from './clone.js?v=20261224l';
 
 const calme = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const FAUSSE_EAU = 'vec3 teinteEau(float a,float b){ return vec3(.1,.3,.28); } float brume(float d){ return 0.; }';
@@ -46,7 +46,7 @@ export function creerApercu(toile) {
     new TextureLoader().load(source, robe => {
       if (n !== numero) { robe.dispose(); return ok(false); }
       robe.flipY = false; robe.anisotropy = 4; robe.needsUpdate = true; vider();
-      v.poisson = new Mesh(fabriquerPrise(silhouette(fiche)), new ShaderMaterial({ side: DoubleSide, vertexShader: SOMMET_PRISE, fragmentShader: couleurPrise(FAUSSE_EAU, 1000),
+      v.poisson = new Mesh(fabriquerPrise(silhouette(fiche)), new ShaderMaterial({ side: DoubleSide, defines: reglages(fiche.e), vertexShader: SOMMET_PRISE, fragmentShader: couleurPrise(GLSL_BRUIT + FAUSSE_EAU, 1000),
         uniforms: { uRobe: { value: robe }, uGain: { value: 1 }, uNage: { value: nage }, uVise: { value: 0 }, uCamProf: { value: 0 } } }));
       v.poisson.scale.z = gabarit(fiche).large; v.poisson.frustumCulled = false; v.scene.add(v.poisson);
       if (!vues.size) requestAnimationFrame(image);

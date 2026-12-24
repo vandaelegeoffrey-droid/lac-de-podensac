@@ -12,23 +12,56 @@ const CARPE = [[.5, .008, -.012, .012], [.47, .032, -.034, .03], [.42, .062, -.0
 const MIROIR = CARPE.map(([x, h, b, l]) => { const k = 1 + .16 * Math.exp(-(((x - .1) / .2) ** 2)); return [x, h * k, b * k, l * (k + .04)]; });
 const AMOUR = CARPE.map(([x, h, b, l]) => [x, h * .74, b * .78, l * .92]);
 
-/** Voiles (nageoires) : listes de points du bord d'attaque vers l'arrière, remplies en éventail. */
-const queueFourche = (x, h, e = .5) => [[[x, h * .3, 0], [x - .07, h * .75, 0], [-e - .01, h * 1.12, 0], [-e + .06, 0, 0], [-e - .01, -h * 1.05, 0], [x - .07, -h * .7, 0], [x, -h * .3, 0]], true];
-const queueRonde = (x, h) => [[[x, h * .5, 0], [x - .05, h, 0], [-.48, h * .85, 0], [-.5, 0, 0], [-.48, -h * .85, 0], [x - .05, -h, 0], [x, -h * .5, 0]], true];
-const paire = (x, y, z, l, t) => [-1, 1].map(s => [[[x, y, z * s], [x - l * .45, y - t * .2, z * s], [x - l, y - t, (z + l * .7) * s], [x - l * .35, y - t * .75, (z + l * .75) * s]]]);
+// ── Nageoires ───────────────────────────────────────────────────
+// Chaque nageoire est une nappe tendue entre une base (sur le corps) et un bord libre, parcourue de
+// rayons. Rôles : 0 queue, 1 dorsale à épines, 2 dorsale molle, 3 anale, 4 pectorale, 5 ventrale.
+//   queue    : bord [recul, hauteur] de la pointe haute à la pointe basse, depuis la fin du corps
+//   dorsales, anale : [avant, arrière] sur le corps, puis bord [x, hauteur au-dessus du corps]
+//   paires   : [x, hauteur relative (-1 ventre, 1 dos), longueur, inclinaison vers le bas, ouverture, écart]
+const queue = (bord, n = 18, bombe = .012) => ({ nom: 'queue', role: 0, bord, n, bombe });
+const impaire = (nom, role, a, b, bord, n) => ({ nom, role, a, b, bord, n });
+const paire = (nom, x, y, l, inc, ouv, z, n = 11) => ({ nom, role: nom === 'pect' ? 4 : 5, x, y, l, inc, ouv, z, n });
+const FOURCHE = k => [[.158, .122], [.146, .098], [.122, .055], [.094, .004], [.118, -.05], [.14, -.092], [.15, -.115]].map(([x, y]) => [x, y * k]);
+const DORSALE_CARPE = k => impaire('dorsale', 2, .13, -.17, [[.092, .088], [.05, .08], [0, .058], [-.05, .046], [-.1, .042], [-.15, .038], [-.198, .024]].map(([x, y]) => [x, y * k]), 22);
+const ANALE_CARPE = impaire('anale', 3, -.17, -.235, [[-.21, .078], [-.238, .076], [-.262, .056], [-.268, .022]], 8);
 
 const FORMES = {
-  carpe: { coupe: CARPE, oeil: [.395, .028, .018], voiles: [queueFourche(-.34, .135), [[[.15, .14, 0], [.11, .215, 0], [.02, .195, 0], [-.1, .16, 0], [-.17, .125, 0], [-.15, .09, 0], [0, .12, 0]]], [[[-.16, -.06, 0], [-.21, -.125, 0], [-.27, -.115, 0], [-.24, -.045, 0]]], ...paire(.27, -.07, .055, .13, .05), ...paire(.05, -.1, .035, .1, .05)], barbes: [[.475, -.02, .02, .03, .045], [.46, -.024, .028, .02, .03]] },
-  miroir: { coupe: MIROIR, oeil: [.395, .03, .018], voiles: [queueFourche(-.34, .14), [[[.15, .16, 0], [.11, .245, 0], [.02, .222, 0], [-.1, .175, 0], [-.18, .13, 0], [-.15, .09, 0], [0, .14, 0]]], [[[-.16, -.06, 0], [-.21, -.13, 0], [-.27, -.12, 0], [-.24, -.045, 0]]], ...paire(.27, -.075, .058, .14, .055), ...paire(.05, -.115, .038, .11, .05)], barbes: [[.475, -.02, .02, .03, .045], [.46, -.024, .028, .02, .03]] },
-  amour: { coupe: AMOUR, oeil: [.41, .012, .016], voiles: [queueFourche(-.34, .13), [[[.06, .1, 0], [.03, .185, 0], [-.04, .15, 0], [-.07, .085, 0]]], [[[-.17, -.045, 0], [-.21, -.11, 0], [-.27, -.09, 0], [-.25, -.035, 0]]], ...paire(.27, -.055, .05, .13, .05), ...paire(.03, -.08, .032, .1, .05)] },
-  perche: { coupe: [[.5, .008, -.014, .012], [.45, .036, -.042, .03], [.37, .074, -.068, .044], [.26, .126, -.094, .054], [.12, .134, -.104, .055], [-.02, .112, -.094, .047], [-.16, .076, -.068, .032], [-.28, .043, -.04, .019], [-.36, .034, -.032, .011]], oeil: [.405, .03, .023], voiles: [queueFourche(-.35, .11), [[[.24, .12, 0], [.2, .225, 0], [.12, .235, 0], [.02, .165, 0], [-.04, .1, 0]]], [[[-.05, .1, 0], [-.08, .165, 0], [-.2, .115, 0], [-.22, .055, 0]]], [[[-.12, -.075, 0], [-.16, -.15, 0], [-.23, -.115, 0], [-.23, -.05, 0]]], ...paire(.24, -.04, .05, .12, .04), ...paire(.18, -.095, .03, .1, .06)] },
-  bass: { coupe: [[.5, .012, -.03, .016], [.45, .04, -.06, .038], [.36, .078, -.085, .054], [.24, .115, -.1, .062], [.1, .12, -.104, .06], [-.05, .102, -.092, .05], [-.18, .072, -.066, .034], [-.29, .048, -.045, .02], [-.36, .044, -.042, .012]], oeil: [.41, .032, .02], voiles: [queueFourche(-.35, .115), [[[.16, .115, 0], [.12, .165, 0], [.03, .16, 0], [-.03, .125, 0], [-.03, .09, 0]]], [[[-.03, .09, 0], [-.07, .185, 0], [-.17, .15, 0], [-.21, .06, 0]]], [[[-.1, -.075, 0], [-.14, -.155, 0], [-.21, -.12, 0], [-.22, -.05, 0]]], ...paire(.24, -.05, .056, .12, .04), ...paire(.17, -.1, .03, .1, .045)] },
-  brochet: { coupe: [[.5, .012, -.018, .024], [.45, .017, -.024, .03], [.38, .024, -.03, .032], [.31, .042, -.042, .038], [.18, .062, -.056, .044], [0, .068, -.064, .046], [-.15, .064, -.06, .04], [-.27, .045, -.044, .026], [-.37, .028, -.028, .011]], oeil: [.355, .026, .014], voiles: [queueFourche(-.36, .1), [[[-.14, .062, 0], [-.18, .135, 0], [-.27, .12, 0], [-.29, .04, 0]]], [[[-.17, -.055, 0], [-.21, -.13, 0], [-.28, -.11, 0], [-.3, -.035, 0]]], ...paire(.26, -.045, .034, .1, .03), ...paire(-.02, -.06, .03, .09, .035)] },
-  sandre: { coupe: [[.5, .008, -.016, .014], [.45, .028, -.036, .03], [.37, .052, -.052, .042], [.25, .082, -.07, .052], [.1, .088, -.076, .052], [-.05, .078, -.07, .044], [-.18, .058, -.054, .032], [-.29, .038, -.036, .019], [-.37, .032, -.03, .011]], oeil: [.41, .025, .021], voiles: [queueFourche(-.36, .105), [[[.22, .082, 0], [.18, .165, 0], [.08, .16, 0], [-.01, .105, 0], [-.03, .072, 0]]], [[[-.05, .075, 0], [-.08, .145, 0], [-.2, .1, 0], [-.23, .045, 0]]], [[[-.09, -.062, 0], [-.13, -.13, 0], [-.19, -.095, 0], [-.2, -.045, 0]]], ...paire(.25, -.045, .045, .11, .035), ...paire(.18, -.07, .03, .1, .04)] },
-  silure: { coupe: [[.5, .012, -.018, .05], [.47, .032, -.036, .072], [.4, .05, -.05, .086], [.3, .062, -.062, .082], [.18, .064, -.074, .064], [.04, .055, -.072, .046], [-.12, .045, -.055, .032], [-.28, .034, -.036, .019], [-.41, .024, -.026, .009]], oeil: [.445, .03, .009], voiles: [queueRonde(-.4, .055), [[[.17, .062, 0], [.15, .115, 0], [.12, .1, 0], [.12, .06, 0]]], [[[.02, -.068, 0], [-.02, -.12, 0], [-.2, -.095, 0], [-.4, -.06, 0], [-.42, -.02, 0], [-.2, -.04, 0]]], ...paire(.28, -.045, .07, .12, .03), ...paire(.08, -.065, .035, .07, .025)], barbes: [[.47, .012, .055, -.2, .03], [.46, -.034, .03, .02, .06], [.45, -.036, .045, .03, .05]] },
-  esturgeon: { coupe: [[.5, .004, -.006, .008], [.45, .014, -.014, .02], [.39, .028, -.024, .034], [.31, .05, -.036, .046], [.18, .066, -.046, .052], [.02, .064, -.046, .048], [-.13, .05, -.038, .036], [-.27, .032, -.024, .02], [-.38, .022, -.012, .009]], oeil: [.385, .012, .008], voiles: [[[[-.37, .02, 0], [-.45, .075, 0], [-.54, .135, 0], [-.44, .015, 0], [-.45, -.075, 0], [-.39, -.03, 0]], true], [[[-.2, .042, 0], [-.24, .11, 0], [-.31, .075, 0], [-.31, .027, 0]]], [[[-.24, -.026, 0], [-.27, -.075, 0], [-.32, -.05, 0], [-.31, -.02, 0]]], ...paire(.29, -.03, .044, .14, .02), ...paire(-.1, -.036, .034, .08, .02),
-    ...Array.from({ length: 11 }, (_, i) => { const x = .29 - i * .043, h = .052 + .014 * Math.sin((i + 1.5) / 12 * Math.PI); return [[[x + .02, h - .006, 0], [x - .004, h + .024, 0], [x - .022, h - .006, 0]]]; })], barbes: [[.44, -.016, .008, .0, .035], [.44, -.016, .014, .0, .035]] },
+  carpe: { coupe: CARPE, oeil: [.395, .028, .018], nageoires: [queue(FOURCHE(1)), DORSALE_CARPE(1), ANALE_CARPE, paire('pect', .25, -.7, .135, .75, .75, .06), paire('ventrale', .03, -.96, .105, .8, .8, .035, 9)], barbes: [[.475, -.02, .02, .03, .045], [.46, -.024, .028, .02, .03]] },
+  miroir: { coupe: MIROIR, oeil: [.395, .03, .018], nageoires: [queue(FOURCHE(1.04)), DORSALE_CARPE(1.06), ANALE_CARPE, paire('pect', .25, -.7, .14, .75, .75, .06), paire('ventrale', .03, -.96, .11, .8, .8, .035, 9)], barbes: [[.475, -.02, .02, .03, .045], [.46, -.024, .028, .02, .03]] },
+  amour: { coupe: AMOUR, oeil: [.41, .012, .016], nageoires: [queue(FOURCHE(1)), impaire('dorsale', 2, .045, -.055, [[.012, .088], [-.02, .078], [-.055, .052], [-.082, .018]], 9), ANALE_CARPE, paire('pect', .25, -.7, .13, .7, .7, .055), paire('ventrale', .02, -.96, .1, .8, .8, .035, 9)] },
+  perche: { coupe: [[.5, .003, -.012, .01], [.488, .016, -.03, .022], [.45, .036, -.05, .034], [.37, .076, -.072, .046], [.26, .126, -.094, .056], [.12, .136, -.104, .057], [-.02, .114, -.094, .048], [-.16, .076, -.068, .032], [-.28, .043, -.04, .019], [-.36, .034, -.032, .011]], oeil: [.405, .03, .023],
+    nageoires: [queue([[.138, .1], [.132, .078], [.116, .04], [.1, 0], [.114, -.038], [.13, -.076], [.136, -.098]]), impaire('dorsale', 1, .23, -.01, [[.212, .062], [.175, .1], [.125, .112], [.075, .1], [.03, .07], [-.015, .03]], 13),
+      impaire('dorsale2', 2, -.035, -.2, [[-.065, .078], [-.11, .074], [-.16, .056], [-.205, .036], [-.228, .012]], 12), impaire('anale', 3, -.11, -.2, [[-.142, .08], [-.18, .08], [-.215, .056], [-.23, .018]], 9), paire('pect', .22, -.35, .125, .45, .8, .05), paire('ventrale', .17, -.96, .115, .85, .6, .03, 7)] },
+  bass: { coupe: [[.5, .008, -.022, .014], [.487, .022, -.05, .03], [.45, .042, -.068, .042], [.36, .08, -.088, .056], [.24, .115, -.1, .062], [.1, .12, -.104, .06], [-.05, .102, -.092, .05], [-.18, .072, -.066, .034], [-.29, .048, -.045, .02], [-.36, .044, -.042, .012]], oeil: [.41, .032, .02],
+    nageoires: [queue([[.128, .105], [.138, .08], [.13, .04], [.116, 0], [.13, -.04], [.138, -.08], [.128, -.105]]), impaire('dorsale', 1, .15, 0, [[.135, .036], [.1, .056], [.06, .054], [.02, .038], [-.008, .018]], 9),
+      impaire('dorsale2', 2, -.015, -.165, [[-.045, .078], [-.085, .092], [-.13, .084], [-.17, .058], [-.19, .018]], 12), impaire('anale', 3, -.1, -.195, [[-.135, .078], [-.17, .084], [-.205, .062], [-.218, .02]], 10), paire('pect', .22, -.3, .125, .4, .8, .055), paire('ventrale', .165, -.96, .1, .85, .7, .03, 7)] },
+  // Brochet : museau plat en bec de canard, corps long et haut, dorsale et anale rondes tout à l'arrière
+  brochet: { coupe: [[.5, .004, -.018, .016], [.49, .016, -.032, .029], [.46, .024, -.04, .034], [.41, .033, -.046, .036], [.36, .046, -.053, .04], [.3, .058, -.064, .046], [.23, .07, -.073, .052], [.1, .08, -.083, .056], [-.04, .08, -.082, .055], [-.15, .07, -.07, .046], [-.24, .05, -.05, .032], [-.31, .034, -.035, .019], [-.37, .028, -.028, .011]], oeil: [.345, .03, .0145],
+    nageoires: [queue([[.112, .098], [.142, .096], [.148, .07], [.128, .034], [.108, 0], [.126, -.034], [.145, -.07], [.138, -.098], [.108, -.1]], 18, .008), impaire('dorsale', 2, -.105, -.25, [[-.135, .058], [-.175, .088], [-.225, .1], [-.268, .084], [-.29, .05], [-.285, .016]], 15),
+      impaire('anale', 3, -.135, -.25, [[-.165, .06], [-.205, .088], [-.25, .088], [-.282, .058], [-.283, .018]], 13), paire('pect', .235, -.86, .1, .8, .7, .04, 10), paire('ventrale', -.03, -.97, .1, .75, .75, .035, 9)] },
+  sandre: { coupe: [[.5, .003, -.012, .01], [.488, .015, -.026, .022], [.45, .029, -.04, .032], [.37, .052, -.054, .042], [.25, .082, -.07, .052], [.1, .088, -.076, .052], [-.05, .078, -.07, .044], [-.18, .058, -.054, .032], [-.29, .038, -.036, .019], [-.37, .032, -.03, .011]], oeil: [.41, .025, .021],
+    nageoires: [queue([[.134, .1], [.13, .078], [.108, .038], [.086, 0], [.106, -.036], [.128, -.076], [.132, -.098]]), impaire('dorsale', 1, .205, -.01, [[.19, .05], [.155, .082], [.11, .092], [.06, .078], [.015, .05], [-.02, .02]], 13),
+      impaire('dorsale2', 2, -.04, -.22, [[-.065, .072], [-.11, .072], [-.165, .054], [-.215, .034], [-.245, .012]], 15), impaire('anale', 3, -.09, -.18, [[-.122, .07], [-.155, .07], [-.195, .046], [-.21, .014]], 9), paire('pect', .22, -.45, .11, .5, .7, .045), paire('ventrale', .165, -.96, .11, .8, .7, .03, 7)] },
+  silure: { coupe: [[.5, .002, -.008, .03], [.492, .016, -.02, .054], [.47, .032, -.036, .074], [.4, .05, -.05, .086], [.3, .062, -.062, .082], [.18, .064, -.074, .064], [.04, .055, -.072, .046], [-.12, .045, -.055, .032], [-.28, .034, -.036, .019], [-.41, .024, -.026, .009]], oeil: [.445, .03, .009],
+    nageoires: [queue([[.045, .05], [.075, .042], [.09, .02], [.093, 0], [.09, -.02], [.075, -.042], [.045, -.052]], 14, .006), impaire('dorsale', 2, .17, .13, [[.152, .052], [.13, .056], [.112, .036], [.108, .012]], 5),
+      impaire('anale', 3, .02, -.4, [[-.01, .034], [-.08, .05], [-.18, .052], [-.28, .046], [-.37, .036], [-.42, .02]], 34), paire('pect', .27, -.6, .12, .35, .8, .07), paire('ventrale', .06, -.96, .07, .7, .8, .03, 8)],
+    barbes: [[.475, .012, .06, -.24, .035], [.46, -.034, .03, .03, .06], [.45, -.036, .045, .04, .05]] },
+  esturgeon: { coupe: [[.5, .003, -.004, .007], [.45, .014, -.014, .02], [.39, .028, -.024, .034], [.31, .05, -.036, .046], [.18, .066, -.046, .052], [.02, .064, -.046, .048], [-.13, .05, -.038, .036], [-.27, .032, -.024, .02], [-.38, .022, -.012, .009]], oeil: [.385, .012, .008], ecussons: 11,
+    nageoires: [queue([[.165, .128], [.125, .072], [.08, .024], [.056, -.018], [.062, -.052], [.066, -.084], [.05, -.092]], 18, -.012), impaire('dorsale', 2, -.2, -.292, [[-.245, .068], [-.268, .062], [-.292, .038], [-.318, .01]], 12),
+      impaire('anale', 3, -.24, -.3, [[-.278, .056], [-.3, .052], [-.32, .03], [-.328, .01]], 8), paire('pect', .28, -.7, .135, .3, .7, .05), paire('ventrale', -.1, -.9, .075, .55, .7, .03, 8)], barbes: [[.44, -.016, .008, .0, .035], [.44, -.016, .014, .0, .035]] },
 };
+const melange = (a, b, t) => a + (b - a) * t;
+/** Point d'une courbe lisse passant par P, pour t de 0 à 1. */
+function courbe(P, t) {
+  const n = P.length - 1, i = Math.min(n - 1, Math.floor(t * n)), f = t * n - i, [a, b, c, d] = [-1, 0, 1, 2].map(k => P[Math.min(n, Math.max(0, i + k))]);
+  return b.map((_, k) => .5 * (2 * b[k] + (c[k] - a[k]) * f + (2 * a[k] - 5 * b[k] + 4 * c[k] - d[k]) * f * f + (3 * b[k] - a[k] - 3 * c[k] + d[k]) * f ** 3));
+}
+// Contour de la queue type, du dos au ventre : sert à découper la queue sur les photos (clone.js, decoupe.js)
+for (const F of Object.values(FORMES)) {
+  const [xq, h, b] = F.coupe[F.coupe.length - 1], q = F.nageoires[0], bord = q.bord.map(([x, y]) => [xq - x, y, 0]);
+  const arete = (r, p, sens) => [melange(r[0], p[0], .5), melange(r[1], p[1], .5) + q.bombe * sens, 0];
+  F.voiles = [[[[xq, h, 0], arete([xq, h], bord[0], 1), ...bord, arete([xq, b], bord[bord.length - 1], -1), [xq, b, 0]], true]];
+}
 
 /** motif : robe dessinée par le shader ; taille en mètres (poissons un peu grossis pour être visibles). */
 export const ESPECES = {
@@ -36,7 +69,7 @@ export const ESPECES = {
   miroir: { nom: 'Carpe miroir', forme: 'miroir', motif: 2, taille: [1, 1.7], teintes: [[.55, .42, .24], [.48, .37, .22], [.62, .46, .24]], vit: 1.3 },
   commune: { nom: 'Carpe commune', forme: 'carpe', motif: 0, taille: [.9, 1.7], teintes: [[.52, .42, .2], [.44, .37, .22], [.58, .47, .22]], vit: 1.5 },
   koi: { nom: 'Carpe koï', forme: 'carpe', motif: 3, taille: [.8, 1.2], teintes: [[.95, .42, .12], [.92, .3, .12]], vit: 1.4 },
-  amour: { nom: 'Amour blanc', forme: 'amour', motif: 0, taille: [1.2, 1.9], teintes: [[.56, .5, .3]], vit: 1.4 },
+  amour: { nom: 'Amour blanc', forme: 'amour', motif: 10, taille: [1.2, 1.9], teintes: [[.56, .5, .3]], vit: 1.4 },
   perche: { nom: 'Perche', forme: 'perche', motif: 4, taille: [.6, .95], teintes: [[.5, .55, .24], [.45, .52, .26]], vit: 1.8 },
   bass: { nom: 'Black-bass', forme: 'bass', motif: 5, taille: [.8, 1.2], teintes: [[.4, .5, .24], [.44, .5, .28]], vit: 1.3 },
   brochet: { nom: 'Brochet', forme: 'brochet', motif: 6, taille: [1.6, 2.3], teintes: [[.4, .48, .22], [.36, .44, .22]], vit: .35 },
@@ -45,6 +78,9 @@ export const ESPECES = {
   baeri: { nom: 'Esturgeon baeri', forme: 'esturgeon', motif: 9, taille: [1.4, 2.1], teintes: [[.44, .4, .32], [.4, .37, .3]], vit: 1.5 },
   noir: { nom: 'Esturgeon noir', forme: 'esturgeon', motif: 9, taille: [1.4, 2.1], teintes: [[.15, .16, .17]], vit: 1.5 },
 };
+
+// Robe et silhouette des habitants : celles de vrais poissons du lac (outils/prises.py). Les autres espèces sont dessinées.
+export const MODELES = { lineaire: 16, miroir: 7, commune: 3, perche: 22, bass: 23, brochet: 'brochet', sandre: 10, baeri: 6, noir: 20 };
 
 // Groupes de poissons par type de lieu : [espèce, nombre, hauteur au-dessus du fond (m), rayon (m)]
 export const PEUPLEMENT = {
@@ -103,45 +139,87 @@ export function trouverLieux(sol, LX, LZ) {
   return lieux;
 }
 
-export function fabriquerPoisson(nomForme) {
-  const { coupe, voiles, barbes = [] } = FORMES[nomForme];
-  const p = [], f = [], rel = [], ix = [], N = 20, SUB = 3;
-  const anneaux = [];
-  for (let i = 0; i < coupe.length - 1; i++) for (let s = 0; s < SUB; s++) {
-    const t = s / SUB, a = coupe[Math.max(0, i - 1)], b = coupe[i], c = coupe[i + 1], d = coupe[Math.min(coupe.length - 1, i + 2)];
-    anneaux.push(b.map((_, k) => .5 * (2 * b[k] + (c[k] - a[k]) * t + (2 * a[k] - 5 * b[k] + 4 * c[k] - d[k]) * t * t + (3 * b[k] - a[k] - 3 * c[k] + d[k]) * t ** 3)));
-  }
-  anneaux.push(coupe[coupe.length - 1]);
-  anneaux.forEach(([x, h, b, l], i) => {
-    for (let k = 0; k < N; k++) {
-      const a = k / N * Math.PI * 2, s = Math.sin(a), c = Math.cos(a);
-      p.push(x, s > 0 ? s * h : -s * b, c * l); f.push(0); rel.push(s);
-      if (i) { const q = (i - 1) * N, k2 = (k + 1) % N; ix.push(q + k, q + k2, q + N + k, q + k2, q + N + k2, q + N + k); }
+// ── Construction des poissons ───────────────────────────────────
+// nageoire : 0 = corps, 2 = œil, 3 = barbillon, 20 + rôle = nageoire photographiée, 40 + rôle + 100 × motif = nageoire dessinée
+// aile : place sur la nageoire (long des rayons = y), nombre de rayons, côté (-1, 0, 1)
+function chantier() {
+  const p = [], uv = [], f = [], rel = [], aile = [], ix = [];
+  const pt = (v, t = [0, 0], code = 0, r = 0, a = [0, 0, 0, 0]) => { p.push(...v); uv.push(...t); f.push(code); rel.push(r); aile.push(...a); return p.length / 3 - 1; };
+  const nappe = (n, m, faire) => {         // grille (n + 1) x (m + 1)
+    const o = p.length / 3;
+    for (let i = 0; i <= n; i++) for (let j = 0; j <= m; j++) { faire(i / n, j / m); if (i && j) { const k = o + i * (m + 1) + j; ix.push(k, k - 1, k - m - 2, k, k - m - 2, k - m - 1); } }
+  };
+  const finir = () => {
+    const g = new BufferGeometry();
+    for (const [nom, tab, n] of [['position', p, 3], ['uv', uv, 2], ['nageoire', f, 1], ['rel', rel, 1], ['aile', aile, 4]]) g.setAttribute(nom, new BufferAttribute(new Float32Array(tab), n));
+    g.setIndex(ix); g.computeVertexNormals();
+    return g;
+  };
+  return { p, ix, pt, nappe, finir };
+}
+/** Valeur k du tableau `tab`, trié par x croissant, à l'abscisse x. */
+function lire(tab, x, k) {
+  let i = 1; while (i < tab.length - 1 && tab[i][0] < x) i++;
+  const a = tab[i - 1], b = tab[i], t = Math.min(1, Math.max(0, (x - a[0]) / (b[0] - a[0] || 1)));
+  return a[k] + (b[k] - a[k]) * t;
+}
+/** Corps, nageoires dessinées et barbillons. coupe : [x, dos, ventre, …] croissant ; large(x) : demi-largeur ; peau(x, y) : uv. */
+function nageoires(C, F, motif, coupe, large, peau, sauf = new Set()) {
+  const xq = coupe[0][0], type = [...F.coupe].reverse(), dos = x => lire(coupe, x, 1), ventre = x => lire(coupe, x, 2);
+  const flanc = (x, y) => { const h = dos(x), b = ventre(x), r = (2 * y - h - b) / (h - b || 1); return large(x) * Math.sqrt(Math.max(.05, 1 - r * r)); };
+  F.nageoires.forEach(N => {
+    if (sauf.has(N.nom)) return;
+    const code = 40 + N.role + 100 * motif, nr = N.n;
+    if (N.role === 0) {
+      const h = coupe[0][1], b = coupe[0][2], cy = (h + b) / 2, bord = N.bord.map(([x, y]) => [xq - x, cy + y]);
+      C.nappe(20, 6, (s, t) => {
+        const o = [xq + .012 + .012 * Math.sin(s * Math.PI), melange(h, b, s) * .96 + cy * .04], q = courbe(bord, s), e = (1 - 2 * s), k = Math.sin(t * Math.PI) * N.bombe * Math.sign(e) * Math.min(1, Math.abs(e) * 1.6) ** 2;
+        C.pt([melange(o[0], q[0], t), melange(o[1], q[1], t) + k, 0], peau(xq + .03, melange(h, b, .15 + .7 * s)), code, 0, [s, t, nr, 0]);
+      });
+    } else if (N.role < 4) {
+      const haut = N.role < 3, S = haut ? 1 : -1, corps = haut ? dos : ventre, a = Math.max(N.a, xq + .01), b = Math.max(N.b, xq + .01);
+      C.nappe(Math.min(24, 8 + nr), 4, (s, t) => {
+        const x = melange(a, b, s), q = courbe(N.bord, s), y = corps(x), base = y - S * .006, bout = corps(Math.max(q[0], xq)) + S * q[1];
+        C.pt([melange(x, q[0], t) + .006 * Math.sin(t * Math.PI), melange(base, bout, t), 0], peau(x, y * .9 + (dos(x) + ventre(x)) * .05), code, 0, [s, t, nr, 0]);
+      });
+    } else {
+      const x = N.x, m = (dos(x) + ventre(x)) / 2, y = m + N.y * (N.y < 0 ? m - ventre(x) : dos(x) - m), z = flanc(x, y) * .93, w = N.l * .2;
+      for (const c of [-1, 1]) C.nappe(9, 4, (s, t) => {
+        const an = N.inc + N.ouv * (.5 - s), r = N.l * (.93 + .1 * Math.sin((.15 + s * .8) * Math.PI) - .34 * s * s), bx = x - w * s, by = y + w * .45 * s;
+        const e = t * (1 - .25 * t);       // légèrement creusée, comme une main
+        C.pt([bx - Math.cos(an) * r * t, by - Math.sin(an) * r * t, (z + N.z * 1.15 * e + .014 * Math.sin(s * Math.PI) * t) * c], peau(x, y), code, 0, [s, t, nr, c]);
+      });
     }
   });
-  voiles.forEach(([pts, centre]) => {   // éventail depuis le centre du bord d'attache
-    const o = p.length / 3, a = pts[0], z = pts[pts.length - 1];
-    const c = centre ? [(a[0] + z[0]) / 2 + .01, (a[1] + z[1]) / 2, 0] : a.map((v, k) => (v + z[k]) / 2);
-    [c, ...pts].forEach(v => { p.push(...v); f.push(1); rel.push(0); });
-    for (let i = 1; i < pts.length; i++) ix.push(o, o + i, o + i + 1);
+  for (let i = 0; i < (F.ecussons || 0); i++) {        // plaques osseuses de l'esturgeon : petites pyramides sur le dos
+    const x = .29 - i * .043, h = dos(x), l = .017, e = .011 + .005 * Math.sin((i + 1.5) / 12 * Math.PI), u = peau(x, h * .9), som = [[x - .006, h + e, 0], [x + l, h - .004, 0], [x, h - .006, .011], [x - l, h - .004, 0], [x, h - .006, -.011]];
+    const o = C.p.length / 3; som.forEach(v => C.pt(v, u, 0, .8));
+    for (let k = 1; k < 5; k++) C.ix.push(o, o + k, o + k % 4 + 1);
+  }
+  (F.barbes || []).forEach(([x, y, z, dx, dy]) => {
+    const d = ventre(x) - lire(type, x, 2), ep = Math.max(.0016, Math.hypot(dx, dy) * .035);
+    for (const c of [-1, 1]) C.nappe(3, 7, (s, t) => {  // tube effilé, arqué
+      const a = s * Math.PI * 2, r = ep * (1 - .85 * t), px = x - dx * t, py = y + d - dy * t * (dx < 0 ? t : 1);
+      C.pt([px + Math.cos(a) * r, py + (dx < 0 ? .02 * Math.sin(t * Math.PI) : 0) + Math.sin(a) * r, (z * (1 + .8 * Math.sin(t * 1.5)) + Math.sin(a) * r) * c], peau(x, melange(ventre(x), dos(x), .3)), 3, 0, [s, t, 0, c]);
+    });
   });
-  barbes.forEach(([x, y, z, dx, dy]) => [-1, 1].forEach(s => {
-    const o = p.length / 3;
-    p.push(x + .006, y, z * s, x - .006, y, z * s, x - dx, y - dy, z * 1.7 * s); f.push(1, 1, 1); rel.push(0, 0, 0); ix.push(o, o + 1, o + 2);
-  }));
-  const g = new BufferGeometry();
-  g.setAttribute('position', new BufferAttribute(new Float32Array(p), 3));
-  g.setAttribute('nageoire', new BufferAttribute(new Float32Array(f), 1));
-  g.setAttribute('rel', new BufferAttribute(new Float32Array(rel), 1));
-  g.setIndex(ix);
-  g.computeVertexNormals();
-  return g;
 }
 
-// Nageoires de chaque forme, dans l'ordre de `voiles` (les paires comptent double)
-const PAIRES = ['pect', 'pect', 'ventrale', 'ventrale'];
-const NOMS_VOILES = { carpe: ['queue', 'dorsale', 'anale', ...PAIRES], miroir: ['queue', 'dorsale', 'anale', ...PAIRES], amour: ['queue', 'dorsale', 'anale', ...PAIRES], silure: ['queue', 'dorsale', 'anale', ...PAIRES], perche: ['queue', 'dorsale', 'dorsale2', 'anale', ...PAIRES], bass: ['queue', 'dorsale', 'dorsale2', 'anale', ...PAIRES],
-  brochet: ['queue', 'dorsale', 'anale', ...PAIRES], sandre: ['queue', 'dorsale', 'dorsale2', 'anale', ...PAIRES], esturgeon: ['queue', 'dorsale', 'anale', ...PAIRES] };
+/** Poisson entièrement dessiné (espèce sans photo). */
+export function fabriquerPoisson(nomForme, motif = 0) {
+  const F = FORMES[nomForme], C = chantier(), N = 26, coupe = [...F.coupe].reverse(), L = (coupe.length - 1) * 3, large = x => lire(coupe, x, 3);
+  C.nappe(L, N, (i, k) => {
+    const [x, h, b, l] = courbe(coupe, i), a = k * Math.PI * 2, s = Math.sin(a);
+    C.pt([x, s > 0 ? s * h : -s * b, Math.cos(a) * l], [0, 0], 0, s);
+  });
+  nageoires(C, F, motif, coupe, large, () => [0, 0]);
+  const [ox, oy, or] = F.oeil, oz = large(ox) * Math.sqrt(Math.max(.1, 1 - (oy / lire(coupe, ox, 1)) ** 2));
+  for (const c of [-1, 1]) C.nappe(12, 5, (s, t) => {   // œil bombé
+    const a = s * Math.PI * 2, e = t * Math.PI / 2, r = Math.sin(e) * or;
+    C.pt([ox + Math.cos(a) * r, oy + Math.sin(a) * r, (oz - or * .25 + Math.cos(e) * or * .5) * c], [0, 0], 2, 0, [0, t, 0, c]);
+  });
+  return C.finir();
+}
 
 /** Triangles d'un polygone quelconque (« oreilles » coupées une à une) : indices des sommets. */
 export function trianguler(P) {
@@ -162,107 +240,133 @@ export function trianguler(P) {
 /**
  * Poisson d'une vraie prise, d'après les silhouettes relevées sur sa photo (outils/prises.py).
  * coupe : [x, dos, ventre, u] de la queue au museau ; voiles : [x, y, u, v]. Les nageoires cachées
- * sur la photo (mains, nageoires repliées) viennent de la forme type de l'espèce.
+ * sur la photo (mains, nageoires repliées) sont dessinées comme celles de l'espèce.
  */
-export function fabriquerPrise({ forme, coupe, voiles, repliee }) {
-  const F = FORMES[forme], N = 24, p = [], uv = [], f = [], rel = [], ix = [], HR = 288 / 512;
-  const lire = (tab, x, k) => {   // interpolation dans un tableau trié par x croissant
-    let i = 1; while (i < tab.length - 1 && tab[i][0] < x) i++;
-    const a = tab[i - 1], b = tab[i], t = Math.min(1, Math.max(0, (x - a[0]) / (b[0] - a[0] || 1)));
-    return a[k] + (b[k] - a[k]) * t;
-  };
-  const type = [...F.coupe].reverse();
+export function fabriquerPrise({ forme, coupe, voiles, espece }) {
+  const F = FORMES[forme], N = 28, C = chantier(), HR = 288 / 512, type = [...F.coupe].reverse();
   const large = x => lire(type, x, 3) * Math.min(1.25, Math.max(.8, (lire(coupe, x, 1) - lire(coupe, x, 2)) / (lire(type, x, 1) - lire(type, x, 2)))) ** .7;
   const flanc = (x, y) => { const h = lire(coupe, x, 1), b = lire(coupe, x, 2), r = (2 * y - h - b) / (h - b || 1); return large(x) * Math.sqrt(Math.max(.08, 1 - r * r)); };
-  coupe.forEach(([x, h, b, u], i) => {
-    for (let k = 0; k < N; k++) {
-      const a = k / N * Math.PI * 2, s = Math.sin(a);
-      p.push(x, (h + b) / 2 + s * (h - b) / 2, Math.cos(a) * large(x)); uv.push(u * .996 + .002, (1 - s) / 2 * (HR - .008) + .004); f.push(0); rel.push(s);
-      if (i) { const q = (i - 1) * N, k2 = (k + 1) % N; ix.push(q + k, q + N + k, q + k2, q + k2, q + N + k, q + N + k2); }
+  const peau = (x, y) => { const h = lire(coupe, x, 1), b = lire(coupe, x, 2); return [lire(coupe, x, 3) * .996 + .002, Math.min(1, Math.max(0, (h - y) / (h - b || 1))) * (HR - .008) + .004]; };
+  C.nappe(coupe.length - 1, N, (i, k) => {
+    const [x, h, b, u] = coupe[Math.round(i * (coupe.length - 1))], a = k * Math.PI * 2, s = Math.sin(a);
+    C.pt([x, (h + b) / 2 + s * (h - b) / 2, Math.cos(a) * large(x)], [u * .996 + .002, (1 - s) / 2 * (HR - .008) + .004], 0, s);
+  });
+  const ROLES = { queue: 0, dorsale: forme === 'perche' || forme === 'bass' || forme === 'sandre' ? 1 : 2, dorsale2: 2, anale: 3, pect: 4, ventrale: 5 };
+  voiles.forEach(({ nom, p: pts, libre }) => {      // nageoires photographiées : contour adouci, puis découpé en triangles
+    const role = ROLES[nom], doux = [];
+    if (libre) doux.push(...pts);
+    else { const n = (pts.length - 1) * 3; for (let i = 0; i <= n; i++) doux.push(courbe(pts, i / n)); }
+    if (role > 0 && role < 4) {            // la base suit le dos ou le ventre : pas de jour entre la nageoire et le corps
+      const [f, d] = [pts[pts.length - 1], pts[0]], k = role === 3 ? 2 : 1, S = role === 3 ? 1 : -1;
+      for (let i = 1; i < 6; i++) { const m = f.map((v, c) => melange(v, d[c], i / 6)), y = lire(coupe, m[0], k) + S * .008; doux.push([m[0], S < 0 ? Math.min(y, m[1]) : Math.max(y, m[1]), m[2], m[3]]); }
+    }
+    const z = pts.length - 1, r = [(pts[0][0] + pts[z][0]) / 2, (pts[0][1] + pts[z][1]) / 2], d = q => Math.hypot(q[0] - r[0], q[1] - r[1]), loin = Math.max(...doux.map(d));
+    const z0 = role > 3 ? flanc(r[0], Math.max(r[1], lire(coupe, r[0], 2))) * .92 : 0, tri = trianguler(doux);
+    for (const c of role > 3 ? [-1, 1] : [0]) {
+      const o = C.p.length / 3;
+      doux.forEach(q => C.pt([q[0], q[1], (z0 + d(q) * (role === 4 ? .75 : .45)) * c], [q[2], q[3]], 20 + role, 0, [0, d(q) / loin, 0, c]));
+      C.ix.push(...tri.map(i => o + i));
     }
   });
-  const voile = (pts, uvs, centre) => {
-    const o = p.length / 3, z = pts.length - 1, mi = (a, b) => a.map((v, k) => (v + b[k]) / 2);
-    const c = mi(pts[0], pts[z]); if (centre) c[0] += .015;
-    [c, ...pts].forEach(v => { p.push(...v); f.push(1); rel.push(0); });
-    [mi(uvs[0], uvs[z]), ...uvs].forEach(v => uv.push(...v));
-    for (let i = 1; i < pts.length; i++) ix.push(o, o + i, o + i + 1);
-  };
-  const dessinee = (pts, uvs) => {        // contour tracé à la main, découpé en triangles
-    const o = p.length / 3;
-    pts.forEach((q, i) => { p.push(q[0], q[1], 0); uv.push(...uvs[i]); f.push(1); rel.push(0); });
-    ix.push(...trianguler(pts).map(i => o + i));
-  };
   const vues = new Set(voiles.map(v => v.nom));
-  voiles.forEach(({ nom, p: pts, libre }) => {
-    const uvs = pts.map(q => [q[2], q[3]]);
-    if (libre) return dessinee(pts, uvs);
-    if (nom !== 'pect' && nom !== 'ventrale') return voile(pts.map(q => [q[0], q[1], 0]), uvs, nom === 'queue');
-    const r = [(pts[0][0] + pts[pts.length - 1][0]) / 2, (pts[0][1] + pts[pts.length - 1][1]) / 2], b = lire(coupe, r[0], 2), z0 = flanc(r[0], Math.max(r[1], b)) * .92;
-    for (const s of [-1, 1]) voile(pts.map(q => [q[0], q[1], (z0 + Math.hypot(q[0] - r[0], q[1] - r[1]) * (nom === 'pect' ? .75 : .45)) * s]), uvs);
-  });
-  // aspect des nageoires manquantes : celui d'une nageoire visible, de la base à la pointe
-  const imiter = ordre => {
-    const m = ordre.map(n => voiles.find(v => v.nom === n)).find(Boolean).p;
-    return { base: [2, 3].map(k => (m[0][k] + m[m.length - 1][k]) / 2), pointe: m[m.length >> 1].slice(2) };
-  };
-  F.voiles.forEach(([pts, centre], i) => {
-    const nom = NOMS_VOILES[forme][i];
-    if (nom === 'pect' && forme === 'bass') return;      // déjà visible, plaquée sur le flanc
-    if (vues.has(nom) || (nom === 'dorsale2' && !vues.has('dorsale') && vues.has('dorsale2'))) return;
-    const haut = !nom || nom.startsWith('dorsale'), k = haut ? 1 : 2, a = pts[0], z = pts[pts.length - 1], r = a.map((v, j) => (v + z[j]) / 2);
-    const { base, pointe } = imiter(nom === 'pect' ? ['ventrale', 'anale', 'queue'] : ['anale', 'ventrale', 'pect', 'queue']);
-    const x0 = Math.min(...pts.map(q => q[0])), x1 = Math.max(...pts.map(q => q[0]));
-    const portee = Math.max(...pts.map(q => Math.hypot(q[0] - r[0], q[1] - r[1])));
-    voile(pts.map(q => {
-      const x = Math.max(q[0], coupe[0][0]);
-      return [q[0], q[1] + (nom === 'queue' ? (coupe[0][1] + coupe[0][2]) / 2 : lire(coupe, x, k) - lire(type, x, k)), q[2] ? q[2] / lire(type, r[0], 3) * large(r[0]) : 0];
-    }), pts.map((q, j) => {
-      const t = Math.hypot(q[0] - r[0], q[1] - r[1]) / portee;
-      if (nom === 'dorsale' && repliee >= 0) return [(repliee + .06 + .88 * (q[0] - x0) / (x1 - x0)) * 200 / 1024, HR + (1 - HR) * (.95 - .9 * t)];
-      if (haut) return [lire(coupe, Math.min(.2, q[0]), 3), .03 + .05 * t];
-      return [base[0] + (pointe[0] - base[0]) * t * .6, base[1] + (pointe[1] - base[1]) * t * .6 + (j / pts.length - .5) * .03];
-    }), centre);
-  });
-  (F.barbes || []).forEach(([x, y, z, dx, dy]) => [-1, 1].forEach(s => {
-    const o = p.length / 3, d = lire(coupe, x, 2) - lire(type, x, 2);
-    p.push(x + .006, y + d, z * s, x - .006, y + d, z * s, x - dx, y + d - dy, z * 1.7 * s); uv.push(.9, HR * .8, .9, HR * .8, .9, HR * .8); f.push(1, 1, 1); rel.push(0, 0, 0); ix.push(o, o + 1, o + 2);
-  }));
-  const g = new BufferGeometry();
-  for (const [nom, tab, n] of [['position', p, 3], ['uv', uv, 2], ['nageoire', f, 1], ['rel', rel, 1]]) g.setAttribute(nom, new BufferAttribute(new Float32Array(tab), n));
-  g.setIndex(ix); g.computeVertexNormals();
-  return g;
+  if (forme === 'bass' && vues.has('ventrale')) vues.add('pect');      // déjà visible, plaquée sur le flanc
+  const motif = espece ? ESPECES[espece].motif : Object.values(ESPECES).find(e => e.forme === forme).motif;
+  nageoires(C, F, motif, coupe, large, peau, vues);
+  return C.finir();
 }
 
-export const SOMMET_PRISE = `
-  uniform vec2 uNage; attribute float nageoire; varying vec2 vUv; varying vec3 vN,vP; varying float vF;
-  void main(){ vec3 p=position; float q=.5-p.x; p.z+=sin(uNage.x-q*4.6)*uNage.y*q*q*.34;
-    vUv=uv; vF=nageoire; vec4 w=modelMatrix*vec4(p,1.); vP=w.xyz; vN=normalize(mat3(modelMatrix)*normal); gl_Position=projectionMatrix*viewMatrix*w; }`;
-export const couleurPrise = (fonctions, exag) => `
-  uniform sampler2D uRobe; uniform float uCamProf,uGain,uVise; varying vec2 vUv; varying vec3 vN,vP; varying float vF; ${fonctions}
-  void main(){ vec3 n=normalize(vN); if(!gl_FrontFacing) n=-n; vec3 c=texture2D(uRobe,vUv).rgb*uGain;
-    float l=.62+.5*max(0.,n.y*.75+.25)+.22*(1.-vF)*pow(max(0.,dot(n,normalize(vec3(-.3,.8,-.4)))),10.);
-    vec3 v=vP-cameraPosition; float r=length(v); c*=l*(1.+.3*uVise);
-    c*=exp(vP.y/${exag}.*vec3(.045,.012,.02)); gl_FragColor=vec4(mix(c,teinteEau(v.y/r,uCamProf),brume(r)),1.); }`;
-
+/** Même mouvement pour tous : corps qui ondule, nageoires souples. Marche aussi pour les groupes (InstancedMesh). */
 export const SOMMET_POISSON = `
-  attribute vec3 teinte; attribute vec2 nage; attribute float nageoire, rel;
-  varying vec3 vL,vN,vP,vTe; varying float vF,vR,vG;
-  void main(){ vec3 p=position; float q=.5-p.x; p.z+=sin(nage.x-q*4.6)*nage.y*q*q*.34;
-    vL=position; vF=nageoire; vR=rel; vTe=teinte; vG=instanceMatrix[3].x*.37+float(gl_InstanceID)*0.; vec4 w=modelMatrix*instanceMatrix*vec4(p,1.); vP=w.xyz;
-    vN=normalize(mat3(instanceMatrix)*normal); gl_Position=projectionMatrix*viewMatrix*w; }`;
+  attribute vec4 aile; attribute float nageoire, rel;
+  #ifdef USE_INSTANCING
+  attribute vec3 teinte; attribute vec2 nage;
+  #else
+  uniform vec2 uNage;
+  #endif
+  varying vec3 vL,vN,vP,vTe; varying vec4 vA; varying vec2 vUv; varying float vF,vR;
+  void main(){
+    #ifdef USE_INSTANCING
+    vec2 na=nage; mat4 mo=modelMatrix*instanceMatrix; vTe=teinte;
+    #else
+    vec2 na=uNage; mat4 mo=modelMatrix; vTe=vec3(.5);
+    #endif
+    vec3 p=position; float q=.5-p.x, role=mod(nageoire,20.), t2=aile.y*aile.y;
+    p.z+=sin(na.x-q*4.6)*na.y*q*q*.34;
+    if(nageoire>10.){
+      if(role<.5) p.z+=sin(na.x-q*4.6-1.1-aile.x*.5)*na.y*t2*.05;
+      else if(role<3.5) p.z+=sin(na.x*.8-p.x*16.)*t2*.012;
+      else { float b=sin(na.x*.55+(role>4.5?1.4:0.)); p.z+=aile.w*t2*.022*b; p.y+=aile.y*.016*b; }
+    } else if(nageoire>2.5) p.y+=sin(na.x*.6+aile.w)*t2*.008;
+    vL=position; vF=nageoire; vR=rel; vA=aile; vUv=uv;
+    vec4 w=mo*vec4(p,1.); vP=w.xyz; vN=normalize(mat3(mo)*normal); gl_Position=projectionMatrix*viewMatrix*w; }`;
+export const SOMMET_PRISE = SOMMET_POISSON;
+
+export const GLSL_BRUIT = `
+  // tirage en entiers : la version flottante laissait des carreaux visibles sur certaines cartes graphiques (Adreno)
+  float h21(vec2 p){ uvec2 q=uvec2(ivec2(floor(p+.5))); uint n=(q.x*1597334677u)^(q.y*3812015801u);
+    n=(n^(n>>15u))*2246822519u; n^=n>>13u; return float(n&0xffffffu)/16777215.; }
+  float bruit(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f);
+    return mix(mix(h21(i),h21(i+vec2(1,0)),f.x), mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x), f.y); }
+  float fbm(vec2 p){ return bruit(p)*.5+bruit(p*2.03+7.)*.27+bruit(p*4.1+3.)*.15+bruit(p*8.3)*.08; }`;
+
+// Nageoires dessinées : rayons, membrane translucide, bord effrangé, couleurs de l'espèce. ch : couleur de peau à la base.
+const NAGEOIRE = `
+  vec3 membrane(vec3 ch, out float op){
+    int code=int(vF+.5), m=code/100, role=code-m*100-40; float n=vA.z, s=vA.x, t=vA.y, x=s*n, w=fwidth(x), net=1.-smoothstep(.35,.9,w);
+    float d=abs(fract(x)-.5)*2., d2=abs(fract(x*2.+.5)-.5)*2.;
+    float frange=(role==1?.26:.075)*d*d+.05*h21(vec2(floor(x),7.)); if(net>.01&&t>1.-frange*net) discard;
+    float rayon=mix(1.-smoothstep(.12,.5,d), 1.-smoothstep(.2,.7,d2), smoothstep(.45,.75,t)*(role==1?0.:1.)); rayon=mix(.4,rayon,net);
+    vec3 c; vec2 g=vec2(x,t*7.); float tache=0.;
+    if(m==6){ // brochet : jaune orangé, marbrures brun noir en travers des rayons
+      c=mix(vec3(.80,.62,.22),vec3(.93,.60,.13),smoothstep(.1,.8,t));
+      if(role<4){ float b=bruit(vec2(x*.95+t*2.+float(role)*9.,t*8.-s*4.+3.)); tache=.85*smoothstep(.46,.78,b)*smoothstep(.02,.16,t)*(.65+.35*rayon); c=mix(c,vec3(.17,.13,.07),tache*.9); }
+      else c=mix(vec3(.72,.52,.26),vec3(.86,.44,.15),t); }
+    else if(m==4){ // perche : queue, anale et ventrales rouge vif
+      c=role==1?vec3(.42,.45,.38):role==2?vec3(.50,.54,.32):role==4?vec3(.80,.66,.36):mix(vec3(.80,.42,.16),vec3(.90,.24,.08),smoothstep(.0,.5,t));
+      if(role==0) c=mix(vec3(.45,.42,.22),c,smoothstep(.05,.4,t));
+      if(role==1) c=mix(c,vec3(.08),smoothstep(.80,.92,s)*smoothstep(.1,.3,t)*.9); }
+    else if(m==7){ // sandre : gris translucide, rangées de points noirs
+      c=role>2?vec3(.74,.74,.66):vec3(.52,.55,.48); if(role<3){ float r=length(vec2(d*.55,fract(t*(role==0?5.:6.))-.5)); tache=1.-smoothstep(.2,.34,r); c=mix(c,vec3(.10,.11,.10),tache*.85*step(.06,t)); } }
+    else if(m==5){ c=mix(vec3(.46,.48,.26),vec3(.30,.32,.20),t); if(role>3) c=vec3(.62,.60,.36); c*=.85+.3*bruit(g*vec2(.8,1.)); }
+    else if(m==8){ c=vec3(.27,.26,.25)*(.65+.8*bruit(g*vec2(.35,.7))); }
+    else if(m==9){ c=mix(ch*.9,ch*1.1+.05,smoothstep(.55,1.,t)); }
+    else if(m==3){ c=mix(ch,vec3(.96,.93,.88),smoothstep(.05,.75,t)*.8); }
+    else if(m==10){ c=mix(vec3(.42,.39,.28),vec3(.30,.28,.22),t); }
+    else { // carpes : dorsale brun olive, bas de la queue et anale orangés
+      vec3 brun=vec3(.40,.34,.22), feu=vec3(.80,.40,.14); float o=role==0?smoothstep(.3,.75,s)*.85+.12:role==3?.85:role>3?.6:.08;
+      c=mix(brun,feu,o*smoothstep(.0,.45,t)); if(role>3) c=mix(c,vec3(.72,.55,.32),.35); }
+    c=mix(ch,c,smoothstep(.0,.22,t)*(m==9||m==3?1.:.88));
+    c*=.84+.24*rayon; c*=1.-.16*smoothstep(.85,1.,t);
+    op=mix(.98,.8,smoothstep(.05,.8,t)); op=max(op,rayon*.95); op=max(op,tache*.92); if(m==8||m==9) op=max(op,.93);
+    return c; }`;
+
+export const couleurPrise = (fonctions, exag) => `
+  uniform sampler2D uRobe; uniform float uCamProf,uGain,uVise; varying vec2 vUv; varying vec3 vL,vN,vP,vTe; varying vec4 vA; varying float vF,vR; ${fonctions}${NAGEOIRE}
+  void main(){ vec3 n=normalize(vN); if(!gl_FrontFacing) n=-n; vec3 c=texture2D(uRobe,vUv).rgb*uGain; float op=1., voile=step(10.,vF);
+    #ifdef BROCHET
+    if(vF<.5){ // hors de l'eau, le ciel et le flash grisent le brochet : on lui rend son vert olive et son ventre crème
+      vec3 ton=mix(vec3(1.12,1.07,.80),vec3(1.10,1.12,.52),smoothstep(-.75,-.1,vR)); float gris=dot(c,vec3(.33)); c=mix(c,gris*ton*mix(1.05,.72,smoothstep(-.2,1.,vR)),.6); }
+    #endif
+    #ifdef TROUPE
+    c*=.84+.3*fract(vTe.r*47.+vTe.g*31.);   // chaque poisson du groupe a sa nuance
+    #endif
+    if(vF>39.) c=membrane(c,op); else if(vF>10.) op=mix(1.,.84,vA.y*vA.y); else if(vF>2.5) c*=.8;
+    vec3 v=vP-cameraPosition; float r=length(v), l=.62+.5*max(0.,n.y*.75+.25)+.22*(1.-voile)*pow(max(0.,dot(n,normalize(vec3(-.3,.8,-.4)))),10.);
+    if(voile>.5) l=.86+.16*abs(n.y);         // la lumière traverse les nageoires
+    vec3 eau=teinteEau(v.y/r,uCamProf); c*=l*(1.+.3*uVise);
+    c*=exp(vP.y/${exag}.*vec3(.045,.012,.02)); c=mix(eau,c,op); gl_FragColor=vec4(mix(c,eau,brume(r)),1.); }`;
 
 /** Robe de chaque espèce. `fonctions` : bruit et teinte de l'eau, partagés avec le décor. */
-export const couleurPoisson = (fonctions, forme, exag) => `
-  uniform float uCamProf,uMotif; varying vec3 vL,vN,vP,vTe; varying float vF,vR,vG; ${fonctions}
+export const couleurPoisson = (fonctions, exag) => `
+  uniform float uCamProf,uMotif; varying vec3 vL,vN,vP,vTe; varying vec4 vA; varying float vF,vR; ${fonctions}${NAGEOIRE}
   // une rangée de grosses écailles : u le long du corps, v en travers ; renvoie (présence, relief)
   vec2 rangee(float u, float v){ float f=fract(u)-.5; float r=length(vec2(f*.96+.06,v)); float m=smoothstep(.55,.49,r);
     return vec2(m, .72+.75*smoothstep(.5,-.35,f+r*.35)-.55*smoothstep(.36,.52,r)); }
   void main(){ vec3 n=normalize(vN); if(!gl_FrontFacing) n=-n; int m=int(uMotif+.5);
     float dos=smoothstep(-.35,.95,vR), brillant=.25; vec3 c=mix(vTe*vec3(1.35,1.3,1.1)+.1,vTe*.5,dos);
-    vec2 s=vec2(vL.x,vR);
+    float vG=fract(vTe.r*47.+vTe.g*31.)*9., op=1.;
     if(vF<.5){
-      if(m==0){ vec2 e=vec2(vL.x*34.,vL.y*34.); e.x+=.5*mod(floor(e.y),2.); vec2 g=fract(e)-.5;
+      if(m==0||m==10){ vec2 e=vec2(vL.x*34.,vL.y*34.); e.x+=.5*mod(floor(e.y),2.); vec2 g=fract(e)-.5;
         c*=1.-.32*smoothstep(.2,.62,length(g+vec2(.12,0.)))*smoothstep(.31,.24,vL.x); }
       else if(m==1||m==2){ // carpes miroir : peau nue, lisse, et quelques très grosses écailles
         brillant=.5; c=mix(vTe*vec3(1.5,1.35,1.05)+.08,vTe*vec3(.55,.52,.5),dos); c*=.9+.2*bruit(vL.xy*26.);
@@ -280,12 +384,16 @@ export const couleurPoisson = (fonctions, forme, exag) => `
       else if(m==8){ c=mix(vec3(.74,.70,.60),vTe*.75,smoothstep(-.7,.1,vR)); c*=.65+.75*fbm(vec2(vL.x*16.+vG,vR*3.)); brillant=.55; }
       else { c=mix(vec3(.82,.79,.70)*mix(.45,1.,step(.25,vTe.x)),vTe,smoothstep(-.6,-.1,vR)); vec2 l=vec2(fract(vL.x*30.)-.5,(vR-.12)*4.2); c=mix(c,vec3(.86,.83,.72),smoothstep(.42,.32,abs(l.x)+abs(l.y))*.85*smoothstep(.33,.3,vL.x)); }
       if(m<4) c*=1.-.35*smoothstep(.012,.0,abs(vL.x-.265+vL.y*vL.y*3.))*step(abs(vL.y),.1);
-      vec3 oe=vec3(${forme.oeil.map(v => v.toFixed(4)).join(',')}); float o=length(vL.xy-oe.xy)/oe.z;
-      c=mix(c,m==7?vec3(.85,.88,.8):vec3(.75,.62,.28),smoothstep(1.1,.9,o)); c=mix(c,vec3(.02),smoothstep(.7,.55,o));
-    } else {
-      c=vTe*.62; if(m==1||m==2) c=vTe*vec3(.72,.56,.5); if(m==3) c=mix(vec3(.92,.88,.8),vTe,.35); if(m==4) c=vL.y>.06?vTe*.6:vec3(.86,.33,.12); if(m==6) c=vec3(.6,.4,.2);
-      c*=.85+.12*sin(vL.y*150.+vL.x*70.); }
+      // bouche
+      float b=m==8?abs(vL.y+.004-.2*(.5-vL.x)*(.5-vL.x)):abs(vL.y+.012+(.5-vL.x)*.35); c*=1.-.6*smoothstep(.0035,.0008,b)*smoothstep(m==8?.44:.455,m==8?.45:.462,vL.x);
+    } else if(vF<2.5){ // œil : iris cerclé d'or, pupille, reflet
+      float e=vA.y; c=mix(m==8?vec3(.45,.40,.25):vec3(.80,.64,.28),vec3(.10,.08,.05),smoothstep(.82,.95,e)); c=mix(vec3(.015),c,smoothstep(.5,.6,e)); brillant=1.2;
+    } else if(vF<10.) c=vTe*.7;
+    else { vec3 ch=m==3?vTe:vTe*.8; c=membrane(ch,op); }
     float l=.45+.65*max(0.,n.y*.75+.25)+brillant*pow(max(0.,dot(n,normalize(vec3(-.3,.8,-.4)))),10.);
+    if(vF>10.) l=.82+.18*abs(n.y);
     c*=l*1.12; vec3 v=vP-cameraPosition; float r=length(v);
-    c*=exp(vP.y/${exag}.*vec3(.055,.014,.024)); gl_FragColor=vec4(mix(c,teinteEau(v.y/r,uCamProf),brume(r)),1.); }`;
+    vec3 eau=teinteEau(v.y/r,uCamProf); c*=exp(vP.y/${exag}.*vec3(.055,.014,.024)); c=mix(eau,c,op); gl_FragColor=vec4(mix(c,eau,brume(r)),1.); }`;
+/** Réglages du rendu d'une prise selon l'espèce (ShaderMaterial.defines). */
+export const reglages = espece => (espece === 'brochet' ? { BROCHET: 1 } : {});
 export const formeDe = e => FORMES[ESPECES[e].forme];

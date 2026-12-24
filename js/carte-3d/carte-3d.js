@@ -10,11 +10,11 @@ import {
   Vector2, Mesh, InstancedMesh, InstancedBufferAttribute, Points, Vector3, Matrix4, Quaternion, Euler,
   CatmullRomCurve3, DoubleSide, BackSide, SphereGeometry, OrbitControls, TextureLoader,
 } from './three-r188.min.js?v=20261224e';
-import { ESPECES, PEUPLEMENT, NOMS_LIEUX, trouverLieux, fabriquerPoisson, formeDe, SOMMET_POISSON, couleurPoisson, fabriquerPrise, SOMMET_PRISE, couleurPrise } from './poissons.js?v=20261224i';
+import { ESPECES, PEUPLEMENT, NOMS_LIEUX, MODELES, reglages, GLSL_BRUIT, trouverLieux, fabriquerPoisson, SOMMET_POISSON, couleurPoisson, fabriquerPrise, SOMMET_PRISE, couleurPrise } from './poissons.js?v=20261224l';
 import { chargerRelief, couleurProf } from './relief.js?v=20261224f';
-import { NOMS, presDe, mesPrises, lireListe, lireImage } from './clients.js?v=20261224i';
-import { silhouette, gabarit } from './clone.js?v=20261224i';
-import { PRISES, GROSSIR, faits } from './prises.js?v=20261224i';
+import { NOMS, presDe, mesPrises, lireListe, lireImage } from './clients.js?v=20261224l';
+import { silhouette, gabarit } from './clone.js?v=20261224l';
+import { PRISES, GROSSIR, faits } from './prises.js?v=20261224l';
 
 const $ = id => document.getElementById(id);
 const borne = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -27,13 +27,6 @@ const EXAG_POISSON = 2;     // sous l'eau, relief doublé pour que les cassures 
 const VISI = 46;            // distance (m) où l'eau devient opaque
 const LIMITE = 1.1;         // profondeur minimale où le poisson peut aller
 
-const GLSL_BRUIT = `
-  // tirage en entiers : la version flottante laissait des carreaux visibles sur certaines cartes graphiques (Adreno)
-  float h21(vec2 p){ uvec2 q=uvec2(ivec2(floor(p+.5))); uint n=(q.x*1597334677u)^(q.y*3812015801u);
-    n=(n^(n>>15u))*2246822519u; n^=n>>13u; return float(n&0xffffffu)/16777215.; }
-  float bruit(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f);
-    return mix(mix(h21(i),h21(i+vec2(1,0)),f.x), mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x), f.y); }
-  float fbm(vec2 p){ return bruit(p)*.5+bruit(p*2.03+7.)*.27+bruit(p*4.1+3.)*.15+bruit(p*8.3)*.08; }`;
 const GLSL_EAU = `
   vec3 teinteEau(float dy, float camProf){
     vec3 mid = mix(vec3(.16,.42,.38), vec3(.07,.25,.26), clamp(camProf/8.,0.,1.));
@@ -196,9 +189,9 @@ async function demarrer() {
   const NB_ESCORTE = tactile ? 8 : 12;      // carpes de passage, qui restent autour du visiteur
   const habitants = [];
   const naitre = (espece, plus) => {
-    const E = ESPECES[espece], h = Math.random();
+    const E = ESPECES[espece], h = Math.random(), k = .9 + Math.random() * .2;
     return { espece, E, x: 0, y: 0, z: 0, cap: Math.random() * 6.3, vire: 0, vit: E.vit, taille: melange(E.taille[0], E.taille[1], h * h), phase: Math.random() * 9, ne: false,
-      teinte: E.teintes[Math.random() * E.teintes.length | 0], ...plus };
+      teinte: E.teintes[Math.random() * E.teintes.length | 0].map(v => v * k), ...plus };
   };
   {
     const rang = {};
@@ -209,11 +202,11 @@ async function demarrer() {
     for (let i = 0; i < NB_ESCORTE; i++) habitants.push(naitre(['commune', 'miroir', 'commune', 'lineaire', 'commune', 'koi'][i % 6], { lieu: null, alt: .5 + Math.random() * 2.2 }));
   }
   function banc(espece, n) {
-    const E = ESPECES[espece], g = fabriquerPoisson(E.forme);
+    const E = ESPECES[espece], g = fabriquerPoisson(E.forme, E.motif);
     g.setAttribute('teinte', new InstancedBufferAttribute(new Float32Array(n * 3), 3));
     g.setAttribute('nage', new InstancedBufferAttribute(new Float32Array(n * 2), 2));
     const m = new InstancedMesh(g, mat({ side: DoubleSide, uniforms: { uMotif: { value: E.motif } }, vertexShader: SOMMET_POISSON,
-      fragmentShader: couleurPoisson(GLSL_BRUIT + GLSL_EAU, formeDe(espece), EXAG_POISSON) }), n);
+      fragmentShader: couleurPoisson(GLSL_BRUIT + GLSL_EAU, EXAG_POISSON) }), n);
     m.frustumCulled = false; m.count = 0;
     return m;
   }
@@ -222,6 +215,19 @@ async function demarrer() {
   const moi = banc('lineaire', 1);          // le visiteur : une belle miroir linéaire
   moi.count = 1;
   moi.geometry.attributes.teinte.array.set([.74, .5, .24]);
+
+  /** Donne aux habitants la silhouette et la robe d'un vrai poisson du lac, dès qu'elles sont chargées. */
+  function habiller(espece, m) {
+    const id = MODELES[espece], forme = formesPrises[id];
+    if (!forme) return;
+    new TextureLoader().load(new URL(`prises/${id}.jpg?v=20261224l`, import.meta.url).href, robe => {
+      robe.flipY = false; robe.anisotropy = 4; robe.needsUpdate = true;
+      const g = fabriquerPrise({ ...forme, espece }), avant = m.geometry;
+      for (const a of ['teinte', 'nage']) g.setAttribute(a, avant.attributes[a]);
+      m.geometry = g;
+      m.material = mat({ side: DoubleSide, defines: { TROUPE: 1 }, uniforms: { uRobe: { value: robe }, uGain: { value: forme.gain }, uVise: { value: 0 } }, vertexShader: SOMMET_PRISE, fragmentShader: couleurPrise(GLSL_BRUIT + GLSL_EAU, EXAG_POISSON) });
+    });
+  }
 
   // ── Herbiers (décor) : seulement en eau peu profonde ─────────
   const herbes = (() => {
@@ -433,21 +439,21 @@ async function demarrer() {
     const rate = () => { setTimeout(() => { p.demande = false; }, 20000); };
     const vetir = src => new TextureLoader().load(src, robe => {
       robe.anisotropy = 4;
-      const forme = p.client ? silhouette(p.client) : formesPrises[p.id];
+      const forme = p.client ? silhouette(p.client) : { ...formesPrises[p.id], espece: p.espece };
       robe.flipY = false; robe.needsUpdate = true;
-      p.mesh = new Mesh(fabriquerPrise(forme), mat({ side: DoubleSide, uniforms: { uRobe: { value: robe }, uGain: { value: forme.gain }, uNage: { value: p.nage = new Vector2() }, uVise: { value: 0 } },
+      p.mesh = new Mesh(fabriquerPrise(forme), mat({ side: DoubleSide, defines: reglages(p.espece), uniforms: { uRobe: { value: robe }, uGain: { value: forme.gain }, uNage: { value: p.nage = new Vector2() }, uVise: { value: 0 } },
         vertexShader: SOMMET_PRISE, fragmentShader: couleurPrise(GLSL_BRUIT + GLSL_EAU, EXAG_POISSON) }));
       p.mesh.scale.set(p.taille, p.taille, p.taille * (p.large || 1)); p.mesh.rotation.order = 'YZX'; p.mesh.frustumCulled = false; p.mesh.visible = false;
       scene.add(p.mesh);
     }, undefined, rate);
-    if (!p.client) vetir(new URL(`prises/${p.id}.jpg?v=20261224e`, import.meta.url).href);
+    if (!p.client) vetir(new URL(`prises/${p.id}.jpg?v=20261224l`, import.meta.url).href);
     else if (p.peau) vetir(p.peau);
     else lireImage(p.client.id, 'texture').then(t => (t ? vetir(t) : null)).catch(rate);
   }
   function chargerPrises() {
     if (formesPrises) return;
     formesPrises = {};
-    lire('prises-formes.json').then(r => r.json()).then(f => { formesPrises = f; }).catch(e => { console.error(e); formesPrises = null; });
+    lire('prises-formes.json').then(r => r.json()).then(f => { formesPrises = f; Object.keys(bancs).forEach(e => habiller(e, bancs[e])); habiller('lineaire', moi); }).catch(e => { console.error(e); formesPrises = null; });
   }
   function animerPrises(dt) {
     prises.forEach(p => {
@@ -942,14 +948,14 @@ async function demarrer() {
     }
     const veut = location.hash === '#poisson' ? 'poisson' : 'carte'; if (veut !== mode) changerMode(veut); };
   addEventListener('hashchange', suivre);
-  if (new URLSearchParams(location.search).has('test')) window.lac3d = { prises, allerVoir, priseSous, image, figer, lieux, habitants, vise, pas: nager, P, sol, postes, circuit, changerMode, placer, arreterVisite, cam, get guide() { return guide; } };
+  if (new URLSearchParams(location.search).has('test')) window.lac3d = { prises, bancs, moi, allerVoir, priseSous, image, figer, lieux, habitants, vise, pas: nager, P, sol, postes, circuit, changerMode, placer, arreterVisite, cam, get guide() { return guide; } };
   else requestAnimationFrame(boucle);
   suivre();
   $('attente').classList.add('fini');
 }
 
 async function lire(nom) {
-  const r = await fetch(new URL(nom + '?v=20261224e', import.meta.url));
+  const r = await fetch(new URL(nom + '?v=20261224l', import.meta.url));
   if (!r.ok) throw new Error(nom + ' : HTTP ' + r.status);
   return r;
 }
