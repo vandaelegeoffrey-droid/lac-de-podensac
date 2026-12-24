@@ -10,11 +10,11 @@ import {
   Vector2, Mesh, InstancedMesh, InstancedBufferAttribute, Points, Vector3, Matrix4, Quaternion, Euler,
   CatmullRomCurve3, DoubleSide, BackSide, SphereGeometry, OrbitControls, TextureLoader,
 } from './three-r188.min.js?v=20261224e';
-import { ESPECES, PEUPLEMENT, NOMS_LIEUX, MODELES, reglages, GLSL_BRUIT, trouverLieux, fabriquerPoisson, SOMMET_POISSON, couleurPoisson, fabriquerPrise, SOMMET_PRISE, couleurPrise } from './poissons.js?v=20261224l';
+import { ESPECES, PEUPLEMENT, NOMS_LIEUX, MODELES, reglages, GLSL_BRUIT, trouverLieux, fabriquerPoisson, SOMMET_POISSON, couleurPoisson, fabriquerPrise, SOMMET_PRISE, couleurPrise } from './poissons.js?v=20261224m';
 import { chargerRelief, couleurProf } from './relief.js?v=20261224f';
-import { NOMS, presDe, mesPrises, lireListe, lireImage } from './clients.js?v=20261224l';
-import { silhouette, gabarit } from './clone.js?v=20261224l';
-import { PRISES, GROSSIR, faits } from './prises.js?v=20261224l';
+import { NOMS, presDe, mesPrises, lireLac, lireImage } from './clients.js?v=20261224m';
+import { silhouette, gabarit, remodeler } from './clone.js?v=20261224m';
+import { PRISES, GROSSIR, faits } from './prises.js?v=20261224m';
 
 const $ = id => document.getElementById(id);
 const borne = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -387,16 +387,18 @@ async function demarrer() {
     return { ...p, E, el, posteNom: poste ? poste.nom : '', mise: poste, taille: p.taille || (p.cm ? p.cm / 100 * GROSSIR : (E.taille[0] + E.taille[1]) / 2), rayon: 3, phase: p.id, ang: p.id * 2.4, lent: 1, d: 1e9 };
   };
   const prises = PRISES.map(preparer);
+  const parPoste = {};
+  function mettreAuPoste(p) {
+    const n = parPoste[p.mise.id] = (parPoste[p.mise.id] ?? -1) + 1, v = versLeLarge(p.mise.x, p.mise.z, 2.4, 9), c = v.cap + (n % 2 ? 1 : -1) * 1.57, r = Math.ceil(n / 2) * 9;
+    const q = { x: v.x + Math.cos(c) * r, z: v.z + Math.sin(c) * r };
+    Object.assign(p, profond(q.x, q.z) ? q : { x: v.x + Math.cos(v.cap) * n * 7, z: v.z + Math.sin(v.cap) * n * 7 });
+  }
   const profond = (x, z) => { for (let a = 0; a < 6.3; a += .8) if (sol(x + Math.cos(a) * 3.4, z + Math.sin(a) * 3.4) > -1.7) return false; return true; };
   {
     // au poste indiqué, sinon dans un coin qui convient à l'espèce, près de la visite guidée et loin des autres prises
-    const trace = Array.from({ length: 400 }, (_, i) => circuit.getPointAt(i / 400)), pris = new Set(), parPoste = {};
+    const trace = Array.from({ length: 400 }, (_, i) => circuit.getPointAt(i / 400)), pris = new Set();
     [...prises].sort((a, b) => !!b.mise - !!a.mise).forEach(p => {
-      if (p.mise) {
-        const n = parPoste[p.poste] = (parPoste[p.poste] ?? -1) + 1, v = versLeLarge(p.mise.x, p.mise.z, 2.4, 9), c = v.cap + (n % 2 ? 1 : -1) * 1.57, r = Math.ceil(n / 2) * 9;
-        const q = { x: v.x + Math.cos(c) * r, z: v.z + Math.sin(c) * r };
-        Object.assign(p, profond(q.x, q.z) ? q : { x: v.x + Math.cos(v.cap) * n * 7, z: v.z + Math.sin(v.cap) * n * 7 });
-      } else {
+      if (p.mise) mettreAuPoste(p); else {
         const gouts = GOUTS[p.espece] || ['hautfond', 'bordure'];
         const note = l => {
           const seul = Math.min(90, ...prises.filter(q => q.x !== undefined).map(q => Math.hypot(q.x - l.x, q.z - l.z)));
@@ -410,7 +412,19 @@ async function demarrer() {
     });
   }
   // ── Prises envoyées par les clients (ma-prise.html) : à l'endroit qu'ils ont indiqué ──
+  /** Corrections faites dans l'admin sur un poisson de prises.js. */
+  function corriger(p, f) {
+    if (f.c) { prises.splice(prises.indexOf(p), 1); p.el.remove(); return; }
+    const poste = f.l && postes.find(q => q.id === f.l), change = poste && poste !== p.mise, g = gabarit(f);
+    Object.assign(p, { cm: f.t, kg: f.p, date: f.d || (/^\d{4}-/.test(p.date) ? '' : p.date), pecheur: f.n, appat: f.a, mot: f.m, reglages: f.s, taille: g.taille, large: f.s ? f.s[3] : 1 });
+    if (f.e !== p.espece) { p.espece = f.e; p.E = ESPECES[f.e]; p.nom = NOMS[f.e]; }
+    p.titre = p.pecheur ? `${p.nom} de ${p.pecheur}` : p.nom; p.el.textContent = p.titre;
+    if (!f.l) { p.mise = null; p.posteNom = ''; }
+    if (change) { p.mise = poste; p.posteNom = poste.nom; mettreAuPoste(p); p.cx = p.x; p.cz = p.z; p.y = undefined; }
+  }
   function ajouterClient(f, plus = {}) {
+    const choisi = f.l && postes.find(q => q.id === f.l);
+    if (choisi) f = { ...f, ...(({ x, z }) => ({ x, z }))(versLeLarge(choisi.x, choisi.z, 2.4, 9)) };
     let v = profond(f.x, f.z) ? f : versLeLarge(f.x, f.z, 2.4, 5), lieu = v;
     for (let k = 0; k < 60; k++) {         // au plus près du point donné, sans gêner les poissons déjà là
       const r = 4.2 * Math.sqrt(k), x = v.x + Math.cos(k * 2.4) * r, z = v.z + Math.sin(k * 2.4) * r;
@@ -419,15 +433,18 @@ async function demarrer() {
     const pr = postes.map(q => ({ q, d: Math.hypot(q.x - f.x, q.z - f.z) })).sort((a, b) => a.d - b.d)[0], g = gabarit(f);
     prises.push(Object.assign(preparer({
       id: prises.length + 40, client: f, espece: f.e, nom: NOMS[f.e], titre: `${NOMS[f.e]} de ${f.n}`, cm: f.t, kg: f.p, date: f.d, pecheur: f.n, mot: f.m, appat: f.a, taille: g.taille, ...plus,
-      lieu: pr && pr.d < 70 ? presDe(pr.q.nom) : 'Au large',
+      lieu: choisi ? presDe(choisi.nom) : pr && pr.d < 70 ? presDe(pr.q.nom) : 'Au large',
     }), { x: lieu.x, z: lieu.z, cx: lieu.x, cz: lieu.z, large: g.large }));
   }
-  let clients = null;
+  let clients = null, fichesLues = false;
   function chargerClients() {
     return clients ||= (async () => {
       const miennes = mesPrises();
-      let liste = [];
-      try { liste = await lireListe(); } catch (e) { console.warn('[Prises]', e.message); }
+      let liste = [], fiches = {};
+      setTimeout(() => { fichesLues = true; }, 4000);      // base muette : on montre les poissons quand même
+      try { ({ liste, fiches } = await lireLac()); } catch (e) { console.warn('[Prises]', e.message); }
+      [...prises].forEach(p => { if (!p.client && fiches[p.id]) corriger(p, fiches[p.id]); });
+      fichesLues = true;
       miennes.filter(m => !liste.some(f => f.id === m.fiche.id)).forEach(m => ajouterClient(m.fiche, { peau: m.texture, photo: m.photo, attente: true }));
       liste.forEach(f => ajouterClient(f));
       remplirListe();
@@ -439,7 +456,7 @@ async function demarrer() {
     const rate = () => { setTimeout(() => { p.demande = false; }, 20000); };
     const vetir = src => new TextureLoader().load(src, robe => {
       robe.anisotropy = 4;
-      const forme = p.client ? silhouette(p.client) : { ...formesPrises[p.id], espece: p.espece };
+      const forme = p.client ? silhouette(p.client) : remodeler({ ...formesPrises[p.id], espece: p.espece }, p.reglages);
       robe.flipY = false; robe.needsUpdate = true;
       p.mesh = new Mesh(fabriquerPrise(forme), mat({ side: DoubleSide, defines: reglages(p.espece), uniforms: { uRobe: { value: robe }, uGain: { value: forme.gain }, uNage: { value: p.nage = new Vector2() }, uVise: { value: 0 } },
         vertexShader: SOMMET_PRISE, fragmentShader: couleurPrise(GLSL_BRUIT + GLSL_EAU, EXAG_POISSON) }));
@@ -459,7 +476,7 @@ async function demarrer() {
     prises.forEach(p => {
       p.d = Math.hypot(p.x - P.x, p.z - P.z);
       const ici = p.d < VISI + 12;
-      if (p.d < VISI + 40 && !p.demande && (p.client || (formesPrises && formesPrises[p.id]))) garnir(p);
+      if (p.d < VISI + 40 && !p.demande && (p.client || (fichesLues && formesPrises && formesPrises[p.id]))) garnir(p);
       if (p.mesh) p.mesh.visible = ici;
       if (!ici && p.y !== undefined) return;
       // ronde lente autour de son coin ; il s'arrête quand on le regarde
@@ -637,7 +654,7 @@ async function demarrer() {
       }
       cam.updateProjectionMatrix();
       decale = 0; cam.clearViewOffset();
-      history.replaceState(null, '', prise ? '#clone-' + prise.client.id : sous ? '#poisson' : location.pathname + location.search);
+      history.replaceState(null, '', prise ? (prise.client ? '#clone-' + prise.client.id : '#prise-' + prise.id) : sous ? '#poisson' : location.pathname + location.search);
       setTimeout(() => $('fondu').classList.remove('plein'), 60);
     }, 360);
   }
@@ -937,10 +954,10 @@ async function demarrer() {
     requestAnimationFrame(boucle);
   }
   const suivre = () => {
-    const c = /^#clone-([a-z0-9]{16})$/.exec(location.hash);      // lien direct vers la prise d'un client
+    const c = /^#(?:clone-([a-z0-9]{16})|prise-(\d+))$/.exec(location.hash);      // lien direct vers une prise
     if (c) {
       chargerClients().then(() => {
-        const p = prises.find(q => q.client && q.client.id === c[1]);
+        const p = prises.find(q => (c[1] ? q.client && q.client.id === c[1] : !q.client && q.id === +c[2]));
         if (p && mode === 'poisson') allerVoir(p); else changerMode('poisson', null, p);
         if (!p) setTimeout(() => astucePoisson('Cette prise n\'est pas encore en ligne : elle apparaîtra dès que le lac l\'aura validée.', 9000), 800);
       });

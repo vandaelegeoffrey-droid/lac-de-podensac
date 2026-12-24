@@ -3,16 +3,16 @@
 // d'outils/prises.py (fabriquerPrise), mais la silhouette se déduit de
 // la fiche et la peau vient de decoupe.js.
 // ================================================================
-import { ESPECES, formeDe } from './poissons.js?v=20261224l';
-import { GROSSIR } from './prises.js?v=20261224l';
-import { REPERES, REPERES_V1, uvQueue } from './decoupe.js?v=20261224l';
-import { longueur, embonpoint } from './clients.js?v=20261224l';
+import { ESPECES, formeDe } from './poissons.js?v=20261224m';
+import { GROSSIR } from './prises.js?v=20261224m';
+import { REPERES, REPERES_V1, uvQueue } from './decoupe.js?v=20261224m';
+import { longueur, embonpoint } from './clients.js?v=20261224m';
 
 const borne = (v, a, b) => Math.min(b, Math.max(a, v));
 export const queueType = espece => formeDe(espece).voiles[0][0];
 
 /** Silhouette au format attendu par fabriquerPrise : l'espèce, à la corpulence relevée sur la photo. */
-export function silhouette(fiche) {
+function silhouetteType(fiche) {
   const type = formeDe(fiche.e).coupe, xq = type[type.length - 1][0], X = [.5, ...(fiche.g.length === REPERES.length ? REPERES : REPERES_V1), xq], G = [1, ...fiche.g, 1];
   const corpulence = x => {
     let i = 0; while (i < X.length - 2 && x < X[i + 1]) i++;
@@ -33,8 +33,34 @@ export function silhouette(fiche) {
   };
 }
 
+/** Applique les réglages de forme de l'admin (REGLAGES dans clients.js) à une silhouette. */
+export function remodeler(forme, s) {
+  if (!s) return forme;
+  const A = [[.42, s[0]], [.1, s[1]], [-.24, s[2]]], C = forme.coupe;
+  const k = x => {                         // multiplicateur de hauteur, en fondu entre tête, milieu et arrière
+    if (x >= A[0][0]) return A[0][1];
+    if (x <= A[2][0]) return A[2][1];
+    const i = x > A[1][0] ? 0 : 1, t = (A[i][0] - x) / (A[i][0] - A[i + 1][0]);
+    return A[i][1] + (A[i + 1][1] - A[i][1]) * t * t * (3 - 2 * t);
+  };
+  const bords = x => { let i = 1; while (i < C.length - 1 && C[i][0] < x) i++; const a = C[i - 1], b = C[i], t = borne((x - a[0]) / (b[0] - a[0] || 1), 0, 1); return [a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]; };
+  const voiles = forme.voiles.map(v => {
+    if (v.nom === 'queue') {
+      const a = v.p[0], z = v.p[v.p.length - 1], x0 = (a[0] + z[0]) / 2, y0 = (a[1] + z[1]) / 2, k0 = k(C[0][0]);
+      return { ...v, p: v.p.map(q => { const d = q[0] - x0, t = borne(-d / .07, 0, 1), e = k0 + (s[4] - k0) * t; return [x0 + (d < 0 ? d * s[4] : d), y0 + (q[1] - y0) * e, q[2], q[3]]; }) };
+    }
+    const r = (v.p[0][0] + v.p[v.p.length - 1][0]) / 2, ry = (v.p[0][1] + v.p[v.p.length - 1][1]) / 2, [h0, b0] = bords(r), m0 = (h0 + b0) / 2;
+    if (v.nom === 'pect') return { ...v, p: v.p.map(q => [q[0], q[1] + (ry - m0) * (k(r) - 1), q[2], q[3]]) };
+    const n = v.nom.startsWith('dorsale') ? 0 : 1;   // les autres nageoires suivent le dos ou le ventre
+    return { ...v, p: v.p.map(q => { const b = bords(q[0]); return [q[0], q[1] + (b[n] - b[1 - n]) / 2 * (k(q[0]) - 1), q[2], q[3]]; }) };
+  });
+  return { ...forme, gain: (forme.gain || 1) * s[6], voiles, coupe: C.map(([x, h, b, u]) => { const m = (h + b) / 2, e = k(x); return [x, m + (h - m) * e, m + (b - m) * e, u]; }) };
+}
+export const silhouette = fiche => remodeler(silhouetteType(fiche), fiche.s);
+
 /** Taille dans la scène et embonpoint (largeur du corps, d'après le poids). */
 export function gabarit(fiche) {
   const E = ESPECES[fiche.e], cm = longueur(fiche);
-  return { taille: cm ? borne(cm / 100 * GROSSIR, .4, 4.4) : (E.taille[0] + E.taille[1]) / 2, large: embonpoint(fiche) };
+  const [, , , epais, , grand] = fiche.s || [1, 1, 1, 1, 1, 1];
+  return { taille: (cm ? borne(cm / 100 * GROSSIR, .4, 4.4) : (E.taille[0] + E.taille[1]) / 2) * grand, large: embonpoint(fiche) * epais };
 }

@@ -1249,7 +1249,7 @@
       <div class="admin-nav__right">
         <span class="admin-user" id="admin-user-email"></span>
         <button type="button" id="admin-install-btn" onclick="installAdminApp()" style="display:none;font-size:0.75rem;padding:4px 8px;border-radius:6px;border:1px solid #3d8a80;background:#3d8a80;color:#fff;cursor:pointer;white-space:nowrap;">📲 Installer l'appli</button>
-        <span id="admin-version" title="Version de l'admin chargée" style="font-size:0.68rem;opacity:0.6;white-space:nowrap;">v 2026-12-24 · 17h50</span>
+        <span id="admin-version" title="Version de l'admin chargée" style="font-size:0.68rem;opacity:0.6;white-space:nowrap;">v 2026-12-24 · 18h10</span>
         <button class="btn-logout" id="messages-btn" onclick="openMessagesModal()">✉️ Messages<span id="messages-badge" style="display:none;margin-left:5px;background:#d64541;color:#fff;border-radius:10px;padding:0 6px;font-size:0.7rem;font-weight:700;"></span></button>
         <button class="btn-logout" id="prises-btn" onclick="openPrisesModal()">🐟 Prises<span id="prises-badge" style="display:none;margin-left:5px;background:#d64541;color:#fff;border-radius:10px;padding:0 6px;font-size:0.7rem;font-weight:700;"></span></button>
         <button class="btn-logout" id="clients-btn" onclick="openClientsModal()">👤 Clients</button>
@@ -7225,17 +7225,18 @@ match /cartesCadeaux/{carteId} {
   </script>
   <!-- PRISES DES CLIENTS : à valider avant de nager dans la visite sous l'eau -->
   <div id="prises-modal" style="display:none;position:fixed;inset:0;z-index:9000;background:rgba(0,0,0,0.55);align-items:center;justify-content:center;">
-    <div style="background:#fff;border-radius:16px;padding:22px;max-width:760px;width:96%;box-sizing:border-box;box-shadow:0 8px 40px rgba(0,0,0,0.18);position:relative;max-height:92vh;overflow-y:auto;color:#222;">
+    <div style="background:#fff;border-radius:16px;padding:22px;max-width:860px;width:96%;box-sizing:border-box;box-shadow:0 8px 40px rgba(0,0,0,0.18);position:relative;max-height:92vh;overflow-y:auto;color:#222;">
       <button onclick="closePrisesModal()" aria-label="Fermer" style="position:absolute;top:12px;right:14px;border:none;background:none;font-size:1.5rem;cursor:pointer;color:#666;">×</button>
-      <h3 style="margin:0 0 4px;font-size:1.15rem;">🐟 Prises des clients</h3>
-      <p style="font-size:0.83rem;color:#666;margin:0 0 14px;">Envoyées depuis la page <a href="ma-prise.html" target="_blank" style="color:#2f6b57;">Faites nager votre poisson</a>. Une fois publiée, la prise nage dans la visite sous l'eau, visible par tous.</p>
+      <h3 style="margin:0 0 4px;font-size:1.15rem;">🐟 Poissons du lac</h3>
+      <p style="font-size:0.83rem;color:#666;margin:0 0 14px;">Validez les prises envoyées depuis la page <a href="ma-prise.html" target="_blank" style="color:#2f6b57;">Faites nager votre poisson</a>, et modifiez les poissons qui nagent déjà dans la visite sous l'eau.</p>
+      <h4 style="margin:0 0 8px;">À valider</h4>
       <p id="prises-regles" style="display:none;font-size:0.88rem;color:#8a2a1a;">Les clients ne peuvent pas encore envoyer de prise : mettez à jour les règles Firestore (bandeau en haut de l'admin).</p>
       <div id="prises-attente">Chargement…</div>
       <h4 style="margin:20px 0 6px;">Déjà dans le lac</h4>
       <div id="prises-publiees">Chargement…</div>
     </div>
   </div>
-  <script src="js/admin-prises.js?v=20261224l"></script>
+  <script src="js/admin-prises.js?v=20261224m"></script>
   <!-- TARIFS : grille modifiable, publiée dans public/tarifs (lue par tout le site) -->
   <div id="tarifs-modal" style="display:none;position:fixed;inset:0;z-index:9000;background:rgba(0,0,0,0.55);align-items:flex-start;justify-content:center;overflow-y:auto;">
     <div style="background:#fff;border-radius:16px;padding:22px;max-width:880px;width:96%;margin:3vh 0;box-shadow:0 8px 40px rgba(0,0,0,0.18);position:relative;">

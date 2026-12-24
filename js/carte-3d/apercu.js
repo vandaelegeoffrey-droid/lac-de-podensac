@@ -4,8 +4,8 @@
 // tourner en glissant. Un seul moteur 3D sert à tous les aperçus.
 // ================================================================
 import { WebGLRenderer, Scene, PerspectiveCamera, Mesh, ShaderMaterial, TextureLoader, Vector2, DoubleSide } from './three-r188.min.js?v=20261224e';
-import { fabriquerPrise, reglages, GLSL_BRUIT, SOMMET_PRISE, couleurPrise } from './poissons.js?v=20261224l';
-import { silhouette, gabarit } from './clone.js?v=20261224l';
+import { fabriquerPrise, reglages, GLSL_BRUIT, SOMMET_PRISE, couleurPrise } from './poissons.js?v=20261224m';
+import { silhouette, gabarit } from './clone.js?v=20261224m';
 
 const calme = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const FAUSSE_EAU = 'vec3 teinteEau(float a,float b){ return vec3(.1,.3,.28); } float brume(float d){ return 0.; }';
@@ -41,14 +41,21 @@ export function creerApercu(toile) {
   v.cam.position.set(0, .06, 1.8);
   const vider = () => { if (!v.poisson) return; v.scene.remove(v.poisson); v.poisson.geometry.dispose(); v.poisson.material.uniforms.uRobe.value.dispose(); v.poisson.material.dispose(); v.poisson = null; };
   let numero = 0;
-  v.montrer = (fiche, source) => new Promise((ok, non) => {
+  /** Change la forme sans recharger la peau. modele : { forme (pour fabriquerPrise), large }. */
+  v.former = modele => {
+    if (!v.poisson) return;
+    v.poisson.geometry.dispose(); v.poisson.geometry = fabriquerPrise(modele.forme);
+    v.poisson.scale.z = modele.large; v.poisson.material.uniforms.uGain.value = modele.forme.gain || 1;
+    v.poisson.material.defines = reglages(modele.forme.espece); v.poisson.material.needsUpdate = true;
+  };
+  v.montrer = (fiche, source, modele = { forme: silhouette(fiche), large: gabarit(fiche).large }) => new Promise((ok, non) => {
     const n = ++numero;
     new TextureLoader().load(source, robe => {
       if (n !== numero) { robe.dispose(); return ok(false); }
       robe.flipY = false; robe.anisotropy = 4; robe.needsUpdate = true; vider();
-      v.poisson = new Mesh(fabriquerPrise(silhouette(fiche)), new ShaderMaterial({ side: DoubleSide, defines: reglages(fiche.e), vertexShader: SOMMET_PRISE, fragmentShader: couleurPrise(GLSL_BRUIT + FAUSSE_EAU, 1000),
-        uniforms: { uRobe: { value: robe }, uGain: { value: 1 }, uNage: { value: nage }, uVise: { value: 0 }, uCamProf: { value: 0 } } }));
-      v.poisson.scale.z = gabarit(fiche).large; v.poisson.frustumCulled = false; v.scene.add(v.poisson);
+      v.poisson = new Mesh(fabriquerPrise(modele.forme), new ShaderMaterial({ side: DoubleSide, defines: reglages(modele.forme.espece), vertexShader: SOMMET_PRISE, fragmentShader: couleurPrise(GLSL_BRUIT + FAUSSE_EAU, 1000),
+        uniforms: { uRobe: { value: robe }, uGain: { value: modele.forme.gain || 1 }, uNage: { value: nage }, uVise: { value: 0 }, uCamProf: { value: 0 } } }));
+      v.poisson.scale.z = modele.large; v.poisson.frustumCulled = false; v.scene.add(v.poisson);
       if (!vues.size) requestAnimationFrame(image);
       vues.add(v); ok(true);
     }, undefined, () => non(new Error('Peau du poisson illisible')));
