@@ -262,6 +262,10 @@ Anguille
 Montage carpiste
 Pêcheurs en barque
 Bateau amorceur
+Canard colvert
+Martin-pêcheur
+Pêcheur en float tube
+Barque
 Carpe commune
 Carpe miroir
 Carpe linéaire
