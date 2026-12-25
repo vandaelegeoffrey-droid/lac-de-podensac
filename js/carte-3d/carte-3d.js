@@ -12,10 +12,10 @@ import {
 } from './three-r188.min.js?v=20261224e';
 import { ESPECES, PEUPLEMENT, NOMS_LIEUX, MODELES, reglages, GLSL_BRUIT, trouverLieux, fabriquerPoisson, SOMMET_POISSON, couleurPoisson, fabriquerPrise, SOMMET_PRISE, couleurPrise } from './poissons.js?v=20261224n';
 import { chargerRelief, couleurProf } from './relief.js?v=20261224f';
-import { NOMS, presDe, mesPrises, lireLac, lireImage, lirePublic } from './clients.js?v=20261225c';
-import { lireDecor, CASE_ESSAI } from './decor.js?v=20261225c';
-import { creerDecor } from './decor-3d.js?v=20261225c';
-import { silhouette, gabarit, remodeler } from './clone.js?v=20261225c';
+import { NOMS, presDe, mesPrises, lireLac, lireImage, lirePublic } from './clients.js?v=20261225d';
+import { lireDecor, CASE_ESSAI } from './decor.js?v=20261225d';
+import { creerDecor } from './decor-3d.js?v=20261225d';
+import { silhouette, gabarit, remodeler } from './clone.js?v=20261225d';
 import { PRISES, GROSSIR, faits } from './prises.js?v=20261224n';
 
 const $ = id => document.getElementById(id);

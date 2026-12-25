@@ -294,16 +294,28 @@ export function derouler(img, pg, coupe, voile, gomme, fin = 1) {
   for (let j = H * .3 | 0; j < H * .7; j += 2) for (let i = 0; i < W * .08; i += 2) { nf++; for (let c = 0; c < 3; c++) fond[c] += px[(j * W + i) * 3 + c]; }
   const racine = [.12, .2, .28, .36, .44].map(t => lire(img, pg.queue.x + mi.x * t, pg.queue.y + mi.y * t)).sort((a, b) => a[0] + a[1] + a[2] - b[0] - b[1] - b[2])[2];
   const corps = fond.map(v => v / nf), refs = [corps, racine.map((v, c) => (Math.hypot(...racine.map((r, k) => r - corps[k])) > 130 ? corps[c] : v))];
+  const effaces = [], proches = new Map();
   for (let j = 0; j < N; j++) for (let i = 0; i < L; i++) {
     const x = x0 + (i - mg) / (L - 2 * mg) * (x1 - x0) - B[0], y = y1 - (j - mg) / (N - 2 * mg) * (y1 - y0) - B[1];
     const s = (x * dy - dx * y) / det, t = (ux * y - x * uy) / det, q = pg.queue;
     const [fx, fy] = tracee ? tracee.versPhoto(x + B[0], y + B[1]) : [q.x + (pg.qh.x - q.x) * s + (pg.qb.x - q.x) * t, q.y + (pg.qh.y - q.y) * s + (pg.qb.y - q.y) * t];
     const c = lire(img, fx, fy), k = (j * L + i) * 4;
     const loin = Math.min(...refs.map(r => Math.hypot(c[0] - r[0], c[1] - r[1], c[2] - r[2])));
-    const m2 = gomme && gomme(fx, fy) ? 1 : tracee ? +!dansTrace(tracee.arc, fx, fy) : borne((loin - 50) / 40, 0, 1);   // queue dessinée : on fait confiance au tracé
-    const rayon = .72 + .28 * (.5 + .5 * Math.sin((s - t) / (Math.abs(s) + Math.abs(t) + .05) * 34));
+    const main = gomme && gomme(fx, fy), m2 = main ? 1 : tracee ? +!dansTrace(tracee.arc, fx, fy) : borne((loin - 50) / 40, 0, 1);   // queue dessinée : on fait confiance au tracé
+    const rayon = .84 + .2 * (.5 + .5 * Math.sin((s - t) / (Math.abs(s) + Math.abs(t) + .05) * 34));
+    if (main) effaces.push([k, i, j, rayon]);
+    else if (gomme && m2 < .2) { const q = (j >> 4) * 64 + (i >> 4), v = proches.get(q) || [i, j, 0, 0, 0, 0]; v[2]++; for (let a = 0; a < 3; a++) v[3 + a] += c[a]; proches.set(q, v); }
     for (let a = 0; a < 3; a++) queue.data[k + a] = (c[a] * (1 - m2) + refs[1][a] * rayon * m2) * gain;
     queue.data[k + 3] = 255;
+  }
+  // Main effacée sur la queue : couleur de la nageoire juste à côté, en écartant les coins d'ombre
+  if (effaces.length && proches.size > 5) {
+    const clair = v => (v[3] + v[4] + v[5]) / v[2], tous = [...proches.values()], med = tous.map(clair).sort((a, b) => a - b)[tous.length >> 1], nets = tous.filter(v => clair(v) > med * .7 && clair(v) < med * 1.5);
+    for (const [k, i, j, rayon] of effaces) {
+      let t = 0; const m = [0, 0, 0];
+      for (const v of nets) { const p = 1 / (60 + (v[0] - i) ** 2 + (v[1] - j) ** 2) ** 1.7; t += p; for (let a = 0; a < 3; a++) m[a] += v[3 + a] / v[2] * p; }
+      for (let a = 0; a < 3; a++) queue.data[k + a] = m[a] / t * (.94 + (rayon - .94) * .6 + .06) * gain;
+    }
   }
   g2.putImageData(queue, 0, H);
 
@@ -319,48 +331,70 @@ export function derouler(img, pg, coupe, voile, gomme, fin = 1) {
   return { toile, q: tracee ? voile : undefined, g: [...REPERES.map(x => { const { d, v, h, b } = bord(x); return +borne(Math.hypot(d.x - v.x, d.y - v.y) / ((h + b) * vraie), .7, 1.5).toFixed(3); }), tracee ? +tracee.large.toFixed(3) : 1] };
 }
 
-/** Rebouche chaque zone gommée avec le morceau de peau voisin qui s'y raccorde le mieux (comme outils/prises.py). */
+/**
+ * Remplit les zones gommées : la couleur est celle de la peau la plus proche, et seul le grain des
+ * écailles est repris ailleurs sur le corps. Ce qui n'est pas de la peau (reste de doigt, ombre,
+ * herbe, nageoire sombre) est repéré par sa couleur et n'est jamais recopié.
+ */
 function boucher(px, trou, W, H) {
-  const zone = new Int32Array(W * H), pas = Math.max(1, W / 256 | 0);
-  let n = 0;
-  for (let k0 = 0; k0 < W * H; k0++) {
-    if (!trou[k0] || zone[k0]) continue;
-    const pile = [k0], pts = [], bord = new Set(); zone[k0] = ++n;
-    let x0 = W, x1 = 0;
-    while (pile.length) {
-      const k = pile.pop(), i = k % W, j = k / W | 0; pts.push(k); x0 = Math.min(x0, i); x1 = Math.max(x1, i);
-      for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
-        const x = i + a, y = j + b, q = y * W + x;
-        if (x < 0 || y < 0 || x >= W || y >= H) continue;
-        if (!trou[q]) bord.add(q); else if (!zone[q]) { zone[q] = n; pile.push(q); }
+  if (!trou.includes(1)) return;
+  const T = W / 64, NX = 64, NY = Math.round(H / T), N = NX * NY, moy = new Float32Array(N * 3), nb = new Float32Array(N);
+  // Le bord d'une main garde son ombre : on déborde un peu, en fondu
+  const R = Math.max(3, Math.round(W / 85)), dist = new Uint8Array(W * H).fill(255); let front = [];
+  for (let k = 0; k < W * H; k++) if (trou[k]) { dist[k] = 0; front.push(k); }
+  const pts = [...front];
+  for (let d = 1; d <= R; d++) {
+    const suite = [];
+    for (const k of front) { const i = k % W; for (const q of [i ? k - 1 : -1, i < W - 1 ? k + 1 : -1, k - W, k + W]) if (q >= 0 && q < W * H && dist[q] === 255) { dist[q] = d; suite.push(q); pts.push(q); } }
+    front = suite;
+  }
+  // Couleur moyenne de la peau par petits carreaux
+  const carreau = k => Math.min(NY - 1, (k / W | 0) / T | 0) * NX + ((k % W) / T | 0);
+  for (let k = 0; k < W * H; k++) if (dist[k] > R * .6) { const c = carreau(k); nb[c]++; for (let a = 0; a < 3; a++) moy[c * 3 + a] += px[k * 3 + a]; }
+  for (let c = 0; c < N; c++) for (let a = 0; a < 3; a++) moy[c * 3 + a] /= nb[c] || 1;
+  // Un carreau est sûr s'il ressemble à ses voisins, surtout à ceux qui sont plus haut sur le flanc
+  const milieu = l => l.sort((a, b) => a - b)[l.length >> 1], ecart = (c, m) => Math.hypot(moy[c * 3] - m[0], moy[c * 3 + 1] - m[1], moy[c * 3 + 2] - m[2]);
+  const sur = new Uint8Array(N);
+  for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) {
+    const c = j * NX + i, v = []; if (nb[c] < T * T * .3) continue;
+    const y0 = j > NY * .7 ? j - 6 : j - 2, y1 = j > NY * .7 ? j : j < NY * .2 ? j + 5 : j + 2;
+    for (let y = Math.max(0, y0); y <= Math.min(NY - 1, y1); y++) for (let x = Math.max(0, i - 8); x <= Math.min(NX - 1, i + 8); x++) if (nb[y * NX + x] > T * T * .3) v.push(y * NX + x);
+    const m = [0, 1, 2].map(a => milieu(v.map(q => moy[q * 3 + a]))), seuil = Math.max(26, Math.min(48, 2 * milieu(v.map(q => ecart(q, m)))));
+    sur[c] = ecart(c, m) < seuil ? 1 : 0;
+  }
+  const surs = [...sur.keys()].filter(c => sur[c]);
+  if (surs.length < 8) for (let c = 0; c < N; c++) if (nb[c] && !sur[c]) { sur[c] = 1; surs.push(c); }
+  if (!surs.length) return;
+  // Couleur attendue partout : les carreaux sûrs les plus proches comptent le plus
+  const peau = new Float32Array(N * 3);
+  for (let c = 0; c < N; c++) {
+    let t = 0; const i = c % NX, j = c / NX | 0;
+    for (const q of surs) { const dx = (q % NX) - i, dy = (q / NX | 0) - j, p = 1 / (.3 + dx * dx + dy * dy * 1.6) ** 1.7; t += p; for (let a = 0; a < 3; a++) peau[c * 3 + a] += moy[q * 3 + a] * p; }
+    for (let a = 0; a < 3; a++) peau[c * 3 + a] /= t;
+  }
+  const lire2 = (tab, k, a) => {             // valeur lissée entre les carreaux
+    const x = borne((k % W + .5) / T - .5, 0, NX - 1.001), y = borne(((k / W | 0) + .5) / T - .5, 0, NY - 1.001), i = x | 0, j = y | 0, u = x - i, v = y - j, q = j * NX + i;
+    return (tab[q * 3 + a] * (1 - u) + tab[q * 3 + 3 + a] * u) * (1 - v) + (tab[(q + NX) * 3 + a] * (1 - u) + tab[(q + NX) * 3 + 3 + a] * u) * v;
+  };
+  // Grain des écailles : pour chaque zone, le décalage le plus court qui ne tombe que sur de la peau sûre
+  const zone = new Uint8Array(W * H), source = px.slice(), dansZone = new Set(pts);
+  const bon = k => dist[k] === 255 && sur[carreau(k)];
+  for (const k0 of pts) {
+    if (zone[k0]) continue;
+    const pile = [k0], Z = []; zone[k0] = 1;
+    while (pile.length) { const k = pile.pop(), i = k % W; Z.push(k); for (const q of [i ? k - 1 : -1, i < W - 1 ? k + 1 : -1, k - W, k + W]) if (q >= 0 && q < W * H && !zone[q] && dansZone.has(q)) { zone[q] = 1; pile.push(q); } }
+    const pas = Math.max(1, Z.length / 160 | 0); let mieux = null;
+    for (let dy = 0; dy >= -H * .5; dy -= T) for (let dx = -W * .5; dx <= W * .5; dx += T / 2) {
+      const gx = Math.round(dx), gy = Math.round(dy); let rate = 0, n = 0;
+      for (let a = 0; a < Z.length; a += pas) { n++; const x = Z[a] % W + gx, y = (Z[a] / W | 0) + gy; if (x < 0 || x >= W || y < 0 || !bon(y * W + x)) rate++; }
+      const v = rate / n * 6 + Math.hypot(dx, dy * 1.5) / W; if (!mieux || v < mieux.v) mieux = { v, gx, gy };
+    }
+    for (const k of Z) {
+      const x = k % W + mieux.gx, y = (k / W | 0) + mieux.gy, q = y * W + x, ok = x >= 0 && x < W && y >= 0 && bon(q), f = 1 - dist[k] / (R + 1);
+      for (let a = 0; a < 3; a++) {
+        const grain = ok ? borne(source[q * 3 + a] - lire2(moy, q, a), -32, 32) : 0;
+        px[k * 3 + a] = source[k * 3 + a] * (1 - f) + borne(lire2(peau, k, a) + grain, 0, 255) * f;
       }
     }
-    // cherche, le long du corps, le décalage dont le pourtour ressemble le plus au nôtre
-    const cadre = [...bord], libre = (l, dx) => { for (let a = 0; a < l.length; a += pas) if (trou[l[a] + dx]) return false; return true; };
-    let mieux = null;
-    for (let dx = -W * .5 | 0; dx < W * .5; dx += pas * 2) {
-      if (x0 + dx < W * .03 || x1 + dx > W * .78 || Math.abs(dx) < 3 || !libre(cadre, dx) || !libre(pts, dx)) continue;
-      const ec = [0, 0, 0]; let e = 0;
-      for (const q of cadre) for (let c = 0; c < 3; c++) { const d = px[q * 3 + c] - px[(q + dx) * 3 + c]; e += Math.abs(d); ec[c] += d; }
-      e = e / cadre.length + Math.abs(dx) / W * 40;
-      if (!mieux || e < mieux.e) mieux = { e, dx, ec: ec.map(v => v / cadre.length) };
-    }
-    if (mieux) {
-      for (const k of pts) for (let c = 0; c < 3; c++) px[k * 3 + c] = px[(k + mieux.dx) * 3 + c] + mieux.ec[c] * .8;
-    } else {                                // zone trop grande : fondu de la peau d'un bord à l'autre
-      const lignes = {}; for (const k of pts) (lignes[k / W | 0] ||= []).push(k % W);
-      for (const j in lignes) {
-        const g = Math.min(...lignes[j]) - 1, d = Math.max(...lignes[j]) + 1;
-        for (const i of lignes[j]) for (let c = 0; c < 3; c++) {
-          const a = g >= 0 ? px[(j * W + g) * 3 + c] : null, b = d < W ? px[(j * W + d) * 3 + c] : null, t = (i - g) / (d - g);
-          px[(j * W + i) * 3 + c] = a === null ? b ?? 128 : b === null ? a : a + (b - a) * t;
-        }
-      }
-    }
-    for (const k of pts) trou[k] = 2;       // rebouché, mais ne sert pas de modèle aux autres zones
-    // adoucit la couture
-    const couture = new Set(); for (const q of cadre) for (let b = -2; b <= 2; b++) for (let a = -2; a <= 2; a++) { const x = q % W + a, y = (q / W | 0) + b; if (x > 0 && y > 0 && x < W - 1 && y < H - 1) couture.add(y * W + x); }
-    const lisse = [...couture].map(q => [q, ...[0, 1, 2].map(c => { let t = 0; for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) t += px[(q + b * W + a) * 3 + c]; return t / 9; })]);
-    for (const [q, r, v, b] of lisse) { px[q * 3] = r; px[q * 3 + 1] = v; px[q * 3 + 2] = b; }
   }
 }

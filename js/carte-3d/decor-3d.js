@@ -4,7 +4,7 @@
 // (× exag) sous l'eau, x et z en mètres.
 // ================================================================
 import { BufferGeometry, BufferAttribute, Mesh, InstancedMesh, DoubleSide, Matrix4, Quaternion, Euler, Vector3 } from './three-r188.min.js?v=20261224e';
-import { TYPES } from './decor.js?v=20261225c';
+import { TYPES } from './decor.js?v=20261225d';
 
 /** Tirage répétable : un élément garde la même allure d'une visite à l'autre. */
 function hasard(id) {
