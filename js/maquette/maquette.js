@@ -10,8 +10,8 @@ import {
   WebGLRenderer, WebGLRenderTarget, Scene, PerspectiveCamera, BufferGeometry, BufferAttribute, InstancedBufferGeometry, InstancedBufferAttribute,
   PlaneGeometry, SphereGeometry, ShaderMaterial, Mesh, Matrix4, Vector2, Vector3, TextureLoader, CanvasTexture, DoubleSide, DynamicDrawUsage, OrbitControls,
 } from './three-r188.min.js?v=20261225';
-import { maille, hasard, textureFeuillage, arbreFeuillu, arbreLointain, touffe, village, OBJETS } from './formes.js?v=20261225f';
-import { LIEU, ACCUEIL, DECOR_POSTES, CHEMIN, ACCES, RAMPE, CHEMIN_9_10, ENTREE, TABLIER, enAccueil } from './lieu.js?v=20261225f';
+import { maille, hasard, textureFeuillage, arbreFeuillu, arbreLointain, touffe, village, OBJETS } from './formes.js?v=20261225g';
+import { LIEU, ACCUEIL, DECOR_POSTES, CHEMIN, ACCES, RAMPE, CHEMIN_9_10, ENTREE, TABLIER, enAccueil } from './lieu.js?v=20261225g';
 
 const V = '20261225';
 const $ = id => document.getElementById(id);
@@ -363,7 +363,7 @@ async function demarrer() {
   camping.forEach(o => { o.visible = false; });
   // Ce que Geoffrey a placé lui-même dans l'admin (« 🌿 Décor ») et qui se voit hors de l'eau
   (async () => {
-    const [{ lireDecor }, { lirePublic }] = await Promise.all([import('../carte-3d/decor.js?v=20261225m'), import('../carte-3d/clients.js?v=20261225f')]);
+    const [{ lireDecor }, { lirePublic }] = await Promise.all([import('../carte-3d/decor.js?v=20261225m'), import('../carte-3d/clients.js?v=20261225g')]);
     for (const e of lireDecor((await lirePublic('decor')).liste)) {
       const c = gps(e.a, e.o), cap = e.r * Math.PI / 180;
       if (e.t === 'ponton') poser(forme('pontonFlottant', e.k), c.x, T.lac, c.z, cap).userData.ponton = { L: e.k, cap };
