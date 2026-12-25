@@ -71,7 +71,7 @@ window.loadCartes = function (force) {
     const data = snap.docs.map(d => {
       const g = d.data();
       const ms = createdMs(g);
-      return { id: d.id, code: g.code || '', clientNom: g.clientNom || '', pour: g.pour || '', montant: Number(g.montant) || 0,
+      return { id: d.id, code: g.code || '', clientNom: g.clientNom || '', pour: g.pour || '', montant: Number(g.montant) || 0, valeur: Number(g.valeur || g.montant) || 0,
         montantUtilise: Number(g.montantUtilise) || 0, prestation: g.prestation || '', vente: ms ? isoOf(new Date(ms)) : '' };
     });
     try { localStorage.setItem(CARTES_CACHE_KEY, JSON.stringify({ ts: Date.now(), data })); } catch (e) {}
@@ -458,14 +458,14 @@ function renderDashboard() {
   const giftEl = document.getElementById('viz-cartes');
   if (giftEl) {
     const all = window._cartes || [];
-    const reste = all.reduce((t, c) => t + Math.max(0, c.montant - c.montantUtilise), 0);
+    const reste = all.reduce((t, c) => t + Math.max(0, (c.valeur || c.montant) - c.montantUtilise), 0);
     const byM = cartesByMonth(y);
     const usedList = res.filter(r => giftPart(r) > 0);
     giftEl.innerHTML = `
       <div class="cl-kpis">
         <div class="drill-trigger" data-src="dash" data-key="${dashList(ventes.map(carteRow))}" data-label="Cartes cadeaux vendues ${y}"><b>${eurRound(caCartes)}</b><span>vendues en ${y} (${ventes.length})</span></div>
         <div class="drill-trigger" data-src="dash" data-key="${dashList(usedList)}" data-label="Réservations ${y} payées par carte cadeau"><b>${eurRound(partCarte)}</b><span>utilisées en ${y}</span></div>
-        <div data-tip="Toutes cartes confondues : montant vendu pas encore utilisé par les clients"><b>${eurRound(reste)}</b><span>restent à utiliser</span></div>
+        <div data-tip="Toutes cartes confondues : valeur des cartes pas encore utilisée par les clients"><b>${eurRound(reste)}</b><span>restent à utiliser</span></div>
       </div>
       ${hbars(byM.map((v, i) => ({ label: MOIS_COURT[i], value: v, text: v ? eurRound(v) : '—',
         sub: v ? `${cartesSold(y + '-' + pad2(i + 1) + '-').length} carte(s)` : '', list: cartesSold(y + '-' + pad2(i + 1) + '-').map(carteRow) })),

@@ -32,7 +32,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,600;0,9..144,700;1,9..144,600;1,9..144,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/css/style.css?v=20261214k">
-  <link rel="stylesheet" href="/css/theme.css?v=20261225e">
+  <link rel="stylesheet" href="/css/theme.css?v=20261225k">
   <script src="/js/darkmode.js"></script>
   <link rel="icon" href="/favicon.ico" sizes="48x48">
   <link rel="icon" href="/images/favicon-192.png" type="image/png" sizes="192x192">
@@ -75,6 +75,7 @@
     <a href="peche.html" class="nav__link">🎣 Visstekken</a>
     <a href="carte.html" class="nav__link">🗺️ Kaart</a>
     <a href="tarifs.html" class="nav__link">💶 Prijzen</a>
+    <a href="carte-cadeau.html" class="nav__link">🎁 Cadeaukaart</a>
     <a href="galerie.html" class="nav__link">📸 Galerij</a>
     <a href="contact.html" class="nav__link">📍 Contact</a>
     <a href="reglement.html" class="nav__link">📋 Reglement</a>
@@ -263,6 +264,19 @@
     </div>
   </section>
 
+  <!-- ===== CARTE CADEAU ===== -->
+  <section class="cadeau" id="carte-cadeau">
+    <div class="container">
+      <img src="/images/web/carte-cadeau-exemple.jpg" width="1100" height="785" loading="lazy" alt="Voorbeeld van een cadeaukaart van het Lac de Podensac">
+      <div>
+        <h2>Geef een dag aan het meer</h2>
+        <p>Vissen, varen of kanoën: kies het cadeau en we sturen u de kaart per bericht, klaar om te geven. De ontvanger reserveert daarna de datum die hem of haar uitkomt.</p>
+        <p class="cadeau__offre" data-offre="oui" hidden>T/m 31 december: 15% korting op cadeaukaarten, en 5 dagen vissen vanuit de boot voor € 149.</p>
+        <a href="carte-cadeau.html" class="btn btn--primary btn--lg">Een cadeaukaart geven</a>
+      </div>
+    </div>
+  </section>
+
   <!-- ===== WHY US ===== -->
   <section class="section why-us">
     <div class="container">
@@ -420,7 +434,7 @@
             <a href="barque-canoe.html" class="footer__link">Boot en kano</a>
             <a href="camping-bord-du-lac.html" class="footer__link">Tent, busje, camper</a>
             <a href="barbecue-groupes.html" class="footer__link">Barbecue en groepen</a>
-            <a href="questions-frequentes.html" class="footer__link">Veelgestelde vragen</a><a href="youtubeurs-peche.html" class="footer__link">Gezien op YouTube</a>
+            <a href="carte-cadeau.html" class="footer__link">Cadeaukaart</a><a href="questions-frequentes.html" class="footer__link">Veelgestelde vragen</a><a href="youtubeurs-peche.html" class="footer__link">Gezien op YouTube</a>
           </div>
         </div>
         <div>
@@ -499,6 +513,7 @@
   </script>
   <script src="/js/postes.js?v=20261225l"></script>
   <script src="/js/tarifs.js?v=20261224"></script>
+  <script src="/js/cartes-cadeaux.js?v=20261225a"></script>
   <script>
     // Re-render after postes loaded
     if (previewGrid) {

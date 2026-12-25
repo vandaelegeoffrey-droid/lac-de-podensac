@@ -313,5 +313,10 @@ window.LAC_TEXTES = {
 "Des Barques": "Bij de boten",
 "De la Cale": "Bij de trailerhelling",
 "Des Iris": "Bij de irissen",
-"Poste {} · {}": "Stek {} · {}"
+"Poste {} · {}": "Stek {} · {}",
+"Indiquez votre prénom.": "Vul uw voornaam in.",
+"Indiquez votre nom.": "Vul uw achternaam in.",
+"Indiquez un numéro de téléphone valide : nous vous appelons pour le règlement.": "Vul een geldig telefoonnummer in: we bellen u over de betaling.",
+"Vérifiez votre adresse e-mail.": "Controleer uw e-mailadres.",
+"Cochez la case sur vos données pour envoyer la demande.": "Vink het vakje over uw gegevens aan om de aanvraag te versturen."
 };

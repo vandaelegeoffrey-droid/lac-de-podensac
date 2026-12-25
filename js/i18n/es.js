@@ -308,5 +308,10 @@ window.LAC_TEXTES = {
 "Des Barques": "De las barcas",
 "De la Cale": "De la rampa",
 "Des Iris": "De los Iris",
-"Poste {} · {}": "Puesto {} · {}"
+"Poste {} · {}": "Puesto {} · {}",
+"Indiquez votre prénom.": "Indique su nombre.",
+"Indiquez votre nom.": "Indique sus apellidos.",
+"Indiquez un numéro de téléphone valide : nous vous appelons pour le règlement.": "Indique un número de teléfono válido: le llamaremos para el pago.",
+"Vérifiez votre adresse e-mail.": "Compruebe su dirección de correo electrónico.",
+"Cochez la case sur vos données pour envoyer la demande.": "Marque la casilla sobre sus datos para enviar la solicitud."
 };

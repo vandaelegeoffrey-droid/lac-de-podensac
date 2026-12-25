@@ -1,0 +1,55 @@
+/* Page « Offrir une carte cadeau » (carte-cadeau.html) */
+.kdo { background: var(--gray-bg); }
+.kdo [hidden] { display: none !important; }
+.kdo-grille { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 28px; align-items: start; }
+.kdo-carte { background: var(--white); border-radius: 18px; padding: 28px; margin-bottom: 20px; box-shadow: var(--shadow); }
+.kdo-carte h2 { font-size: 1.4rem; margin: 0 0 14px; }
+.kdo-carte p { line-height: 1.6; color: var(--gray-dark); }
+.kdo-offre { margin: 0 0 20px; padding: 16px 20px; border-radius: 14px; background: var(--forest); }
+.kdo .kdo-offre p { margin: 0; color: #fff; line-height: 1.6; }
+.kdo-liste { border: 0; margin: 0 0 18px; padding: 0; display: grid; gap: 10px; }
+.kdo-choix { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; gap: 14px; align-items: center; padding: 14px 16px; border: 1.5px solid rgba(27,42,36,0.18); border-radius: 14px; cursor: pointer; }
+.kdo-choix:has(input:checked) { border-color: var(--primary); background: var(--sage-soft); }
+.kdo-choix:has(input:focus-visible) { outline: 3px solid var(--accent); outline-offset: 2px; }
+.kdo-choix input { width: 22px; height: 22px; margin: 0; accent-color: var(--primary); }
+.kdo-choix input:focus-visible { outline: none; }
+.kdo-nom { display: block; font-weight: 700; color: var(--dark); }
+.kdo-detail { display: block; margin-top: 2px; font-size: 0.88rem; line-height: 1.45; color: var(--gray); }
+.kdo-prix { text-align: right; white-space: nowrap; }
+.kdo-prix b { display: block; font-size: 1.15rem; color: var(--primary); }
+.kdo s { font-size: 0.9rem; color: var(--gray); }
+.kdo .form-group label { text-transform: none; letter-spacing: 0; font-size: 0.92rem; }
+.kdo .form-control { font-size: 1rem; min-height: 48px; }
+.kdo-champs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 18px; }
+.kdo-quantite { max-width: 220px; margin-bottom: 0; }
+.kdo-vue { position: sticky; top: 96px; }
+.kdo-vue canvas { display: block; width: 100%; aspect-ratio: 1588 / 1134; border-radius: 12px; background: #7bb79e; box-shadow: var(--shadow); }
+.kdo-total { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin: 0 0 18px; font-size: 1.05rem; }
+.kdo-total b { font: 700 1.9rem/1 var(--font-head); color: var(--primary); }
+.kdo-accord { display: flex; gap: 12px; align-items: flex-start; margin: 4px 0 18px; line-height: 1.55; cursor: pointer; color: var(--gray-dark); }
+.kdo-accord input { width: 22px; height: 22px; flex: none; margin: 1px 0 0; accent-color: var(--primary); }
+.kdo-accord a, .kdo-echec a { color: var(--primary); font-weight: 600; }
+.kdo-carte .kdo-erreur { margin: 0 0 14px; color: var(--danger); font-weight: 600; }
+.kdo-echec { margin-top: 16px; padding: 14px 16px; border: 1.5px solid var(--danger); border-radius: 12px; }
+.kdo-echec p { margin: 0; }
+.kdo-etapes { margin: 0; padding-left: 22px; }
+.kdo-etapes li { margin-bottom: 8px; line-height: 1.6; color: var(--gray-dark); }
+.kdo-carte .kdo-discret { margin: 14px 0 0; font-size: 0.92rem; }
+.kdo-fini p { margin: 0 0 18px; }
+.kdo-fini p:last-child { margin: 0; }
+.kdo-fini { max-width: 720px; margin: 0 auto; }
+[data-theme="dark"] .kdo-choix { border-color: rgba(255,255,255,0.18); }
+[data-theme="dark"] .kdo-prix b, [data-theme="dark"] .kdo-total b, [data-theme="dark"] .kdo-accord a, [data-theme="dark"] .kdo-echec a { color: var(--sage); }
+[data-theme="dark"] .kdo-carte .kdo-erreur { color: #ff9d92; }
+@media (max-width: 900px) {
+  .kdo-grille { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .kdo-grille > div { display: contents; }     /* aperçu avant l'envoi */
+  .kdo-envoi { order: 1; }
+  .kdo-suite { order: 2; }
+}
+@media (max-width: 560px) {
+  .kdo-carte { padding: 20px 16px; }
+  .kdo-choix { gap: 12px; padding: 12px; }
+  .kdo-champs { grid-template-columns: minmax(0, 1fr); }
+  .kdo-envoyer { width: 100%; justify-content: center; }
+}
