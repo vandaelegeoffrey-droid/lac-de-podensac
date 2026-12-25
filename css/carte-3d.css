@@ -53,6 +53,12 @@ body[data-mode="poisson"] .poste { pointer-events:none; }
 .mesures strong { display:block; font-size:1.3rem; line-height:1.2; font-variant-numeric:tabular-nums; }
 .mesures span { font-size:.78rem; }
 #mini { display:block; width:100%; aspect-ratio:753/196; margin:12px 0 8px; cursor:pointer; touch-action:manipulation; }
+#m-zone { display:flex; flex-wrap:wrap; align-items:baseline; gap:0 6px; margin:12px -6px -4px; padding:5px 10px; border-radius:10px; background:rgba(242,165,65,.18); box-shadow:inset 3px 0 0 var(--ambre); font-size:.78rem; line-height:1.35; }
+#m-zone strong { font-size:1rem; }
+#m-zone small { font-size:.78rem; }
+#m-zone.change { animation:zone 1.6s ease-out; }
+@keyframes zone { 0%, 35% { background:var(--ambre); color:var(--encre); } }
+.limite { color:#ffd694; }
 #m-lieu { margin:0; font-size:.86rem; min-height:1.4em; }
 .actions { position:fixed; z-index:4; right:16px; top:calc(78px + env(safe-area-inset-top)); display:grid; gap:8px; }
 .actions button { background:var(--verre); }
