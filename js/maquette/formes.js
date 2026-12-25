@@ -47,15 +47,15 @@ export function maille() {
   };
   return m;
 }
-const teinte = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255);
+export const teinte = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255);
 
 // ── Arbres ───────────────────────────────────────────────────────
 /** Bouquet de feuilles sur fond transparent, dessiné une fois au chargement. */
 export function textureFeuillage() {
-  const T = 256, c = document.createElement('canvas'); c.width = c.height = T;
+  const T = 512, c = document.createElement('canvas'); c.width = c.height = T;
   const g = c.getContext('2d'), al = hasard(7);
-  for (let i = 0; i < 620; i++) {
-    const a = al() * 6.28, r = Math.sqrt(al()) * T * .43, x = T / 2 + Math.cos(a) * r, y = T / 2 + Math.sin(a) * r, l = T * (.02 + al() * .022), v = 120 + al() * 135 | 0;
+  for (let i = 0; i < 900; i++) {
+    const a = al() * 6.28, r = Math.sqrt(al()) * T * .43, x = T / 2 + Math.cos(a) * r, y = T / 2 + Math.sin(a) * r, l = T * (.014 + al() * .017), v = 120 + al() * 135 | 0;
     g.save(); g.translate(x, y); g.rotate(al() * 6.28); g.fillStyle = `rgb(${v},${v},${v})`;
     g.beginPath(); g.moveTo(-l, 0); g.quadraticCurveTo(0, -l * .75, l, 0); g.quadraticCurveTo(0, l * .75, -l, 0); g.fill(); g.restore();
   }
@@ -136,15 +136,18 @@ export function village(liste) {
 // ── Objets ───────────────────────────────────────────────────────
 const KAKI = teinte('#4f5a3a'), KAKI2 = teinte('#3c452d'), NOIR = teinte('#23262a'), ALU = teinte('#a9afb1'), CREME = teinte('#e6dcc3'), BOIS = teinte('#c79a63'), BOIS2 = teinte('#9c7446'), BLANC = teinte('#f1f0ea'), VITRE = teinte('#3d5560'), TERRE = teinte('#8a7b56');
 export const OBJETS = {
-  /** Poste de carpiste : biwy, support de cannes et trois cannes tendues vers l'eau (+x). */
-  carpiste() {
+  /** Support et trois cannes tendues vers l'eau (+x). */
+  cannes() {
     const m = maille();
-    m.dome(-4.2, 0, 1.7, 1.75, 1.45, 1.6, KAKI, 1.7); m.dome(-4.35, 0, 1.7, 1.5, 1.32, 1.4, KAKI2, 0);
-    for (const z of [-.42, .42]) { m.tige([-.2, 0, z * 1.6], [.1, .75, z], .018, .018, NOIR); m.tige([1.1, 0, z * 1.5], [.9, 1.0, z], .018, .018, NOIR); }
+    for (const z of [-.42, .42]) { m.tige([-.2, -.3, z * 1.6], [.1, .75, z], .018, .018, NOIR); m.tige([1.1, -.7, z * 1.5], [.9, 1.0, z], .018, .018, NOIR); }
     m.tige([.1, .75, -.5], [.1, .75, .5], .02, .02, NOIR); m.tige([.9, 1.0, -.5], [.9, 1.0, .5], .02, .02, NOIR); m.tige([.1, .75, 0], [.9, 1, 0], .02, .02, NOIR);
     for (const z of [-.36, 0, .36]) { m.tige([-.75, .62, z], [.2, .82, z], .02, .016, NOIR); m.tige([.2, .82, z], [2.95, 1.5, z * 1.25], .013, .004, NOIR); m.boite(-.05, .62, z, .13, .12, .08, NOIR); }
-    m.boite(-1.9, .32, -2.7, .6, .07, .6, KAKI); m.boite(-2.2, .36, -2.7, .08, .62, .6, KAKI); for (const x of [-.25, .25]) for (const z of [-.25, .25]) m.tige([-1.9 + x, 0, -2.7 + z], [-1.9 + x, .34, -2.7 + z], .02, .02, NOIR, 4);
-    m.boite(-.6, .02, 2.6, 1.3, .16, .85, TERRE);      // tapis de réception
+    return m.finir();
+  },
+  /** Biwy de carpiste, ouvert vers +x, et son siège. */
+  biwy() {
+    const m = maille(); m.dome(0, -.1, 0, 1.75, 1.55, 1.6, KAKI, 1.7); m.dome(-.15, -.1, 0, 1.5, 1.4, 1.4, KAKI2, 0);
+    m.boite(2, .32, -1.9, .6, .07, .6, KAKI); m.boite(1.7, .36, -1.9, .08, .62, .6, KAKI); for (const x of [-.25, .25]) for (const z of [-.25, .25]) m.tige([2 + x, 0, -1.9 + z], [2 + x, .34, -1.9 + z], .02, .02, NOIR, 4);
     return m.finir();
   },
   pontonBois(L = 5.5, l = 4) {
@@ -166,14 +169,15 @@ export const OBJETS = {
       const [x, w] = S[i], [x2, w2] = S[i + 1], y = .34 + Math.max(0, x) * .08, y2 = .34 + Math.max(0, x2) * .08;
       m.plan([[x, -.15, e * w * .7], [x2, -.15, e * w2 * .7], [x2, y2, e * w2], [x, y, e * w]], C, [0, .3, e]); m.plan([[x, .02, 0], [x2, .02, 0], [x2, .02, e * w2 * .72], [x, .02, e * w * .72]], C.map(v => v * .75), [0, 1, 0]);
     }
-    m.plan([[-1.9, -.15, -.36], [-1.9, -.15, .36], [-1.9, .34, .52], [-1.9, .34, -.52]], C, [-1, 0, 0]); for (const x of [-1.2, .3]) m.boite(x, .18, 0, .28, .05, 1.3, BOIS);
+    m.plan([[-1.9, -.15, -.36], [-1.9, -.15, .36], [-1.9, .34, .52], [-1.9, .34, -.52]], C, [-1, 0, 0]); for (const x of [-1.3, -.4, .5]) m.boite(x, .2, 0, .26, .05, 1.32, teinte('#a5614f')); m.tige([-1.95, -.1, .1], [-1.95, .75, .1], .03, .03, NOIR); m.boite(-1.95, .7, .1, .3, .13, .12, NOIR);
     return m.finir();
   },
+  /** Table de pique-nique en bois, pieds croisés. */
   table() {
-    const m = maille(); m.boite(0, .72, 0, 1.9, .05, .75, BOIS); for (const e of [-1, 1]) { m.boite(0, .43, e * .68, 1.9, .05, .26, BOIS); for (const x of [-.65, .65]) m.tige([x, 0, e * .6], [x, .72, e * .2], .04, .04, BOIS2, 4); }
-    for (const x of [-.65, .65]) m.boite(x, .38, 0, .06, .05, 1.5, BOIS2); return m.finir();
+    const m = maille(); for (let i = 0; i < 5; i++) m.boite(0, .72, -.3 + i * .15, 1.9, .045, .135, i % 2 ? BOIS : BOIS.map(v => v * .92));
+    for (const e of [-1, 1]) for (const d of [-.07, .07]) m.boite(0, .43, e * .7 + d, 1.9, .045, .13, BOIS);
+    for (const x of [-.68, .68]) { m.boite(x, .38, 0, .06, .07, 1.62, BOIS2); m.boite(x, .66, 0, .06, .07, .7, BOIS2); for (const e of [-1, 1]) m.tige([x, 0, e * .74], [x, .72, e * .24], .05, .05, BOIS2, 4); } return m.finir();
   },
-  cabane() { const m = maille(); m.boite(0, 0, 0, 1.6, 2.2, 1.4, BOIS2); m.boite(0, 2.2, 0, 1.9, .1, 1.7, teinte('#5b5f5a')); m.boite(.81, .1, 0, .04, 1.9, .8, BOIS); return m.finir(); },
   campingcar() {
     const m = maille(); m.boite(-.5, .5, 0, 5, 2.3, 2.2, BLANC); m.boite(2.6, .5, 0, 1.3, 1.1, 2, BLANC); m.boite(1.9, 2, 0, 1.6, .8, 2.15, BLANC);
     m.plan([[3.2, 1.6, -.95], [3.2, 1.6, .95], [2.3, 2.2, .95], [2.3, 2.2, -.95]], VITRE, [.6, .8, 0]); for (const e of [-1, 1]) { m.boite(-1.4, 1.5, e * 1.1, 1.1, .6, .04, VITRE); m.boite(.6, 1.5, e * 1.1, .8, .6, .04, VITRE); m.boite(-.5, .95, e * 1.1, 5, .14, .03, teinte('#3d8a80')); for (const x of [-1.8, 2.3]) m.tige([x, .35, e * .75], [x, .35, e * 1.08], .36, .36, NOIR, 12); }

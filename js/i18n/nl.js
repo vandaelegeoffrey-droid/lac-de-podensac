@@ -360,5 +360,8 @@ window.LAC_TEXTES = {
 "Mise à l'eau": "Trailerhelling",
 "Pique-nique": "Picknick",
 "La maquette 3D ne peut pas s'afficher sur cet appareil.": "De 3D-maquette kan op dit apparaat niet worden weergegeven.",
-"Voir la carte du lac": "De kaart van het meer bekijken"
+"Voir la carte du lac": "De kaart van het meer bekijken",
+"Voir de près": "Van dichtbij bekijken",
+"Chalet, grand abri, toilettes et douche, ponton des barques": "Chalet, grote overkapping, toiletten en douche, bootsteiger",
+"L'accueil": "Receptie"
 };
