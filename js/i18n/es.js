@@ -320,5 +320,15 @@ window.LAC_TEXTES = {
 "Indiquez votre nom.": "Indique sus apellidos.",
 "Indiquez un numéro de téléphone valide : nous vous appelons pour le règlement.": "Indique un número de teléfono válido: le llamaremos para el pago.",
 "Vérifiez votre adresse e-mail.": "Compruebe su dirección de correo electrónico.",
-"Cochez la case sur vos données pour envoyer la demande.": "Marque la casilla sobre sus datos para enviar la solicitud."
+"Cochez la case sur vos données pour envoyer la demande.": "Marque la casilla sobre sus datos para enviar la solicitud.",
+"Réserver en zone carnassier": "Reservar en la zona de depredadores",
+"Bonne nageuse": "Buena nadadora",
+"Rapide et endurant": "Rápido y resistente",
+"Lent, puis démarre comme une flèche": "Lento, y de pronto sale como una flecha",
+"Chasseur des fonds": "Cazador del fondo",
+"Petite et vive": "Pequeña y ágil",
+"Vif et nerveux": "Vivo y nervioso",
+"Lent et énorme": "Lento y enorme",
+"Tranquille, au ras du fond": "Tranquilo, pegado al fondo",
+"Réserver ce poste": "Reservar este puesto"
 };

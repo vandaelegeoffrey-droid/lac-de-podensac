@@ -325,5 +325,15 @@ window.LAC_TEXTES = {
 "Indiquez votre nom.": "Vul uw achternaam in.",
 "Indiquez un numéro de téléphone valide : nous vous appelons pour le règlement.": "Vul een geldig telefoonnummer in: we bellen u over de betaling.",
 "Vérifiez votre adresse e-mail.": "Controleer uw e-mailadres.",
-"Cochez la case sur vos données pour envoyer la demande.": "Vink het vakje over uw gegevens aan om de aanvraag te versturen."
+"Cochez la case sur vos données pour envoyer la demande.": "Vink het vakje over uw gegevens aan om de aanvraag te versturen.",
+"Réserver en zone carnassier": "Reserveren in de roofviszone",
+"Bonne nageuse": "Goede zwemmer",
+"Rapide et endurant": "Snel en onvermoeibaar",
+"Lent, puis démarre comme une flèche": "Traag, en schiet dan weg als een pijl",
+"Chasseur des fonds": "Jager op de bodem",
+"Petite et vive": "Klein en levendig",
+"Vif et nerveux": "Vlug en nerveus",
+"Lent et énorme": "Traag en enorm",
+"Tranquille, au ras du fond": "Rustig, vlak boven de bodem",
+"Réserver ce poste": "Deze stek reserveren"
 };

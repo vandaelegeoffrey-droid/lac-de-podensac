@@ -29,7 +29,7 @@
   <link rel="icon" href="/favicon.ico" sizes="48x48">
   <link rel="icon" href="/images/favicon-192.png" type="image/png" sizes="192x192">
   <link rel="apple-touch-icon" href="images/apple-touch-icon.png">
-  <link rel="stylesheet" href="css/carte-3d.css?v=20261225s">
+  <link rel="stylesheet" href="css/carte-3d.css?v=20261225w">
 </head>
 <body data-mode="carte">
   <canvas id="scene" aria-label="Relief du fond du lac en 3D"></canvas>
@@ -77,6 +77,7 @@
       <div><strong id="m-fond">0,0 m</strong><span>Fond du lac ici</span></div>
     </div>
     <p id="m-zone"><span>Vous êtes ici :</span> <strong id="m-zone-nom"></strong> <small id="m-zone-plus"></small></p>
+    <a class="action" id="b-reserver" href="peche.html#reservation">Réserver ce poste</a>
     <canvas id="mini" aria-label="Plan du lac : touchez un endroit pour vous y rendre"></canvas>
     <p id="m-lieu"></p>
     <p class="precision">Profondeurs au jour du relevé, le niveau varie selon la saison. Berges, végétation et place des animaux : décor.</p>
@@ -85,6 +86,7 @@
     <button type="button" id="b-menu" aria-expanded="false" aria-controls="actions">Menu</button>
     <button type="button" id="b-prises" aria-expanded="false" aria-controls="liste">Prises du lac</button>
     <button type="button" id="b-visite" aria-pressed="false">Visite guidée</button>
+    <button type="button" id="b-choix" aria-expanded="false" aria-controls="choix">Changer de poisson</button>
     <button type="button" id="b-oeil" aria-pressed="false">Œil du poisson</button>
   </div>
   <!-- Fiche d'une vraie prise (survol, clic ou toucher) -->
@@ -100,6 +102,12 @@
       <button type="button" class="action plus" id="prise-plus" aria-expanded="false">Voir la fiche</button>
       <button type="button" class="action" id="prise-suivante">Prise suivante</button>
     </div>
+  </section>
+  <!-- Dans la peau de quel poisson nager -->
+  <section class="panneau liste vue-poisson" id="choix" hidden aria-label="Choisir son poisson">
+    <button type="button" class="fermer" id="choix-fermer" aria-label="Fermer la liste">✕</button>
+    <h2>Dans la peau de…</h2>
+    <div id="choix-corps"></div>
   </section>
   <!-- Toutes les prises, à retrouver par nom -->
   <section class="panneau liste vue-poisson" id="liste" hidden aria-label="Prises du lac">
@@ -126,7 +134,7 @@
 
   <script src="js/postes.js?v=20261225l"></script>
   <script src="js/zones.js?v=20261225"></script>
-  <script type="module" src="js/carte-3d/carte-3d.js?v=20261225v"></script>
+  <script type="module" src="js/carte-3d/carte-3d.js?v=20261225w"></script>
   <script src="js/visites.js?v=20261225l" defer></script>
 </body>
 </html>

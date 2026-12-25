@@ -324,5 +324,15 @@ window.LAC_TEXTES = {
 "Indiquez votre nom.": "Enter your last name.",
 "Indiquez un numéro de téléphone valide : nous vous appelons pour le règlement.": "Enter a valid phone number: we will call you about payment.",
 "Vérifiez votre adresse e-mail.": "Check your email address.",
-"Cochez la case sur vos données pour envoyer la demande.": "Tick the box about your data to send the request."
+"Cochez la case sur vos données pour envoyer la demande.": "Tick the box about your data to send the request.",
+"Réserver en zone carnassier": "Book in the predator zone",
+"Bonne nageuse": "A good swimmer",
+"Rapide et endurant": "Fast and tireless",
+"Lent, puis démarre comme une flèche": "Slow, then shoots off like an arrow",
+"Chasseur des fonds": "Hunter of the deep",
+"Petite et vive": "Small and lively",
+"Vif et nerveux": "Quick and nervy",
+"Lent et énorme": "Slow and enormous",
+"Tranquille, au ras du fond": "Calm, close to the bottom",
+"Réserver ce poste": "Book this swim"
 };

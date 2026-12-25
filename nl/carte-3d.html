@@ -31,7 +31,7 @@
   <link rel="icon" href="/favicon.ico" sizes="48x48">
   <link rel="icon" href="/images/favicon-192.png" type="image/png" sizes="192x192">
   <link rel="apple-touch-icon" href="/images/apple-touch-icon.png">
-  <link rel="stylesheet" href="/css/carte-3d.css?v=20261225s">
+  <link rel="stylesheet" href="/css/carte-3d.css?v=20261225w">
 </head>
 <body data-mode="carte">
   <canvas id="scene" aria-label="Reliëf van de bodem van het meer in 3D"></canvas>
@@ -79,6 +79,7 @@
       <div><strong id="m-fond">0,0 m</strong><span>Bodem hier</span></div>
     </div>
     <p id="m-zone"><span>U bent hier:</span> <strong id="m-zone-nom"></strong> <small id="m-zone-plus"></small></p>
+    <a class="action" id="b-reserver" href="peche.html#reservation">Deze stek reserveren</a>
     <canvas id="mini" aria-label="Kaart van het meer: tik op een plek om erheen te gaan"></canvas>
     <p id="m-lieu"></p>
     <p class="precision">Dieptes op de dag van de meting, het waterpeil varieert per seizoen. Oevers, planten en positie van de dieren: decor.</p>
@@ -87,6 +88,7 @@
     <button type="button" id="b-menu" aria-expanded="false" aria-controls="actions">Menu</button>
     <button type="button" id="b-prises" aria-expanded="false" aria-controls="liste">Vangsten in het meer</button>
     <button type="button" id="b-visite" aria-pressed="false">Rondleiding</button>
+    <button type="button" id="b-choix" aria-expanded="false" aria-controls="choix">Andere vis kiezen</button>
     <button type="button" id="b-oeil" aria-pressed="false">Vissenoog</button>
   </div>
   <!-- Fiche d'une vraie prise (survol, clic ou toucher) -->
@@ -102,6 +104,12 @@
       <button type="button" class="action plus" id="prise-plus" aria-expanded="false">Details bekijken</button>
       <button type="button" class="action" id="prise-suivante">Volgende vangst</button>
     </div>
+  </section>
+  <!-- Dans la peau de quel poisson nager -->
+  <section class="panneau liste vue-poisson" id="choix" hidden aria-label="Kies uw vis">
+    <button type="button" class="fermer" id="choix-fermer" aria-label="Lijst sluiten">✕</button>
+    <h2>In de huid van…</h2>
+    <div id="choix-corps"></div>
   </section>
   <!-- Toutes les prises, à retrouver par nom -->
   <section class="panneau liste vue-poisson" id="liste" hidden aria-label="Vangsten in het meer">
@@ -128,7 +136,7 @@
 
   <script src="/js/postes.js?v=20261225l"></script>
   <script src="/js/zones.js?v=20261225"></script>
-  <script type="module" src="/js/carte-3d/carte-3d.js?v=20261225v"></script>
+  <script type="module" src="/js/carte-3d/carte-3d.js?v=20261225w"></script>
   <script src="/js/visites.js?v=20261225l" defer></script>
 </body>
 </html>
