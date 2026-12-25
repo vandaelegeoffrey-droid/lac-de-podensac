@@ -32,7 +32,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,600;0,9..144,700;1,9..144,600;1,9..144,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/css/style.css?v=20261214k">
-  <link rel="stylesheet" href="/css/theme.css?v=20261225k">
+  <link rel="stylesheet" href="/css/theme.css?v=20261226a">
   <script src="/js/darkmode.js"></script>
   <link rel="icon" href="/favicon.ico" sizes="48x48">
   <link rel="icon" href="/images/favicon-192.png" type="image/png" sizes="192x192">
@@ -96,32 +96,15 @@
     </div>
     <div class="hero__overlay"></div>
     <div class="container">
-      <div class="grid-2" style="align-items:center; gap:60px; padding: 84px 0 100px;">
+      <div class="grid-2" style="align-items:center; gap:60px; padding: 34px 0 76px;">
         <div class="hero__content">
-          <div class="hero__badge">
-            <span>⚡</span> Real-time availability </div>
-          <a href="ma-prise.html" class="hero__prise">🐟 Add my fish in 3D <span aria-hidden="true">→</span></a>
           <h1 class="hero__title"> Your paradise for<br> <span>fishing &amp; leisure</span><br> at Lac de Podensac </h1>
           <p class="hero__subtitle"> One of the finest fishing spots in southern Gironde, and one of the few where you can hire a private boat at a low price. Book one of our 10 swims, or set up your tent, van or motorhome by the water. A few hundred metres from Podensac station (Bordeaux–Agen). </p>
           <div class="hero__actions">
             <a href="peche.html" class="btn btn--primary btn--lg"> 🎣 Explore the swims </a>
             <a href="carte-3d.html#poisson" class="btn btn--outline btn--lg"> 🐟 Underwater tour </a>
-            <a href="galerie.html" class="btn btn--outline btn--lg"> 📸 See the gallery </a>
           </div>
-          <div class="hero__stats">
-            <div>
-              <div class="hero__stat-value" data-count="10">10</div>
-              <div class="hero__stat-label">Fishing swims</div>
-            </div>
-            <div>
-              <div class="hero__stat-value" data-count="10">10</div>
-              <div class="hero__stat-label">Camping pitches</div>
-            </div>
-            <div>
-              <div class="hero__stat-value">7j/7</div>
-              <div class="hero__stat-label">Day &amp; night</div>
-            </div>
-          </div>
+          <a href="ma-prise.html" class="hero__prise">🐟 Add my fish in 3D <span aria-hidden="true">→</span></a>
         </div>
         <div class="hero__visual">
           <div class="hero__map-preview">
@@ -168,24 +151,6 @@
       </div>
     </div>
   </div>
-
-  <!-- ===== VISITE SOUS L'EAU ===== -->
-  <section class="plongee" id="visite-sous-l-eau">
-    <picture>
-      <source media="(max-width: 760px)" srcset="/images/web/visite-sous-leau-mobile.jpg" width="780" height="600">
-      <img src="/images/web/visite-sous-leau.jpg" width="1800" height="800" loading="lazy" alt="Mirror carp swimming above a shallow, in the 3D tour of Lac de Podensac">
-    </picture>
-    <div class="container">
-      <div class="plongee__texte">
-        <h2>Dive into the lake</h2>
-        <p>Tour the real lake bed in 3D, as a carp. You will meet the fish caught by our anglers, recreated from their photos.</p>
-        <div class="plongee__liens">
-          <a href="carte-3d.html#poisson" class="btn btn--primary btn--lg">Swim underwater</a>
-          <a href="ma-prise.html" class="btn btn--outline btn--lg">Add my fish</a>
-        </div>
-      </div>
-    </div>
-  </section>
 
   <!-- ===== ACTIVITÉS ===== -->
   <section class="section activities" id="activites">
@@ -264,6 +229,44 @@
     </div>
   </section>
 
+  <!-- ===== FISHING SPOTS PREVIEW ===== -->
+  <section class="section spots-preview">
+    <div class="container">
+      <div class="section-header" style="display:flex; justify-content:space-between; align-items:flex-end; flex-wrap:wrap; gap:20px;">
+        <div>
+          <span class="section-label">The swims</span>
+          <h2 class="section-title">10 swims by the water</h2>
+          <p class="section-subtitle">Each spot has been designed to offer the best fishing conditions.</p>
+        </div>
+        <a href="peche.html" class="btn btn--outline-dark">See all swims →</a>
+      </div>
+      <div class="spots-grid" id="spots-preview-grid">
+        <!-- filled by JS -->
+      </div>
+      <div style="text-align:center; margin-top:8px;">
+        <a href="carte.html" class="btn btn--secondary btn--lg">🗺️ See the lake maps</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== VISITE SOUS L'EAU ===== -->
+  <section class="plongee" id="visite-sous-l-eau">
+    <picture>
+      <source media="(max-width: 760px)" srcset="/images/web/visite-sous-leau-mobile.jpg" width="780" height="600">
+      <img src="/images/web/visite-sous-leau.jpg" width="1800" height="800" loading="lazy" alt="Mirror carp swimming above a shallow, in the 3D tour of Lac de Podensac">
+    </picture>
+    <div class="container">
+      <div class="plongee__texte">
+        <h2>Dive into the lake</h2>
+        <p>Tour the real lake bed in 3D, as a carp. You will meet the fish caught by our anglers, recreated from their photos.</p>
+        <div class="plongee__liens">
+          <a href="carte-3d.html#poisson" class="btn btn--primary btn--lg">Swim underwater</a>
+          <a href="ma-prise.html" class="btn btn--outline btn--lg">Add my fish</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
   <!-- ===== CARTE CADEAU ===== -->
   <section class="cadeau" id="carte-cadeau">
     <div class="container">
@@ -325,27 +328,6 @@
       </div>
     </div>
   </section>
-
-  <!-- ===== FISHING SPOTS PREVIEW ===== -->
-  <section class="section spots-preview">
-    <div class="container">
-      <div class="section-header" style="display:flex; justify-content:space-between; align-items:flex-end; flex-wrap:wrap; gap:20px;">
-        <div>
-          <span class="section-label">The swims</span>
-          <h2 class="section-title">10 swims by the water</h2>
-          <p class="section-subtitle">Each spot has been designed to offer the best fishing conditions.</p>
-        </div>
-        <a href="peche.html" class="btn btn--outline-dark">See all swims →</a>
-      </div>
-      <div class="spots-grid" id="spots-preview-grid">
-        <!-- filled by JS -->
-      </div>
-      <div style="text-align:center; margin-top:8px;">
-        <a href="carte.html" class="btn btn--secondary btn--lg">🗺️ See the lake maps</a>
-      </div>
-    </div>
-  </section>
-
 
   <!-- ===== LE LAC EN IMAGES ===== -->
   <section class="section photo-strip">
