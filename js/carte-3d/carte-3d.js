@@ -17,6 +17,7 @@ import { lireDecor, CASE_ESSAI } from './decor.js?v=20261225m';
 import { creerDecor } from './decor-3d.js?v=20261225m';
 import { creerFaune, FAUNE } from './faune.js?v=20261225q';
 import { creerBancs, BANCS } from './bancs.js?v=20261225r';
+import { creerTapis } from './tapis.js?v=20261225t';
 import { creerLimites } from './limites.js?v=20261225n';
 import { silhouette, gabarit, remodeler } from './clone.js?v=20261225d';
 import { PRISES, GROSSIR, faits } from './prises.js?v=20261224n';
@@ -273,6 +274,7 @@ async function demarrer() {
     return m;
   })();
   const sousEau = [dome, plafond, plancton, ...Object.values(bancs), moi, herbes];
+  const tapis = creerTapis({ sol, mat, glsl: GLSL_BRUIT + GLSL_EAU, exag: EXAG_POISSON, LX, LZ, tactile }); sousEau.push(...tapis.vues);
   sousEau.forEach(o => { o.visible = false; scene.add(o); });
 
   // ── Décor placé dans l'admin : arbres, algues, pontons… ──────
@@ -1033,7 +1035,7 @@ async function demarrer() {
     U.uT.value = t;
     if (mode === 'carte') orbite.update(dt);
     else {
-      nager(dt); animerAutres(dt); { const gene = epinglee && ((x, z) => Math.hypot(x - epinglee.x, z - epinglee.z) < 4.5); faune.animer(dt, P, gene); menuFretin.animer(dt, P, gene); } animerPrises(dt); cameraPoisson(dt);
+      nager(dt); tapis.animer(P); animerAutres(dt); { const gene = epinglee && ((x, z) => Math.hypot(x - epinglee.x, z - epinglee.z) < 4.5); faune.animer(dt, P, gene); menuFretin.animer(dt, P, gene); } animerPrises(dt); cameraPoisson(dt);
       moi.visible = !oeil && !epinglee;
       poser(moi, 0, P.x, P.y, P.z, P.cap, P.tang, P.roulis, 1.7, P.phase, .55 + Math.min(.6, Math.abs(P.vit) / 14));
       moi.instanceMatrix.needsUpdate = true; moi.geometry.attributes.nage.needsUpdate = true;
@@ -1092,7 +1094,7 @@ async function demarrer() {
     }
     const veut = location.hash === '#poisson' ? 'poisson' : 'carte'; if (veut !== mode) changerMode(veut); };
   addEventListener('hashchange', suivre);
-  if (new URLSearchParams(location.search).has('test')) window.lac3d = { faune, menuFretin, limites, get decor() { return decor; }, devantDecor, prises, bancs, moi, allerVoir, priseSous, image, figer, lieux, habitants, vise, pas: nager, P, sol, postes, circuit, changerMode, placer, arreterVisite, cam, get guide() { return guide; } };
+  if (new URLSearchParams(location.search).has('test')) window.lac3d = { tapis, faune, menuFretin, limites, get decor() { return decor; }, devantDecor, prises, bancs, moi, allerVoir, priseSous, image, figer, lieux, habitants, vise, pas: nager, P, sol, postes, circuit, changerMode, placer, arreterVisite, cam, get guide() { return guide; } };
   else requestAnimationFrame(boucle);
   suivre();
   $('attente').classList.add('fini');
