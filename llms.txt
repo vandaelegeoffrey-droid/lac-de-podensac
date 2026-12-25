@@ -6,7 +6,8 @@ Adresse : Rue des Fontaines, 33720 Podensac, Gironde, France. E-mail : contact@e
 
 ## Activités
 
-- [Cartes du lac](https://lacdepodensac.fr/carte.html) : carte 3D des fonds, carte bathymétrique, carte interactive des postes
+- [Cartes du lac](https://lacdepodensac.fr/carte.html) : maquette 3D, carte 3D des fonds, carte bathymétrique, carte interactive des postes
+- [Maquette 3D du lac](https://lacdepodensac.fr/maquette.html) : survol du lac en 3D et vue depuis la berge de chacun des 10 postes, distances et profondeurs
 - [Pêche de la carpe](https://lacdepodensac.fr/peche-carpe.html) : postes 1 à 6 sur plus de 8,5 ha, sessions de 24 h (35 €) à une semaine (170 €)
 - [Pêche des carnassiers](https://lacdepodensac.fr/peche-carnassier.html) : plus de 8,5 ha, du bord, en barque ou en float-tube, dès 15 € la demi-journée
 - [Pêche du black bass](https://lacdepodensac.fr/peche-black-bass.html)

@@ -80,24 +80,42 @@
     <div class="container">
       <div class="page-hero__breadcrumb"><a href="/">Accueil</a><span>/</span><span>Carte</span></div>
       <h1 class="page-hero__title">Cartes du lac</h1>
-      <p class="page-hero__subtitle">Le fond du lac en 3D, le relevé des profondeurs et les places libres en direct.</p>
+      <p class="page-hero__subtitle">Le lac et ses postes en 3D, le relevé des profondeurs et les places libres en direct.</p>
       <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap;">
-        <a href="#carte-3d" class="btn btn--primary">Carte 3D</a>
+        <a href="#maquette" class="btn btn--primary">Maquette 3D</a>
+        <a href="#carte-3d" class="btn btn--outline">Fonds en 3D</a>
         <a href="#bathymetrie" class="btn btn--outline">Carte bathymétrique</a>
         <a href="#interactive" class="btn btn--outline">Carte interactive</a>
       </div>
     </div>
   </section>
 
-  <!-- CARTE 3D -->
-  <section class="section carte-bloc" id="carte-3d" style="background:var(--white);">
+  <!-- MAQUETTE 3D -->
+  <section class="section carte-bloc" id="maquette" style="background:var(--white);">
     <div class="container">
       <div class="section-header text-center">
-        <h2 class="section-title">Le lac en 3D</h2>
+        <h2 class="section-title">Voir son poste en 3D</h2>
+        <p class="section-subtitle">Survolez le lac avec ses vrais arbres et ses berges, puis installez-vous sur le poste de votre choix. Touchez l'eau pour connaître la distance et la profondeur.</p>
+      </div>
+      <a href="maquette.html" class="carte3d-apercu" aria-label="Ouvrir la maquette 3D du lac">
+        <img src="images/web/maquette-apercu.jpg" width="1200" height="630" alt="Vue en 3D depuis la berge d'un poste de pêche du lac de Podensac, cannes tendues vers l'eau">
+      </a>
+      <div class="carte3d-boutons">
+        <a href="maquette.html" class="btn btn--primary">Ouvrir la maquette 3D</a>
+        <a href="maquette.html#poste-6-berge" class="btn btn--secondary">S'asseoir au poste 6</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- CARTE 3D -->
+  <section class="section carte-bloc" id="carte-3d">
+    <div class="container">
+      <div class="section-header text-center">
+        <h2 class="section-title">Le fond du lac en 3D</h2>
         <p class="section-subtitle">Survolez le relief du fond, ou plongez et visitez le lac comme un poisson, à la rencontre des prises de nos pêcheurs.</p>
       </div>
       <a href="carte-3d.html#poisson" class="carte3d-apercu" aria-label="Visiter le lac sous l'eau, en 3D">
-        <img src="images/web/carte-3d-apercu.jpg?v=3" width="1200" height="630" alt="Vue sous l'eau du lac de Podensac en 3D : une carpe commune nage au-dessus d'un haut-fond">
+        <img src="images/web/carte-3d-apercu.jpg?v=3" loading="lazy" width="1200" height="630" alt="Vue sous l'eau du lac de Podensac en 3D : une carpe commune nage au-dessus d'un haut-fond">
       </a>
       <div class="carte3d-boutons">
         <a href="carte-3d.html#poisson" class="btn btn--primary">Nager sous l'eau</a>
@@ -108,7 +126,7 @@
   </section>
 
   <!-- CARTE BATHYMÉTRIQUE -->
-  <section class="section carte-bloc" id="bathymetrie">
+  <section class="section carte-bloc" id="bathymetrie" style="background:var(--white);">
     <div class="container">
       <div class="section-header text-center">
         <h2 class="section-title">Carte bathymétrique</h2>
@@ -125,7 +143,7 @@
   </dialog>
 
   <!-- CARTE INTERACTIVE : même carte que l'admin, sans aucun nom -->
-  <section class="section carte-bloc" id="interactive" style="background:var(--white);">
+  <section class="section carte-bloc" id="interactive">
     <div class="container--wide">
       <div class="section-header text-center">
         <h2 class="section-title">Carte interactive</h2>

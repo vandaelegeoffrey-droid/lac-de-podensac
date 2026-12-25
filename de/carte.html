@@ -82,24 +82,42 @@
     <div class="container">
       <div class="page-hero__breadcrumb"><a href="/de/">Startseite</a><span>/</span><span>Karte</span></div>
       <h1 class="page-hero__title">Seekarten</h1>
-      <p class="page-hero__subtitle">Der Seegrund in 3D, die Tiefenvermessung und die freien Plätze live.</p>
+      <p class="page-hero__subtitle">Der See und seine Angelplätze in 3D, die Tiefenkarte und freie Plätze in Echtzeit.</p>
       <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap;">
-        <a href="#carte-3d" class="btn btn--primary">3D-Karte</a>
+        <a href="#maquette" class="btn btn--primary">3D-Modell</a>
+        <a href="#carte-3d" class="btn btn--outline">Seegrund in 3D</a>
         <a href="#bathymetrie" class="btn btn--outline">Tiefenkarte</a>
         <a href="#interactive" class="btn btn--outline">Interaktive Karte</a>
       </div>
     </div>
   </section>
 
-  <!-- CARTE 3D -->
-  <section class="section carte-bloc" id="carte-3d" style="background:var(--white);">
+  <!-- MAQUETTE 3D -->
+  <section class="section carte-bloc" id="maquette" style="background:var(--white);">
     <div class="container">
       <div class="section-header text-center">
-        <h2 class="section-title">Der See in 3D</h2>
+        <h2 class="section-title">Den eigenen Angelplatz in 3D sehen</h2>
+        <p class="section-subtitle">Fliegen Sie über den See mit seinen echten Bäumen und Ufern und nehmen Sie an Ihrem Wunschplatz Platz. Tippen Sie aufs Wasser, um Entfernung und Tiefe zu sehen.</p>
+      </div>
+      <a href="maquette.html" class="carte3d-apercu" aria-label="3D-Modell des Sees öffnen">
+        <img src="/images/web/maquette-apercu.jpg" width="1200" height="630" alt="3D-Ansicht vom Ufer eines Angelplatzes am Lac de Podensac, Ruten zum Wasser gerichtet">
+      </a>
+      <div class="carte3d-boutons">
+        <a href="maquette.html" class="btn btn--primary">3D-Modell öffnen</a>
+        <a href="maquette.html#poste-6-berge" class="btn btn--secondary">An Platz 6 Platz nehmen</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- CARTE 3D -->
+  <section class="section carte-bloc" id="carte-3d">
+    <div class="container">
+      <div class="section-header text-center">
+        <h2 class="section-title">Der Seegrund in 3D</h2>
         <p class="section-subtitle">Fliegen Sie über den Seegrund oder tauchen Sie ab und erkunden Sie den See wie ein Fisch, zwischen den Fängen unserer Angler.</p>
       </div>
       <a href="carte-3d.html#poisson" class="carte3d-apercu" aria-label="Den See unter Wasser in 3D erkunden">
-        <img src="/images/web/carte-3d-apercu.jpg?v=3" width="1200" height="630" alt="Unterwasseransicht des Lac de Podensac in 3D: Ein Schuppenkarpfen schwimmt über einer Untiefe">
+        <img src="/images/web/carte-3d-apercu.jpg?v=3" loading="lazy" width="1200" height="630" alt="Unterwasseransicht des Lac de Podensac in 3D: Ein Schuppenkarpfen schwimmt über einer Untiefe">
       </a>
       <div class="carte3d-boutons">
         <a href="carte-3d.html#poisson" class="btn btn--primary">Unter Wasser schwimmen</a>
@@ -110,7 +128,7 @@
   </section>
 
   <!-- CARTE BATHYMÉTRIQUE -->
-  <section class="section carte-bloc" id="bathymetrie">
+  <section class="section carte-bloc" id="bathymetrie" style="background:var(--white);">
     <div class="container">
       <div class="section-header text-center">
         <h2 class="section-title">Tiefenkarte</h2>
@@ -127,7 +145,7 @@
   </dialog>
 
   <!-- CARTE INTERACTIVE : même carte que l'admin, sans aucun nom -->
-  <section class="section carte-bloc" id="interactive" style="background:var(--white);">
+  <section class="section carte-bloc" id="interactive">
     <div class="container--wide">
       <div class="section-header text-center">
         <h2 class="section-title">Interaktive Karte</h2>

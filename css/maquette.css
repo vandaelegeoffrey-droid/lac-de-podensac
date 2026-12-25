@@ -1,0 +1,76 @@
+/* Maquette 3D du lac (maquette.html) */
+:root { --foret:#12302a; --creme:#f6f0e4; --ambre:#f2a541; --encre:#14211d; --verre:rgba(12,34,29,.86); --trait:rgba(246,240,228,.18); }
+* { box-sizing:border-box; }
+html, body { margin:0; height:100%; overflow:hidden; background:#c9dbe0; color:var(--creme); font:500 15px/1.4 Inter,system-ui,sans-serif; overscroll-behavior:none; }
+button { font:inherit; color:inherit; cursor:pointer; -webkit-tap-highlight-color:transparent; }
+:focus-visible { outline:3px solid var(--ambre); outline-offset:2px; }
+[hidden] { display:none !important; }
+#scene { position:fixed; inset:0; width:100%; height:100%; display:block; touch-action:none; cursor:grab; outline:none; -webkit-tap-highlight-color:transparent; }
+#scene:active { cursor:grabbing; }
+
+.haut { position:fixed; z-index:5; top:0; left:0; right:0; display:flex; align-items:center; gap:12px; padding:calc(12px + env(safe-area-inset-top)) 16px 26px; pointer-events:none; background:linear-gradient(rgba(10,32,27,.62),rgba(10,32,27,0)); }
+.haut > * { pointer-events:auto; }
+.haut h1 { flex:1; min-width:0; margin:0; font:600 1.35rem/1.1 Fraunces,Georgia,serif; text-shadow:0 1px 10px rgba(0,0,0,.45); pointer-events:none; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.retour { display:grid; place-items:center; flex:none; width:44px; height:44px; border-radius:50%; background:var(--verre); color:var(--creme); font-size:1.2rem; text-decoration:none; }
+.options { display:flex; gap:8px; }
+.options button { min-height:44px; padding:0 16px; border:1px solid var(--trait); border-radius:999px; background:var(--verre); font-weight:600; }
+.options button[aria-pressed="true"] { background:var(--ambre); border-color:var(--ambre); color:var(--encre); }
+
+.astuce { position:fixed; z-index:3; top:calc(74px + env(safe-area-inset-top)); left:50%; transform:translateX(-50%); width:max-content; max-width:calc(100vw - 32px); margin:0; padding:8px 16px; border-radius:18px; background:var(--verre); font-size:.88rem; text-align:center; pointer-events:none; transition:opacity .5s; }
+.astuce:empty, .astuce.fini { opacity:0; }
+.echelle { position:fixed; z-index:3; right:16px; top:calc(74px + env(safe-area-inset-top)); display:flex; align-items:center; gap:8px; padding:8px 14px; border-radius:18px; background:var(--verre); font-size:.82rem; }
+.echelle i { width:110px; height:9px; border-radius:5px; background:linear-gradient(90deg,#f3e3b0,#dcd98d 20%,#9fcf8c 38%,#4fb596 55%,#2389a0 72%,#1d5a93 87%,#1a2f6e); }
+
+#etiquettes { position:fixed; inset:0; z-index:2; overflow:hidden; pointer-events:none; }
+.rep { position:absolute; left:0; top:0; display:grid; place-items:center; min-width:34px; height:34px; padding:0 4px; border:2px solid var(--foret); border-radius:999px; background:var(--creme); color:var(--foret); font:700 .95rem/1 Inter,system-ui,sans-serif; pointer-events:auto; box-shadow:0 3px 10px rgba(8,24,19,.4); }
+.rep::before { content:""; position:absolute; inset:-7px; }
+.rep::after { content:""; position:absolute; left:50%; top:100%; width:2px; height:16px; margin-left:-1px; background:var(--foret); }
+.rep[aria-current="true"] { background:var(--ambre); }
+.rep--petit { min-width:26px; height:24px; border-width:1px; font-size:.74rem; background:#dfe9e2; pointer-events:none; }
+.rep--petit::after { height:10px; }
+.rep--sonde { pointer-events:none; height:auto; padding:6px 12px; background:var(--verre); color:var(--creme); border-color:var(--ambre); font-size:.86rem; white-space:nowrap; }
+.rep--sonde::after { background:var(--ambre); }
+
+.fiche { position:fixed; z-index:4; left:16px; bottom:calc(92px + env(safe-area-inset-bottom)); width:320px; padding:16px; border:1px solid var(--trait); border-radius:18px; background:var(--verre); }
+.fiche img { display:block; width:calc(100% + 32px); height:130px; margin:-16px -16px 12px; object-fit:cover; border-radius:17px 17px 0 0; }
+.fiche h2 { margin:0 30px 2px 0; font:600 1.25rem/1.2 Fraunces,Georgia,serif; }
+.fiche p { margin:0 0 4px; font-size:.92rem; }
+.fermer { position:absolute; z-index:1; top:8px; right:8px; width:40px; height:40px; border:0; border-radius:50%; background:rgba(12,34,29,.7); }
+.boutons { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }
+.action { flex:1 1 auto; display:grid; place-items:center; min-height:44px; padding:0 14px; border:1px solid var(--trait); border-radius:12px; background:rgba(246,240,228,.12); color:var(--creme); font-weight:600; font-size:.92rem; text-decoration:none; text-align:center; }
+.action.plein { background:var(--ambre); border-color:var(--ambre); color:var(--encre); }
+
+.postes { position:fixed; z-index:4; left:0; right:0; bottom:calc(30px + env(safe-area-inset-bottom)); display:flex; gap:8px; width:max-content; max-width:100%; margin:0 auto; padding:4px 16px; overflow-x:auto; scrollbar-width:none; }
+.postes::-webkit-scrollbar { display:none; }
+.postes button { flex:none; min-width:44px; height:44px; padding:0 14px; border:1px solid var(--trait); border-radius:14px; background:var(--verre); font-weight:600; }
+.postes button[aria-pressed="true"] { background:var(--ambre); border-color:var(--ambre); color:var(--encre); }
+.postes button i { display:none; font-style:normal; }
+.note { position:fixed; z-index:3; left:0; right:0; bottom:calc(6px + env(safe-area-inset-bottom)); margin:0; padding:0 12px; font-size:.7rem; line-height:1.25; text-align:center; text-shadow:0 0 5px #0b201b,0 0 3px #0b201b,0 1px 2px #0b201b; pointer-events:none; }
+
+#attente { position:fixed; inset:0; z-index:9; display:grid; place-items:center; background:radial-gradient(120% 90% at 50% 30%,#2c5a4d 0%,#173c33 48%,#0b201b 100%); transition:opacity .7s; }
+#attente.fini { opacity:0; pointer-events:none; }
+#attente p { max-width:30em; padding:0 24px; font:600 1.25rem/1.4 Fraunces,Georgia,serif; text-align:center; }
+#attente a, .secours a { color:var(--ambre); }
+.secours { position:fixed; z-index:10; inset:40% 16px auto; text-align:center; }
+
+/* Sur téléphone, le lac garde l'écran : fiche sans photo, note cachée dès qu'un poste est ouvert */
+@media (max-width:640px), (max-height:520px) {
+  .haut { gap:8px; padding-left:10px; padding-right:10px; }
+  .haut h1 { font-size:1.05rem; }
+  .options button { padding:0 12px; font-size:.86rem; }
+  .fiche { left:10px; right:10px; bottom:calc(64px + env(safe-area-inset-bottom)); width:auto; padding:10px 12px; border-radius:16px; }
+  .fiche img { display:none; }
+  .fiche h2 { font-size:1.08rem; }
+  .fiche p { font-size:.85rem; margin-right:34px; }
+  .boutons { margin-top:8px; flex-wrap:nowrap; }
+  .action { padding:0 10px; font-size:.86rem; }
+  .fermer { background:none; top:2px; right:2px; }
+  .postes { margin:0; bottom:calc(46px + env(safe-area-inset-bottom)); padding:4px 10px; }
+  .note { font-size:.62rem; }
+  .postes button { min-width:44px; padding:0; }
+  .postes button span { display:none; }
+  .postes button i { display:inline; }
+  .fiche:not([hidden]) ~ .note { display:none; }
+  .fiche:not([hidden]) ~ .postes { bottom:calc(10px + env(safe-area-inset-bottom)); }
+}
+@media (max-height:520px) { .fiche { right:auto; width:340px; } }
