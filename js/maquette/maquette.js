@@ -10,8 +10,8 @@ import {
   WebGLRenderer, WebGLRenderTarget, Scene, PerspectiveCamera, BufferGeometry, BufferAttribute, InstancedBufferGeometry, InstancedBufferAttribute,
   PlaneGeometry, SphereGeometry, ShaderMaterial, Mesh, Matrix4, Vector2, Vector3, TextureLoader, CanvasTexture, DoubleSide, DynamicDrawUsage, OrbitControls,
 } from './three-r188.min.js?v=20261225';
-import { maille, hasard, textureFeuillage, arbreFeuillu, arbreLointain, touffe, village, OBJETS } from './formes.js?v=20261225d';
-import { LIEU, ACCUEIL, DECOR_POSTES, CHEMIN, ENTREE, TABLIER, enAccueil } from './lieu.js?v=20261225d';
+import { maille, hasard, textureFeuillage, arbreFeuillu, arbreLointain, touffe, village, OBJETS } from './formes.js?v=20261225f';
+import { LIEU, ACCUEIL, DECOR_POSTES, CHEMIN, ACCES, RAMPE, CHEMIN_9_10, ENTREE, TABLIER, enAccueil } from './lieu.js?v=20261225f';
 
 const V = '20261225';
 const $ = id => document.getElementById(id);
@@ -183,19 +183,21 @@ async function demarrer() {
 
   { const w = ACCUEIL.therycook, q = enAccueil(...w.vue), v = enAccueil(w.u + .45, w.n), cap = Math.atan2(v.z - q.z, v.x - q.x); parId.set('therycook', { ...parId.get('accueil'), id: 'therycook', nom: 'Therycook', cap, oeil: new Vector3(q.x, sol(v.x, v.z) + OEIL - .2, q.z) }); }
 
-  // Le chemin du tour du lac, en courbe douce : un point tous les deux mètres environ
-  const tour = [];
-  CHEMIN.forEach((b, i) => {
-    const n = CHEMIN.length, a = CHEMIN[(i + n - 1) % n], c = CHEMIN[(i + 1) % n], d = CHEMIN[(i + 2) % n], pas = Math.ceil(Math.hypot(c[0] - b[0], c[1] - b[1]) / 2);
-    for (let j = 0; j < pas; j++) { const t = j / pas; tour.push([0, 1].map(k => .5 * (2 * b[k] + (c[k] - a[k]) * t + (2 * a[k] - 5 * b[k] + 4 * c[k] - d[k]) * t * t + (3 * b[k] - a[k] - 3 * c[k] + d[k]) * t * t * t))); }
-  });
-  const travers = tour.map((q, i) => { const a = tour.at(i - 1), b = tour[(i + 1) % tour.length], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [-(b[1] - a[1]) / l, (b[0] - a[0]) / l]; });
-  const auChemin = (x, z) => { let d = 1e9; for (const [a, b] of tour) { const e = (a - x) ** 2 + (b - z) ** 2; if (e < d) d = e; } return Math.sqrt(d); };
+  // Les chemins, en courbe douce : un point tous les deux mètres environ
+  const courbe = (P, boucle) => {
+    const n = P.length, q = i => boucle ? P[(i + n) % n] : P[borne(i, 0, n - 1)], pts = [];
+    for (let i = 0; i < (boucle ? n : n - 1); i++) { const a = q(i - 1), b = q(i), c = q(i + 1), d = q(i + 2), pas = Math.ceil(Math.hypot(c[0] - b[0], c[1] - b[1]) / 2); for (let j = 0; j < pas; j++) { const t = j / pas; pts.push([0, 1].map(k => .5 * (2 * b[k] + (c[k] - a[k]) * t + (2 * a[k] - 5 * b[k] + 4 * c[k] - d[k]) * t * t + (3 * b[k] - a[k] - 3 * c[k] + d[k]) * t * t * t))); } }
+    pts.push(boucle ? pts[0] : P[n - 1]);
+    const travers = pts.map((_, i) => { const a = i ? pts[i - 1] : pts[boucle ? pts.length - 2 : 0], b = i < pts.length - 1 ? pts[i + 1] : pts[boucle ? 1 : i], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [-(b[1] - a[1]) / l, (b[0] - a[0]) / l]; });
+    return { pts, decale: d => pts.map(([x, z], i) => [x + travers[i][0] * d, z + travers[i][1] * d]) };
+  };
+  const tour = courbe(CHEMIN, true), acces = courbe(ACCES), rampe = courbe(RAMPE), versPostes = courbe(CHEMIN_9_10), chemins = [tour, acces, rampe, versPostes], pistes = chemins.flatMap(c => c.pts);
+  const auChemin = (x, z) => { let d = 1e9; for (const [a, b] of pistes) { const e = (a - x) ** 2 + (b - z) ** 2; if (e < d) d = e; } return Math.sqrt(d); };
 
   // ── Arbres : trois niveaux de détail selon la distance ───────
   const al = hasard(5);
   // D'après les photos : ce qui est dégagé aujourd'hui (postes, accueil, cale), même si le laser y voyait un arbre
-  const vides = [[...Object.values(enAccueil(3, -1)), 9], [...Object.values(enAccueil(18, -1)), 5.5], [...Object.values(enAccueil(11, 9)), 3.6], [...Object.values(enAccueil(-9, -6)), 6], [ACCUEIL.sanitaires.x, ACCUEIL.sanitaires.z, 5.2], [-367, -50, 9], [-376, -50, 6], [-388, -45, 5], ...ACCUEIL.saules.map(q => [q[0], q[1], 6]), [-410, -101, 9], [-397, -103, 4.5], [-390, -104.5, 4], [-406, 1, 4], [-408, -9, 6], [-401, 112, 3.5], [-406, 113, 3]];
+  const vides = [[...Object.values(enAccueil(3, -1)), 9], [...Object.values(enAccueil(18, -1)), 5.5], [...Object.values(enAccueil(11, 9)), 3.6], [...Object.values(enAccueil(-9, -6)), 6], [ACCUEIL.sanitaires.x, ACCUEIL.sanitaires.z, 5.2], [-367, -50, 9], [-376, -50, 6], [-388, -45, 5], ...ACCUEIL.saules.map(q => [q[0], q[1], 6]), [-410, -101, 9], [-397, -103, 4.5], [-390, -104.5, 4], [-406, 1, 4], [-408, -9, 6], [-397, 111.5, 3], [-405, 111, 3]];
   {
     const garde = A.x.map((x, i) => { const z = A.z[i]; return auChemin(x, z) > 2.3 && !vides.some(([a, b, r]) => Math.hypot(x - a, z - b) < r) && !postes.some(p => { const d = DECOR_POSTES[p.id]; if (!d) return false; const f = (x - p.bord.x) * p.dx + (z - p.bord.z) * p.dz, c = -(x - p.bord.x) * p.dz + (z - p.bord.z) * p.dx; return f > -14 && f < 9 && Math.abs(c) < d.large; }); });
     for (const k of Object.keys(A)) A[k] = A[k].filter((_, i) => garde[i]);
@@ -313,18 +315,18 @@ async function demarrer() {
     for (const [x, z, r] of [[-367, -50, 13], [-352, -40, 11], [-376, -54, 11], [-390, -50, 11], [-355, -56, 10], [-370, -66, 9]]) tache(x, z, r * 1.3, B);
     trait(ACCUEIL.chemin, 2.9, 'rgb(0,235,0)'); const boite = (u0, n0, u1, n1) => { g.beginPath(); for (const [u, n] of [[u0, n0], [u1, n0], [u1, n1], [u0, n1]]) { const q = enAccueil(u, n); g.lineTo(X(q.x), Z(q.z)); } g.closePath(); g.fillStyle = `rgb(${V})`; g.fill(); }; boite(-6, -2.1, 13.5, 3.2); boite(5.6, -3.4, 14, -2);
     for (const [x, z, r] of [[-374, -60, 6], [-384, -46, 7], [-357, -46, 7]]) tache(x, z, r, R, .5);
-    // la cale : chemin d'accès empierré, clairière, descente à l'eau
-    trait([[-402, -29], [-409, -62], [-410, -80], [-409, -94]], 4, 'rgb(170,60,120)'); tache(-410, -99, 11, R, .8); tache(-411, -103, 13, B); trait([[-408, -96], [-398, -102], [-388, -105]], 4.5, 'rgb(120,120,120)');
-    // parking, puis le chemin du tour : deux ornières de terre, une bande d'herbe au milieu, et un accès à chaque poste
-    for (const [x, z, r] of ENTREE.gravier) tache(x, z, r * 1.3, V);
-    const boucle = d => [...tour, tour[0]].map(([x, z], i) => { const t = travers[i % tour.length]; return [x + t[0] * d, z + t[1] * d]; });
-    trait(boucle(0), 6, 'rgb(0,0,170)'); for (const c of [-.85, .85]) trait(boucle(c), .95, 'rgb(210,0,0)');
-    for (const p of postes) { const q = local(p, -7, 0), [x, z] = tour.reduce((a, b) => Math.hypot(b[0] - q.x, b[1] - q.z) < Math.hypot(a[0] - q.x, a[1] - q.z) ? b : a); if (p.id !== 8) { trait([[q.x, q.z], [x, z]], 3.4, 'rgb(0,0,120)'); trait([[q.x, q.z], [x, z]], 1.8, 'rgb(130,0,0)'); } }
+    // la cale : la clairière
+    tache(-410, -99, 11, R, .8); tache(-411, -103, 13, B);
+    // parking et rampe en gravier, chemins de terre à deux ornières avec leur bande d'herbe, et un accès à chaque poste
+    g.beginPath(); ENTREE.parking.forEach(([x, z]) => g.lineTo(X(x), Z(z))); g.closePath(); g.fillStyle = `rgb(${V})`; g.fill();
+    const ornieres = (c, l, terre, herbe) => { trait(c.pts, l, `rgb(0,0,${herbe})`); for (const d of [-.85, .85]) trait(c.decale(d), .95, terre); };
+    ornieres(tour, 6, 'rgb(210,0,0)', 170); ornieres(versPostes, 5, 'rgb(190,0,0)', 150); ornieres(acces, 4.5, 'rgb(90,190,0)', 150); trait(rampe.pts, 4.2, 'rgb(60,200,120)');
+    for (const p of postes) { const q = local(p, -7, 0), [x, z] = pistes.reduce((a, b) => Math.hypot(b[0] - q.x, b[1] - q.z) < Math.hypot(a[0] - q.x, a[1] - q.z) ? b : a); if (p.id !== 8) { trait([[q.x, q.z], [x, z]], 3.4, 'rgb(0,0,120)'); trait([[q.x, q.z], [x, z]], 1.8, 'rgb(130,0,0)'); } }
     texMasque.needsUpdate = true;
   }
   for (const [nom, x, z, cap, ...o] of ENTREE.objets) auSol(nom, x, z, cap, ...o);
-  {   // vu du ciel, le chemin se devine sous les arbres : un trait clair le souligne et s'efface quand on s'approche
-    const p = [], ix = []; tour.forEach(([x, z], i) => { const [a, b] = travers[i], y = sol(x, z) + .6, j = (i + 1) % tour.length; p.push(x - a * 1.9, y, z - b * 1.9, x + a * 1.9, y, z + b * 1.9); ix.push(2 * i, 2 * i + 1, 2 * j, 2 * j, 2 * i + 1, 2 * j + 1); });
+  {   // vu du ciel, les chemins se devinent sous les arbres : un trait clair les souligne et s'efface quand on s'approche
+    const p = [], ix = []; for (const c of chemins) { const a = c.decale(-1.9), b = c.decale(1.9); a.forEach(([x, z], i) => { const k = p.length / 3, y = sol(...c.pts[i]) + .6; p.push(x, y, z, b[i][0], y, b[i][1]); if (i < a.length - 1) ix.push(k, k + 1, k + 2, k + 2, k + 1, k + 3); }); }
     const g = new BufferGeometry(); g.setAttribute('position', new BufferAttribute(new Float32Array(p), 3)); g.setIndex(ix);
     ajouter(g, mat({ transparent: true, depthTest: false, depthWrite: false, vertexShader: 'varying vec3 vP; void main(){ vP=position; gl_Position=projectionMatrix*viewMatrix*vec4(position,1.); }', fragmentShader: `${GLSL} varying vec3 vP; void main(){ float a=.8*smoothstep(130.,330.,distance(vP,cameraPosition))*smoothstep(25.,80.,cameraPosition.y-uLac); if(uMiroir>.5||a<.01) discard; gl_FragColor=vec4(.96,.87,.66,a); }` }), 6);
   }
@@ -361,7 +363,7 @@ async function demarrer() {
   camping.forEach(o => { o.visible = false; });
   // Ce que Geoffrey a placé lui-même dans l'admin (« 🌿 Décor ») et qui se voit hors de l'eau
   (async () => {
-    const [{ lireDecor }, { lirePublic }] = await Promise.all([import('../carte-3d/decor.js?v=20261225m'), import('../carte-3d/clients.js?v=20261225d')]);
+    const [{ lireDecor }, { lirePublic }] = await Promise.all([import('../carte-3d/decor.js?v=20261225m'), import('../carte-3d/clients.js?v=20261225f')]);
     for (const e of lireDecor((await lirePublic('decor')).liste)) {
       const c = gps(e.a, e.o), cap = e.r * Math.PI / 180;
       if (e.t === 'ponton') poser(forme('pontonFlottant', e.k), c.x, T.lac, c.z, cap).userData.ponton = { L: e.k, cap };
