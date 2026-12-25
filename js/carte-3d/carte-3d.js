@@ -12,8 +12,10 @@ import {
 } from './three-r188.min.js?v=20261224e';
 import { ESPECES, PEUPLEMENT, NOMS_LIEUX, MODELES, reglages, GLSL_BRUIT, trouverLieux, fabriquerPoisson, SOMMET_POISSON, couleurPoisson, fabriquerPrise, SOMMET_PRISE, couleurPrise } from './poissons.js?v=20261224n';
 import { chargerRelief, couleurProf } from './relief.js?v=20261224f';
-import { NOMS, presDe, mesPrises, lireLac, lireImage } from './clients.js?v=20261224n';
-import { silhouette, gabarit, remodeler } from './clone.js?v=20261224n';
+import { NOMS, presDe, mesPrises, lireLac, lireImage, lirePublic } from './clients.js?v=20261225a';
+import { lireDecor, CASE_ESSAI } from './decor.js?v=20261225a';
+import { creerDecor } from './decor-3d.js?v=20261225a';
+import { silhouette, gabarit, remodeler } from './clone.js?v=20261225a';
 import { PRISES, GROSSIR, faits } from './prises.js?v=20261224n';
 
 const $ = id => document.getElementById(id);
@@ -46,7 +48,7 @@ demarrer().catch(err => {
 });
 
 async function demarrer() {
-  const { nu, nv, pas, H, LX, LZ, sol, depuisGPS, axeMilieu, versLeLarge, plan } = await chargerRelief();
+  const { meta, nu, nv, pas, H, LX, LZ, sol, depuisGPS, axeMilieu, versLeLarge, plan } = await chargerRelief();
 
   // ── Scène ────────────────────────────────────────────────────
   const toile = $('scene');
@@ -269,6 +271,52 @@ async function demarrer() {
   })();
   const sousEau = [dome, plafond, plancton, ...Object.values(bancs), moi, herbes];
   sousEau.forEach(o => { o.visible = false; scene.add(o); });
+
+  // ── Décor placé dans l'admin : arbres, algues, pontons… ──────
+  let decor = null, decorDemande = null;
+  const essai = new URLSearchParams(location.search).has('essai');      // brouillon de l'admin, sur cet appareil seulement
+  function chargerDecor() {
+    return decorDemande ||= (async () => {
+      let brut = '[]';
+      try { brut = essai ? localStorage.getItem(CASE_ESSAI) : (await lirePublic('decor')).liste; } catch (e) { console.warn('[Décor]', e.message); }
+      const d = creerDecor(lireDecor(brut), { sol, depuisGPS, mat, glsl: GLSL_BRUIT + GLSL_EAU, exag: EXAG_POISSON, tactile, axe: Math.atan2(meta.axe[1], meta.axe[0]) });
+      d.objets.forEach(o => {
+        o.vues.forEach(v => scene.add(v));
+        if (o.n) { o.el = document.createElement('span'); o.el.className = 'espece'; o.el.textContent = o.n; o.el.style.visibility = 'hidden'; $('etiquettes').append(o.el); }
+      });
+      decor = d;
+    })();
+  }
+  /** Écarte la carpe des troncs, pierres et épaves. */
+  function contourner() {
+    if (decor) decor.solides.forEach(s => {
+      const dx = P.x - s.x, dz = P.z - s.z, d = Math.hypot(dx, dz);
+      if (d >= s.r || P.y > s.haut + .4) return;
+      const a = d > .01 ? Math.atan2(dz, dx) : P.cap + 1.57, x = s.x + Math.cos(a) * s.r, z = s.z + Math.sin(a) * s.r;
+      if (sol(x, z) < -LIMITE) { P.x = x; P.z = z; } else P.y = Math.min(-.5, s.haut + .4);
+    });
+  }
+  function nommerDecor() {
+    if (decor) decor.objets.forEach(o => {
+      if (!o.el) return;
+      let vu = mode === 'poisson' && !epinglee && o.d < 26;
+      if (vu) { V1.set(o.x, Math.min(sol(o.x, o.z) * EXAG_POISSON + o.hauteur * .8 + .4, -.7), o.z).project(cam); vu = V1.z < 1 && Math.abs(V1.x) < .95 && Math.abs(V1.y) < .9; }
+      o.ecran = vu ? { x: (V1.x + 1) * innerWidth / 2, y: (1 - V1.y) * innerHeight / 2 } : null;
+      o.el.style.visibility = vu ? 'visible' : 'hidden';
+      if (vu) { o.el.style.transform = `translate(${o.ecran.x.toFixed(1)}px,${o.ecran.y.toFixed(1)}px) translate(-50%,-100%)`; o.el.style.opacity = borne((26 - o.d) / 6, 0, 1); }
+    });
+  }
+  /** Se place face à un élément, à bonne distance pour le voir en entier. */
+  function devantDecor(o) {
+    const R = borne(o.k * 1.1, 5, 13); let best = null;
+    for (let a = 0; a < 6.28; a += .26) {      // le côté où l'eau est la plus profonde
+      const x = o.x + Math.cos(a) * R, z = o.z + Math.sin(a) * R, p = -Math.max(sol(x, z), sol(x + Math.cos(a) * 4, z + Math.sin(a) * 4));
+      if (!best || p > best.p) best = { p, x, z, cap: a + Math.PI };
+    }
+    const m = -sol(best.x, best.z) > LIMITE + .2 ? best : versLeLarge(best.x, best.z, LIMITE + .4, 0), h = sol(o.x, o.z) * EXAG_POISSON;
+    const y = ['ponton', 'nenuphars'].includes(o.t) ? -2.6 : h + borne(o.hauteur * .5, .8, 3.5);
+    return { ...m, y: Math.min(-.9, Math.max(y, sol(m.x, m.z) * EXAG_POISSON + .6)) };
+  }
 
   // ── Postes ───────────────────────────────────────────────────
   const postes = (typeof POSTES === 'undefined' ? [] : POSTES).filter(p => p.lat && p.lng).map(p => {
@@ -602,7 +650,7 @@ async function demarrer() {
 
   function placer(m) {
     P.x = m.x; P.z = m.z; P.cap = m.cap || 0; P.tang = 0; P.vit = 0; P.roulis = 0;
-    P.y = melange(sol(P.x, P.z), 0, .4) * EXAG_POISSON;
+    P.y = m.y || melange(sol(P.x, P.z), 0, .4) * EXAG_POISSON;
     camPrete = false;
     habitants.forEach(a => { a.ne = false; });
   }
@@ -726,6 +774,7 @@ async function demarrer() {
   });
   function dessinerMini() {
     gm.clearRect(0, 0, nu, nv); gm.drawImage(fondMini, 0, 0);
+    if (decor) { gm.fillStyle = '#4d7a2c'; decor.objets.forEach(o => { gm.beginPath(); gm.arc((o.x + LX / 2) / pas, (o.z + LZ / 2) / pas, 5, 0, 7); gm.fill(); }); }
     gm.fillStyle = '#f6f0e4'; gm.strokeStyle = '#12302a';
     postes.forEach(p => { gm.beginPath(); gm.arc((p.x + LX / 2) / pas, (p.z + LZ / 2) / pas, 8, 0, 7); gm.fill(); gm.lineWidth = 3; gm.stroke(); });
     gm.fillStyle = '#f2a541'; prises.forEach(p => { gm.beginPath(); gm.arc((p.cx + LX / 2) / pas, (p.cz + LZ / 2) / pas, 6, 0, 7); gm.fill(); });
@@ -774,6 +823,7 @@ async function demarrer() {
     }
     const b = sol(P.x, P.z) * EXAG_POISSON;
     P.y = Math.max(b + .55, Math.min(P.y, -.5));
+    contourner();
     P.roulis += (borne(vire, -1, 1) * .3 - P.roulis) * Math.min(1, dt * 3);
     P.phase += dt * (2.6 + Math.abs(P.vit) * .75);
   }
@@ -835,7 +885,7 @@ async function demarrer() {
     const vus = Object.values(proches).sort((a, b) => a.d - b.d).filter(a => {
       V1.set(a.x, a.y + a.taille * .24 + .12, a.z).project(cam);
       a.px = (V1.x + 1) * innerWidth / 2; a.py = (1 - V1.y) * innerHeight / 2;
-      return V1.z < 1 && Math.abs(V1.x) < .92 && V1.y < .6 && V1.y > -.8 && !prises.some(p => p.ecran && Math.abs(p.ecran.h.x - a.px) < 110 && Math.abs(p.ecran.h.y - 6 - a.py) < 26);
+      return V1.z < 1 && Math.abs(V1.x) < .92 && V1.y < .6 && V1.y > -.8 && !prises.some(p => p.ecran && Math.abs(p.ecran.h.x - a.px) < 110 && Math.abs(p.ecran.h.y - 6 - a.py) < 26) && !(decor && decor.objets.some(o => o.ecran && Math.abs(o.ecran.x - a.px) < 120 && Math.abs(o.ecran.y - a.py) < 24));
     });
     noms.forEach((s, i) => {
       const a = vus[i];
@@ -935,7 +985,8 @@ async function demarrer() {
       tableau(t);
     }
     cam.updateMatrixWorld();
-    etiquettes(); nommer(); situerPrises();
+    if (decor) decor.montrer(mode === 'poisson', P.x, P.z, VISI, U.uExag.value);
+    etiquettes(); nommer(); situerPrises(); nommerDecor();
     rendu.render(scene, cam);
   }
 
@@ -963,7 +1014,16 @@ async function demarrer() {
     image(dt, t);
     requestAnimationFrame(boucle);
   }
+  chargerDecor();
   const suivre = () => {
+    const el = /^#decor-([a-z0-9]{6})$/.exec(location.hash);      // lien direct vers un élément du décor
+    if (el) {
+      chargerDecor().then(() => {
+        const o = decor.objets.find(q => q.id === el[1]), ici = o && devantDecor(o);
+        if (mode === 'poisson') { if (ici) { arreterVisite(); placer(ici); } } else changerMode('poisson', ici);
+      });
+      return;
+    }
     const c = /^#(?:clone-([a-z0-9]{16})|prise-(\d+))$/.exec(location.hash);      // lien direct vers une prise
     if (c) {
       chargerClients().then(() => {
@@ -975,7 +1035,7 @@ async function demarrer() {
     }
     const veut = location.hash === '#poisson' ? 'poisson' : 'carte'; if (veut !== mode) changerMode(veut); };
   addEventListener('hashchange', suivre);
-  if (new URLSearchParams(location.search).has('test')) window.lac3d = { prises, bancs, moi, allerVoir, priseSous, image, figer, lieux, habitants, vise, pas: nager, P, sol, postes, circuit, changerMode, placer, arreterVisite, cam, get guide() { return guide; } };
+  if (new URLSearchParams(location.search).has('test')) window.lac3d = { get decor() { return decor; }, devantDecor, prises, bancs, moi, allerVoir, priseSous, image, figer, lieux, habitants, vise, pas: nager, P, sol, postes, circuit, changerMode, placer, arreterVisite, cam, get guide() { return guide; } };
   else requestAnimationFrame(boucle);
   suivre();
   $('attente').classList.add('fini');

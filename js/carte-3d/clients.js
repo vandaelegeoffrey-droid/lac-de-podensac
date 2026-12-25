@@ -65,7 +65,7 @@ export const longueur = f => f.t || (f.p ? Math.cbrt(f.p * 1e5 / CONDITION[f.e])
 /** Embonpoint : 1 = poisson moyen de son espèce. */
 export const embonpoint = f => (f.t && f.p ? Math.min(1.25, Math.max(.8, Math.sqrt(f.p * 1e5 / f.t ** 3 / CONDITION[f.e]))) : 1);
 
-async function lirePublic(doc) {
+export async function lirePublic(doc) {
   const r = await fetch(`${BASE}/public/${doc}?key=${CLE}`);
   if (r.status === 404) return {};
   if (!r.ok) throw new Error('Lecture impossible : HTTP ' + r.status);
