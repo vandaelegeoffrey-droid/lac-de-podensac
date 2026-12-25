@@ -20,7 +20,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,600;0,9..144,700;1,9..144,600;1,9..144,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/style.css?v=20261214k">
-  <link rel="stylesheet" href="css/theme.css?v=20261218a">
+  <link rel="stylesheet" href="css/theme.css?v=20261225a">
   <script src="js/darkmode.js"></script>
   <link rel="icon" href="/favicon.ico" sizes="48x48">
   <link rel="icon" href="/images/favicon-192.png" type="image/png" sizes="192x192">
@@ -45,6 +45,7 @@
       </a>
       <div class="nav__menu">
         <a href="peche.html" class="nav__link active">Postes de Pêche</a>
+        <a href="carte.html" class="nav__link">Carte</a>
         <a href="tarifs.html" class="nav__link">Tarifs</a>
         <a href="galerie.html" class="nav__link">Galerie</a>
         <a href="contact.html" class="nav__link">Contact</a>
@@ -57,6 +58,7 @@
   </nav>
   <div class="nav__mobile" id="mobile-menu">
     <a href="peche.html" class="nav__link">🎣 Postes de Pêche</a>
+    <a href="carte.html" class="nav__link">🗺️ Carte</a>
     <a href="tarifs.html" class="nav__link">💶 Tarifs</a>
     <a href="galerie.html" class="nav__link">📸 Galerie</a>
     <a href="contact.html" class="nav__link">📍 Contact</a>
@@ -100,43 +102,19 @@
     <div class="container">
       <div class="section-header text-center" style="margin-bottom:24px;">
         <span class="section-label">Profondeurs</span>
-        <h2 class="section-title">Carte bathymétrique du lac</h2>
+        <h2 class="section-title">Le fond du lac en 3D</h2>
         <p class="section-subtitle">Explorez le relief du fond en 3D, ou plongez et visitez le lac comme un poisson.</p>
       </div>
       <a href="carte-3d.html#poisson" class="carte3d-apercu" aria-label="Visiter le lac sous l'eau, en 3D">
-        <img src="images/web/carte-3d-apercu.jpg?v=2" loading="lazy" width="1200" height="630" alt="Vue sous l'eau du lac de Podensac en 3D : une carpe miroir linéaire nage au-dessus d'un haut-fond, entourée de perches et de carpes">
+        <img src="images/web/carte-3d-apercu.jpg?v=3" loading="lazy" width="1200" height="630" alt="Vue sous l'eau du lac de Podensac en 3D : une carpe commune nage au-dessus d'un haut-fond">
       </a>
       <div class="carte3d-boutons">
         <a href="carte-3d.html#poisson" class="btn btn--primary">Nager sous l'eau</a>
         <a href="carte-3d.html" class="btn btn--secondary">Voir la carte 3D</a>
-        <a href="ma-prise.html" class="btn btn--secondary">Ajouter ma prise</a>
-      </div>
-      <p style="text-align:center;margin:0 0 16px;">Le relevé d'origine : cliquez dessus pour l'agrandir.</p>
-      <div style="text-align:center;">
-        <img id="bathy-thumb"
-          src="images/web/bathymetrie-lac.jpg" loading="lazy" width="974" height="1100"
-          alt="Carte bathymétrique du lac de Podensac"
-          style="max-width:100%;height:auto;border-radius:14px;box-shadow:0 4px 24px rgba(0,0,0,0.14);cursor:zoom-in;"
-          onclick="var m=document.getElementById('bathy-modal'),i=document.getElementById('bathy-full');if(!i.src)i.src=i.dataset.src;m.classList.add('open')">
+        <a href="carte.html#bathymetrie" class="btn btn--secondary">Voir la carte bathymétrique</a>
       </div>
     </div>
   </section>
-
-  <!-- Modal plein écran bathymétrie -->
-  <div id="bathy-modal" style="display:none;position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,0.92);align-items:center;justify-content:center;padding:16px;"
-       onclick="this.classList.remove('open')">
-    <img id="bathy-full" data-src="images/bathymetrie-lac.jpg" alt="Bathymétrie"
-         style="max-width:100%;max-height:100%;border-radius:10px;object-fit:contain;">
-    <button aria-label="Fermer" onclick="document.getElementById('bathy-modal').classList.remove('open')"
-            style="position:absolute;top:16px;right:20px;background:rgba(255,255,255,0.15);border:none;color:#fff;font-size:1.8rem;width:44px;height:44px;border-radius:50%;cursor:pointer;line-height:1;">✕</button>
-  </div>
-  <style>
-    .carte3d-apercu { display:block; max-width:974px; margin:0 auto; }
-    .carte3d-apercu img { display:block; width:100%; height:auto; border-radius:14px; box-shadow:0 4px 24px rgba(0,0,0,0.14); }
-    .carte3d-boutons { display:flex; flex-wrap:wrap; justify-content:center; gap:12px; margin:20px 0 40px; }
-    #bathy-modal { display: none; }
-    #bathy-modal.open { display: flex; }
-  </style>
 
   <!-- ORGANISATION DU LAC -->
   <section class="section" id="organisation" style="padding-top:48px;padding-bottom:48px;">
@@ -1078,7 +1056,7 @@
           <p class="footer__tagline">Pêche, détente et expériences uniques à 30km au sud de Bordeaux.</p>
           <div class="footer__social"><a href="https://www.facebook.com/profile.php?id=61556716980611" target="_blank" rel="noopener" class="footer__social-link" aria-label="Facebook">📘</a><a href="https://www.instagram.com/peche.au.lac.de.podensac/" target="_blank" rel="noopener" class="footer__social-link" aria-label="Instagram">📸</a><a href="https://www.tiktok.com/@lacdepodensac" target="_blank" rel="noopener" class="footer__social-link" aria-label="TikTok">🎵</a></div>
         </div>
-        <div><div class="footer__col-title">Navigation</div><div class="footer__links"><a href="/" class="footer__link">Accueil</a><a href="peche.html" class="footer__link">Postes de pêche</a><a href="tarifs.html" class="footer__link">Tarifs</a><a href="galerie.html" class="footer__link">Galerie</a><a href="contact.html" class="footer__link">Contact</a><a href="reglement.html" class="footer__link">Règlement</a></div></div>
+        <div><div class="footer__col-title">Navigation</div><div class="footer__links"><a href="/" class="footer__link">Accueil</a><a href="peche.html" class="footer__link">Postes de pêche</a><a href="carte.html" class="footer__link">Carte</a><a href="tarifs.html" class="footer__link">Tarifs</a><a href="galerie.html" class="footer__link">Galerie</a><a href="contact.html" class="footer__link">Contact</a><a href="reglement.html" class="footer__link">Règlement</a></div></div>
         <div><div class="footer__col-title">Activités</div><div class="footer__links"><a href="peche-carpe.html" class="footer__link">Pêche de la carpe</a><a href="peche-carnassier.html" class="footer__link">Pêche des carnassiers</a><a href="peche-black-bass.html" class="footer__link">Black bass</a><a href="peche-brochet.html" class="footer__link">Brochet</a><a href="peche-sandre.html" class="footer__link">Sandre</a><a href="peche-silure.html" class="footer__link">Silure</a><a href="peche-perche.html" class="footer__link">Perche</a><a href="peche-esturgeon.html" class="footer__link">Esturgeon</a><a href="peche-au-coup.html" class="footer__link">Pêche au coup</a><a href="barque-canoe.html" class="footer__link">Barque et canoë</a><a href="camping-bord-du-lac.html" class="footer__link">Tente, van, camping-car</a><a href="barbecue-groupes.html" class="footer__link">Barbecue et groupes</a><a href="questions-frequentes.html" class="footer__link">Questions fréquentes</a><a href="youtubeurs-peche.html" class="footer__link">Vu sur YouTube</a></div></div>
         <div><div class="footer__col-title">Contact</div><div class="footer__contact-item"><span class="footer__contact-icon">📍</span><span>33720 Podensac, Gironde</span></div><div class="footer__contact-item"><span class="footer__contact-icon">📞</span><span>06 72 51 47 14</span></div><div class="footer__contact-item"><span class="footer__contact-icon">✉️</span><span>contact@escalesflottantes.fr</span></div></div>
       </div>
