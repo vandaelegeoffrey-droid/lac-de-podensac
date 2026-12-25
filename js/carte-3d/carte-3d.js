@@ -15,7 +15,7 @@ import { chargerRelief, couleurProf } from './relief.js?v=20261224f';
 import { NOMS, presDe, mesPrises, lireLac, lireImage, lirePublic } from './clients.js?v=20261225d';
 import { lireDecor, CASE_ESSAI } from './decor.js?v=20261225m';
 import { creerDecor } from './decor-3d.js?v=20261225m';
-import { creerFaune, FAUNE } from './faune.js?v=20261225m';
+import { creerFaune, FAUNE } from './faune.js?v=20261225q';
 import { creerBancs, BANCS } from './bancs.js?v=20261225p';
 import { creerLimites } from './limites.js?v=20261225n';
 import { silhouette, gabarit, remodeler } from './clone.js?v=20261225d';
@@ -1073,7 +1073,7 @@ async function demarrer() {
       });
       return;
     }
-    const an = /^#animal-([a-z]+)$/.exec(location.hash);      // lien direct vers une écrevisse, une tortue ou un banc
+    const an = /^#animal-([a-z]+)$/.exec(location.hash);      // lien direct vers une écrevisse, une tortue, une anguille ou un banc
     if (an && Object.hasOwn({ ...FAUNE, ...BANCS }, an[1])) { const ici = devantBete(an[1]); if (mode === 'poisson') { arreterVisite(); placer(ici); } else changerMode('poisson', ici); return; }
     const c = /^#(?:clone-([a-z0-9]{16})|prise-(\d+))$/.exec(location.hash);      // lien direct vers une prise
     if (c) {

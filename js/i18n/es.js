@@ -254,6 +254,7 @@ window.LAC_TEXTES = {
 "Cistude d'Europe": "Galápago europeo",
 "Ablette": "Alburno",
 "Brème": "Brema",
+"Anguille": "Anguila",
 "Carpe commune": "Carpa común",
 "Carpe miroir": "Carpa espejo",
 "Carpe linéaire": "Carpa lineal",

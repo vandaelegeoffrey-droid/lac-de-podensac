@@ -257,6 +257,7 @@ window.LAC_TEXTES = {
 "Cistude d'Europe": "Europese moerasschildpad",
 "Ablette": "Alver",
 "Brème": "Brasem",
+"Anguille": "Paling",
 "Carpe commune": "Schubkarper",
 "Carpe miroir": "Spiegelkarper",
 "Carpe linéaire": "Rijenkarper",

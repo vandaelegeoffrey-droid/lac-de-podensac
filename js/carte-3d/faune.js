@@ -1,13 +1,14 @@
 // ================================================================
-// Écrevisses et tortues de la visite sous l'eau.
+// Écrevisses, tortues et anguilles de la visite sous l'eau.
 // Espèces : écrevisse de Louisiane et écrevisse américaine (celles du
-// règlement), tortue de Floride et cistude (demande de Geoffrey).
+// règlement), tortue de Floride et cistude, anguille (demandes de Geoffrey).
 // Leur place dans le lac est imaginée, comme celle des poissons.
 // Repère d'un animal : x vers la tête, y vers le haut ; carapace de
 // longueur 1 pour les tortues, corps de longueur 1 pour les écrevisses.
 // ================================================================
 import { BufferAttribute, InstancedMesh, InstancedBufferAttribute, Matrix4, Quaternion, Euler, Vector3 } from './three-r188.min.js?v=20261224e';
 import { maille, tube, hasard } from './decor-3d.js?v=20261225m';
+import { anguille, SOMMET_ANGUILLE, couleurAnguille } from './anguille.js?v=20261225q';
 
 // Tailles en mètres, grossies comme celles des poissons pour rester visibles
 export const FAUNE = {
@@ -15,8 +16,9 @@ export const FAUNE = {
   americaine: { nom: 'Écrevisse américaine', genre: 'ecrevisse', robe: 1, taille: [.26, .34] },
   floride: { nom: 'Tortue de Floride', genre: 'tortue', robe: 2, taille: [.46, .6] },
   cistude: { nom: 'Cistude d\'Europe', genre: 'tortue', robe: 3, taille: [.34, .42] },
+  anguille: { nom: 'Anguille', genre: 'anguille', robe: 4, taille: [1.05, 1.5] },
 };
-const NB_FLORIDE = 7, NB_CISTUDE = 5;
+const NB_FLORIDE = 7, NB_CISTUDE = 5, NB_ANGUILLES = 12;
 
 // Matières (donnee.x) : 0 carapace, 1 plastron, 2 peau, 3 œil, 4 griffe | 10 tête et thorax, 11 abdomen, 12 pince, 13 patte, 14 œil, 15 antenne
 // Membres (membre.w) : 1 patte avant, 2 patte arrière, 3 cou | 4 patte de marche, 5 pince, 6 antenne, 7 abdomen
@@ -184,14 +186,21 @@ export function creerFaune({ sol, mat, glsl, exag, lieux, circuit, visi }) {
     }
     creer(i % 12 % 5 % 2 || i % 12 === 10 ? 'cistude' : 'floride', mieux.x, mieux.z, 9);
   }
+  // anguilles : le long de la visite guidée, chacune près du coin remarquable le plus proche encore libre
+  const pris = new Set();
+  for (let i = 0; i < NB_ANGUILLES; i++) {
+    circuit.getPointAt((i + .5) / NB_ANGUILLES, V);
+    const l = lieux.filter(q => !pris.has(q)).sort((a, b) => Math.hypot(a.x - V.x, a.z - V.z) - Math.hypot(b.x - V.x, b.z - V.z))[0]; if (!l) break;
+    pris.add(l); creer('anguille', l.x, l.z, 9);
+  }
   const formes = {};
   const fabriquer = () => {
     for (const espece in FAUNE) {
       const F = FAUNE[espece], n = betes.filter(b => b.espece === espece).length; if (!n) continue;
       if (vues[espece]) { vues[espece].instanceMatrix = new InstancedBufferAttribute(new Float32Array(n * 16), 16); vues[espece].geometry.setAttribute('nage', new InstancedBufferAttribute(new Float32Array(n * 3), 3)); continue; }
-      const g = F.genre === 'tortue' ? tortue(espece === 'cistude' ? .3 : .17) : (formes.ecrevisse ||= ecrevisse()).clone();
+      const ang = F.genre === 'anguille', g = ang ? anguille() : F.genre === 'tortue' ? tortue(espece === 'cistude' ? .3 : .17) : (formes.ecrevisse ||= ecrevisse()).clone();
       g.setAttribute('nage', new InstancedBufferAttribute(new Float32Array(n * 3), 3));
-      const m = new InstancedMesh(g, mat({ side: 2, uniforms: { uRobe: { value: F.robe } }, vertexShader: SOMMET, fragmentShader: couleur(glsl, exag) }), n);
+      const m = new InstancedMesh(g, mat({ side: 2, uniforms: { uRobe: { value: F.robe } }, vertexShader: ang ? SOMMET_ANGUILLE : SOMMET, fragmentShader: (ang ? couleurAnguille : couleur)(glsl, exag) }), n);
       m.frustumCulled = false; m.count = 0; vues[espece] = m;
     }
   };
@@ -215,6 +224,24 @@ export function creerFaune({ sol, mat, glsl, exag, lieux, circuit, visi }) {
     b.tang = Math.atan2(h(b.x + c, b.z + s) - h(b.x - c, b.z - s), .5); b.roulis = -Math.atan2(h(b.x - s, b.z + c) - h(b.x + s, b.z - c), .5);
     b.y = h(b.x, b.z) + .01 + (b.elan > 0 ? .12 : 0) * b.repli;
     b.phase += dt * (marche ? 4 : 1); b.ampl = marche ? 1 : b.calme > 1 ? 2 : 0;
+  }
+  function onduler(b, dt, P) {      // l'anguille glisse au ras du fond, s'arrête souvent, file quand la carpe approche
+    b.reste -= dt;
+    if (b.reste < 0) { b.etat = b.etat === 'nage' ? 'pause' : 'nage'; b.reste = b.etat === 'nage' ? 7 + Math.random() * 9 : 3 + Math.random() * 5; }
+    const peur = b.d < 2.2 && Math.abs(P.y - b.y) < 2.5, nage = peur || b.etat === 'nage';
+    b.vit += ((peur ? 2.2 : nage ? .55 : 0) - b.vit) * Math.min(1, dt * (peur ? 4 : 1.2));
+    b.vire = (b.vire + (Math.random() - .5) * dt * 2.2) * (1 - dt * .6); const avant = b.cap, elan = Math.min(1, b.vit * 2);
+    b.cap += b.vire * elan * dt;
+    if (peur) b.cap += borne(tourner(b.cap, Math.atan2(b.z - P.z, b.x - P.x)), -1, 1) * dt * 2.2;
+    else if (Math.hypot(b.x - b.lx, b.z - b.lz) > b.r) b.cap += borne(tourner(b.cap, Math.atan2(b.lz - b.z, b.lx - b.x)), -1, 1) * elan * dt * .8;
+    const nx = b.x + Math.cos(b.cap) * b.vit * dt, nz = b.z + Math.sin(b.cap) * b.vit * dt; if (eau(nx, nz)) { b.x = nx; b.z = nz; } else b.cap += dt * 1.5;
+    // couchée sur la pente : le corps suit le fond, sans y entrer au milieu
+    const c = Math.cos(b.cap) * b.taille * .5, s = Math.sin(b.cap) * b.taille * .5, h = (x, z) => sol(x, z) * exag, A = h(b.x + c, b.z + s), B = h(b.x - c, b.z - s);
+    b.tang += (Math.atan2(A - B, b.taille) - b.tang) * Math.min(1, dt * 5);
+    const but = Math.max((A + B) / 2, h(b.x, b.z), h(b.x + c / 2, b.z + s / 2) - Math.sin(b.tang) * b.taille / 4, h(b.x - c / 2, b.z - s / 2) + Math.sin(b.tang) * b.taille / 4) + b.taille * .045 + .12 * elan;
+    b.y += (but - b.y) * Math.min(1, dt * 5);
+    b.phase += dt * (.7 + b.vit * 6.5); b.ampl += ((nage ? 1 : .35) - b.ampl) * Math.min(1, dt * 1.5);
+    b.repli += (borne((b.cap - avant) / Math.max(dt, .001) * .22, -.4, .4) - b.repli) * Math.min(1, dt * 2);
   }
   function nager(b, dt, P) {
     b.reste -= dt;
@@ -245,9 +272,9 @@ export function creerFaune({ sol, mat, glsl, exag, lieux, circuit, visi }) {
     animer(dt, P, gene) {
       for (const e in vues) vues[e].count = 0;
       betes.forEach(b => {
-        b.d = Math.hypot(b.x - P.x, b.z - P.z); const tortue = b.E.genre === 'tortue';
-        b.ne = b.d < (tortue ? visi : 26) && !(gene && gene(b.x, b.z)); if (!b.ne) return;      // au-delà, une écrevisse ne fait plus que quelques points à l'écran
-        (tortue ? nager : marcher)(b, dt, P);
+        b.d = Math.hypot(b.x - P.x, b.z - P.z); const genre = b.E.genre;
+        b.ne = b.d < (genre === 'tortue' ? visi : genre === 'anguille' ? 34 : 26) && !(gene && gene(b.x, b.z)); if (!b.ne) return;      // au-delà, une écrevisse ne fait plus que quelques points à l'écran
+        ({ tortue: nager, anguille: onduler }[genre] || marcher)(b, dt, P);
         const m = vues[b.espece], i = m.count++, a = m.geometry.attributes.nage.array;
         E.set(b.roulis, -b.cap, b.tang); m.setMatrixAt(i, M.compose(O.set(b.x, b.y, b.z), Q.setFromEuler(E), S.setScalar(b.taille)));
         a[i * 3] = b.phase; a[i * 3 + 1] = b.ampl; a[i * 3 + 2] = b.repli;
