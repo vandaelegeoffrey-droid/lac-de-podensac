@@ -13,7 +13,7 @@ export const TYPES = {
   algues: { nom: 'Algues', aide: 'Un herbier, plus ou moins étendu', signe: '🌿', min: 2, max: 25, k: 8, mesure: 'Largeur' },
   nenuphars: { nom: 'Nénuphars', aide: 'Feuilles en surface et leurs tiges', signe: '🍀', min: 2, max: 25, k: 7, mesure: 'Largeur' },
   rochers: { nom: 'Pierres', aide: 'Un tas de pierres ou de rochers', signe: '🪨', min: 1, max: 10, k: 3, mesure: 'Largeur', solide: .4, tourne: true },
-  ponton: { nom: 'Ponton flottant', aide: 'Plancher sur flotteurs, retenu par des chaînes', signe: '🟫', min: 2, max: 20, k: 5, mesure: 'Longueur', tourne: true },
+  ponton: { nom: 'Ponton flottant', aide: 'Flotteurs carrés, bords en aluminium, dessus crème', signe: '🟫', min: 2, max: 20, k: 5, mesure: 'Longueur', tourne: true },
   voiture: { nom: 'Vieille voiture', aide: 'Carcasse d\'une voiture ancienne', signe: '🚗', min: 3, max: 6, k: 4.2, mesure: 'Longueur', solide: .3, tourne: true },
   barque: { nom: 'Barque coulée', aide: 'Vieille barque en bois au fond', signe: '🛶', min: 2.5, max: 7, k: 4, mesure: 'Longueur', solide: .25, tourne: true },
 };

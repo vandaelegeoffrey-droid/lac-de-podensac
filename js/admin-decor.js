@@ -6,7 +6,7 @@
 // ================================================================
 (function () {
   const $ = id => document.getElementById(id);
-  const V = '20261225a';
+  const V = '20261225b';
   let outils = null, carte = null, calque = null, liste = null, enBase = '[]', choisi = null, aPoser = null;
   const charger = () => (outils ||= Promise.all([import('./carte-3d/decor.js?v=' + V), import('./carte-3d/relief.js?v=20261224f').then(m => m.chargerRelief())])
     .then(([d, r]) => ({ ...d, prof: (a, o) => { const p = r.depuisGPS(a, o); return Math.abs(p.x) > r.LX / 2 || Math.abs(p.z) > r.LZ / 2 ? 0 : -r.sol(p.x, p.z); } }))
