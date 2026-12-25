@@ -16,7 +16,7 @@ import { NOMS, presDe, mesPrises, lireLac, lireImage, lirePublic } from './clien
 import { lireDecor, CASE_ESSAI } from './decor.js?v=20261225m';
 import { creerDecor } from './decor-3d.js?v=20261225m';
 import { creerFaune, FAUNE } from './faune.js?v=20261225q';
-import { creerBancs, BANCS } from './bancs.js?v=20261225p';
+import { creerBancs, BANCS } from './bancs.js?v=20261225r';
 import { creerLimites } from './limites.js?v=20261225n';
 import { silhouette, gabarit, remodeler } from './clone.js?v=20261225d';
 import { PRISES, GROSSIR, faits } from './prises.js?v=20261224n';

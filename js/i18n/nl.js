@@ -256,6 +256,7 @@ window.LAC_TEXTES = {
 "Tortue de Floride": "Roodwangschildpad",
 "Cistude d'Europe": "Europese moerasschildpad",
 "Ablette": "Alver",
+"Gardon": "Blankvoorn",
 "Brème": "Brasem",
 "Anguille": "Paling",
 "Carpe commune": "Schubkarper",

@@ -256,6 +256,7 @@ window.LAC_TEXTES = {
 "Tortue de Floride": "Rotwangen-Schmuckschildkröte",
 "Cistude d'Europe": "Europäische Sumpfschildkröte",
 "Ablette": "Ukelei",
+"Gardon": "Rotauge",
 "Brème": "Brachse",
 "Anguille": "Aal",
 "Carpe commune": "Schuppenkarpfen",

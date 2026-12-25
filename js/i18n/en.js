@@ -255,6 +255,7 @@ window.LAC_TEXTES = {
 "Tortue de Floride": "Red-eared slider",
 "Cistude d'Europe": "European pond turtle",
 "Ablette": "Bleak",
+"Gardon": "Roach",
 "Brème": "Bream",
 "Anguille": "Eel",
 "Carpe commune": "Common carp",
