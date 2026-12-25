@@ -43,7 +43,7 @@ async function demarrer() {
   const image = nom => new Promise((ok, non) => new TextureLoader().load(new URL(`${nom}?v=${V}`, import.meta.url).href, t => { t.flipY = false; t.anisotropy = Math.min(8, rendu.capabilities.getMaxAnisotropy()); ok(t); }, undefined, () => non(new Error(nom))));
   const [T, A, B, sol0, solLac] = await Promise.all([lire('terrain.json'), lire('arbres.json'), lire('batiments.json'), image('sol.webp'), image('sol-lac.webp')]);
 
-  const pixels = Math.min(devicePixelRatio || 1, tactile ? 1.5 : 1.75);
+  let pixels = Math.min(devicePixelRatio || 1, tactile ? 1.5 : 1.75);
   rendu.setPixelRatio(pixels);
   const scene = new Scene(), cam = new PerspectiveCamera(42, 1, .3, 6000), miroir = new PerspectiveCamera();
   const [px0, pz0, px1, pz1] = T.pres;
@@ -423,10 +423,17 @@ async function demarrer() {
   if (!choisi) dire(tactile ? 'Touchez un numéro pour voir le poste. Glissez pour tourner autour du lac.' : 'Cliquez sur un numéro pour voir le poste. Glissez pour tourner, molette pour zoomer.', 9000);
   if (new URLSearchParams(location.search).has('test')) window.maquette = { rendu, scene, cam, image: image3d, choisir, sonder, postes, sol, T, fin() { while (vol) image3d(.2); image3d(0); } };
   else {
-    let avant = 0, dernier = 0, bougeait = new Matrix4();
+    let avant = 0, dernier = 0, bougeait = new Matrix4(), lent = 0, suivies = 0, allege = 0;
+    // Appareil qui peine : image un peu moins fine et arbres détaillés moins loin, deux fois au plus
+    const surveiller = ms => {
+      if (allege > 1 || ms > 1500) return; suivies++; lent += ms; if (suivies < 25) return;
+      if (lent / suivies > 38) { allege++; pixels *= .72; rendu.setPixelRatio(pixels); PORTEE[0] *= .6; PORTEE[1] *= .55; dimensionner(); trierArbres(true); }
+      suivies = lent = 0;
+    };
     const boucle = t => {
       requestAnimationFrame(boucle); if (document.hidden) return;
       const immobile = !vol && !doigts.size && bougeait.equals(cam.matrixWorld); if (immobile && t - dernier < 45) return;      // au repos, une vingtaine d'images par seconde suffit à l'eau
+      if (immobile) suivies = lent = 0; else if (avant) surveiller(t - avant);
       const dt = Math.min(.05, (t - avant) / 1000); avant = dernier = t; bougeait.copy(cam.matrixWorld); image3d(dt);
     };
     requestAnimationFrame(boucle);
