@@ -19,7 +19,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,600;0,9..144,700;1,9..144,600;1,9..144,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/style.css?v=20261214k">
   <link rel="stylesheet" href="css/theme.css?v=20261225d">
-  <link rel="stylesheet" href="css/ma-prise.css?v=20261224">
+  <link rel="stylesheet" href="css/ma-prise.css?v=20261225c">
   <script src="js/darkmode.js"></script>
   <link rel="icon" href="/favicon.ico" sizes="48x48">
   <link rel="icon" href="/images/favicon-192.png" type="image/png" sizes="192x192">
@@ -113,12 +113,13 @@
             <div>
               <canvas id="mp-photo" tabindex="0" aria-label="Votre photo : touchez le nez, puis le départ de la queue du poisson"></canvas>
               <div class="mp-outils" id="mp-outils" hidden>
-                <button type="button" id="mp-points" aria-pressed="true">Déplacer les points</button>
-                <button type="button" id="mp-queue" aria-pressed="false">Dessiner la queue</button>
+                <button type="button" id="mp-points" aria-pressed="true">Points du corps</button>
+                <button type="button" id="mp-queue" aria-pressed="false">Points de la queue</button>
+                <button type="button" id="mp-dessin" aria-pressed="false">Dessiner la queue</button>
                 <button type="button" id="mp-corps" aria-pressed="false">Dessiner le corps</button>
                 <button type="button" id="mp-gomme" aria-pressed="false">Gommer les mains</button>
                 <button type="button" id="mp-inverser">Inverser dos et ventre</button>
-                <button type="button" id="mp-auto" hidden>Effacer mes tracés</button>
+                <button type="button" id="mp-auto" hidden>Contour automatique</button>
                 <button type="button" id="mp-recommencer">Recommencer</button>
               </div>
             </div>
@@ -180,6 +181,6 @@
   <script src="js/postes.js?v=20261225"></script>
   <script src="js/main.js?v=20261212"></script>
   <script src="js/visites.js?v=20261218" defer></script>
-  <script type="module" src="js/ma-prise.js?v=20261225a"></script>
+  <script type="module" src="js/ma-prise.js?v=20261225c"></script>
 </body>
 </html>
