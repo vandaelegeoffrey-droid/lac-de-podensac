@@ -4,11 +4,11 @@
 // (sans position GPS) et la peau du poisson sont envoyées.
 // ================================================================
 import { formeDe } from './carte-3d/poissons.js?v=20261224n';
-import { sensDuDos, ajusterContour, boutsDeQueue, contour, derouler, suivreTrace, aUneQueue } from './carte-3d/decoupe.js?v=20261224n';
-import { queueType } from './carte-3d/clone.js?v=20261225a';
-import { creerApercu } from './carte-3d/apercu.js?v=20261225a';
+import { sensDuDos, ajusterContour, contour, derouler, suivreTrace, aUneQueue, tourDeQueue, queueDuTrace, lisserTour } from './carte-3d/decoupe.js?v=20261225c';
+import { queueType } from './carte-3d/clone.js?v=20261225c';
+import { creerApercu } from './carte-3d/apercu.js?v=20261225c';
 import { chargerRelief } from './carte-3d/relief.js?v=20261224f';
-import { NOMS, CONDITION, nettoyer, nouvelId, presDe, envoyer, garder, mesPrises, oublier } from './carte-3d/clients.js?v=20261225a';
+import { NOMS, CONDITION, nettoyer, nouvelId, presDe, envoyer, garder, mesPrises, oublier } from './carte-3d/clients.js?v=20261225c';
 
 const $ = id => document.getElementById(id);
 const borne = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -18,7 +18,7 @@ const dire = (id, t) => { $(id).textContent = t || ''; $(id).hidden = !t; };
 // ── 1. Photo ────────────────────────────────────────────────────
 let photo = null, pixels = null, masque = null, mg = null;     // photo (≤ 1600 px), ses pixels, zones gommées
 let pg = null, etape = '', outil = 'points', vue = null, vueTout = null;       // points du contour, étape, outil, cadrage (et celui du poisson entier)
-let trace = null, trait = null, corpsTrace = false;             // queue dessinée au doigt, trait en cours, corps dessiné
+let tour = null, trait = null, corpsTrace = false;              // poignées de la queue une fois ajustées, trait en cours, corps dessiné
 
 $('mp-fichier').onchange = async e => {
   const f = e.target.files[0];
@@ -46,7 +46,7 @@ function commencer() {
   dire('mp-erreur-photo');
   masque = document.createElement('canvas'); masque.width = Math.ceil(photo.width / 2); masque.height = Math.ceil(photo.height / 2);
   mg = masque.getContext('2d', { willReadFrequently: true });
-  pg = {}; trace = trait = null; corpsTrace = false; etape = ''; vueTout = null; choisirOutil('points');
+  pg = {}; tour = trait = null; corpsTrace = false; etape = ''; vueTout = null; choisirOutil('points');
   $('mp-atelier').hidden = false; $('mp-outils').hidden = true;
   vue = { x: 0, y: 0, l: photo.width, h: photo.height };
   dimensionner(); passer('nez');
@@ -57,15 +57,16 @@ function passer(e) {
   $('mp-consigne').textContent = {
     nez: 'Touchez le bout du nez du poisson.',
     queue: 'Touchez maintenant l\'endroit où le corps finit et où la nageoire de la queue commence.',
-    contour: CONSIGNES.points + ' La queue n\'est pas bonne ? Dessinez-la.',
+    contour: CONSIGNES.points + ' Passez ensuite aux « Points de la queue ».',
   }[e];
   if (e === 'contour') $('mp-photo').setAttribute('aria-label', 'Votre photo avec le contour du poisson : faites glisser les points');
   dessiner();
 }
 const CONSIGNES = {
-  points: 'Ajustez les points pour que la ligne suive le dos, le ventre et la queue.',
+  points: 'Glissez les points pour que la ligne suive le dos et le ventre.',
+  queue: 'Glissez les points pour suivre la nageoire de la queue. Touchez la ligne entre deux points pour en ajouter un.',
   corps: 'Faites le tour du poisson d\'un seul trait, sans les nageoires du dos et du ventre. Vous pouvez inclure la queue.',
-  queue: 'Faites le tour de la nageoire de la queue d\'un seul trait. Pour corriger, redessinez-la.',
+  dessin: 'Faites le tour de la nageoire de la queue d\'un seul trait. Vous pourrez ensuite l\'affiner.',
   gomme: 'Passez sur les doigts : la peau voisine les remplace.',
 };
 const forme = () => formeDe($('mp-espece').value);
@@ -74,29 +75,36 @@ function placerContour() {
   const force = pg.dosForce;
   pg = ajusterContour(pixels, pg.nez, pg.queue, dos, c);
   if (force !== undefined) pg.dosForce = force;
-  if (trace) pg.trace = trace;
   corpsTrace = false;
-  [pg.qh, pg.qb] = boutsDeQueue(pg, c, queueType($('mp-espece').value)).map(p => ({ x: borne(p.x, 0, photo.width - 1), y: borne(p.y, 0, photo.height - 1) }));
+  proposerQueue(); pg.tour = tour;
   const pts = points().map(p => p.p), xs = pts.map(p => p.x), ys = pts.map(p => p.y), m = Math.hypot(pg.queue.x - pg.nez.x, pg.queue.y - pg.nez.y) * .13;
   const x = Math.min(...xs) - m, y = Math.min(...ys) - m;                    // on se rapproche du poisson
   vueTout = { x, y, l: Math.max(...xs) + m - x, h: Math.max(...ys) + m - y };
   cadrer();
 }
+/** Tour de queue de l'espèce, tant que le pêcheur n'a pas touché à la queue. */
+function proposerQueue(vite) {
+  pg.propose = tourDeQueue(pg, forme().coupe, queueType($('mp-espece').value), vite ? null : pixels);
+  [pg.qh, pg.qb] = [4, 10].map(i => ({ x: borne(pg.propose[i].x, 0, photo.width - 1), y: borne(pg.propose[i].y, 0, photo.height - 1) }));
+}
+const queueVue = () => pg.tour || pg.propose;
+const surQueue = () => outil === 'queue' || outil === 'dessin';
 /** Tout le poisson, ou la queue en gros plan quand on la dessine. */
 function cadrer() {
   if (!vueTout) return;
-  if (outil !== 'queue') vue = vueTout;
-  else {
-    const dx = pg.queue.x - pg.nez.x, dy = pg.queue.y - pg.nez.y, L = Math.hypot(dx, dy), r = borne(vueTout.h / vueTout.l, .5, 1.5), l = L * .56 * Math.max(1, 1 / r);
+  if (!surQueue()) vue = vueTout;
+  else {                                  // la queue et la fin du corps remplissent la vue
+    const T = lisserTour(queueVue()), xs = T.map(p => p.x), ys = T.map(p => p.y), L = Math.hypot(pg.queue.x - pg.nez.x, pg.queue.y - pg.nez.y), r = toile.parentElement.clientWidth < 520 ? 1 : .8, m = L * (pg.tour ? .1 : .14);
+    const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys), l = Math.max(x1 - x0 + 2 * m, (y1 - y0 + 2 * m) / r);
     const caler = (v, t, max) => (t < max ? borne(v, 0, max - t) : (max - t) / 2);      // sans sortir de la photo
-    vue = { x: caler(pg.queue.x + dx * .13 - l / 2, l, photo.width), y: caler(pg.queue.y + dy * .13 - l * r / 2, l * r, photo.height), l, h: l * r };
+    vue = { x: caler((x0 + x1 - l) / 2, l, photo.width), y: caler((y0 + y1 - l * r) / 2, l * r, photo.height), l, h: l * r };
   }
-  $('mp-auto').hidden = !trace && !corpsTrace;
+  $('mp-auto').hidden = !tour && !corpsTrace;
   dimensionner();
 }
-const points = () => [
-  { p: pg.nez, bout: 1 }, { p: pg.queue, bout: 1 }, ...pg.hauts.map(p => ({ p })), ...pg.bas.map(p => ({ p })), ...(pg.trace ? [] : [{ p: pg.qh, nag: 1 }, { p: pg.qb, nag: 1 }]),
-];
+const points = () => (outil === 'queue' ? queueVue().map((p, i, T) => ({ p, bout: i === 0 || i === T.length - 1, nag: 1 })) : [
+  { p: pg.nez, bout: 1 }, { p: pg.queue, bout: 1 }, ...pg.hauts.map(p => ({ p })), ...pg.bas.map(p => ({ p })),
+]);
 
 // ── 2. Atelier : contour et gomme ───────────────────────────────
 const toile = $('mp-photo'), g = toile.getContext('2d');
@@ -122,14 +130,12 @@ function peindre(c, e) {
   for (const [t, l] of [['rgba(8,24,19,.65)', 5], ['#fff', 2]]) {
     c.strokeStyle = t; c.lineWidth = l * e;
     for (const k of ['d', 'v']) { c.beginPath(); for (let i = 0; i <= 60; i++) { const p = versEcran(bord(.5 + (xq - .5) * i / 60)[k]); c.lineTo(p.x, p.y); } c.stroke(); }
-    if (pg.trace && !(trait && outil === 'queue')) { c.beginPath(); pg.trace.forEach(p => { const q = versEcran(p); c.lineTo(q.x, q.y); }); c.closePath(); c.stroke(); }
+    if (!(trait && outil === 'dessin')) { c.beginPath(); lisserTour(queueVue()).forEach(p => { const q = versEcran(p); c.lineTo(q.x, q.y); }); c.stroke(); }
     if (trait) { c.save(); if (l === 2) c.strokeStyle = '#f2a541'; c.lineWidth = (l + 1) * e; c.lineJoin = 'round'; c.beginPath(); trait.forEach(p => { const q = versEcran(p); c.lineTo(q.x, q.y); }); c.stroke(); c.restore(); }
-    if (pg.trace || outil === 'queue') continue;
-    c.setLineDash([7 * e, 6 * e]); c.beginPath(); [bord(xq).d, pg.qh, pg.qb, bord(xq).v].forEach((p, i) => { const q = versEcran(p); if (i !== 2) c.lineTo(q.x, q.y); else c.moveTo(q.x, q.y); }); c.stroke(); c.setLineDash([]);
   }
-  if (outil === 'points') points().forEach(p => rond(c, p.p, p.nag ? '#7bb79e' : p.bout ? '#f2a541' : '#fff', e));
+  if (outil === 'points' || outil === 'queue') points().forEach(p => rond(c, p.p, p.bout ? '#f2a541' : p.nag ? '#7bb79e' : '#fff', e));
 }
-function rond(c, p, t, e) { const q = versEcran(p); c.beginPath(); c.arc(q.x, q.y, (t === '#fff' ? 6.5 : 8) * e, 0, 7); c.fillStyle = t; c.fill(); c.lineWidth = 2.5 * e; c.strokeStyle = '#12302a'; c.stroke(); }
+function rond(c, p, t, e) { const q = versEcran(p); c.beginPath(); c.arc(q.x, q.y, (t === '#f2a541' ? 8 : 6.5) * e, 0, 7); c.fillStyle = t; c.fill(); c.lineWidth = 2.5 * e; c.strokeStyle = '#12302a'; c.stroke(); }
 function dessiner() {
   if (!photo || !vue) return;
   const e = toile.width / (toile.clientWidth || toile.width);
@@ -142,11 +148,18 @@ function dessiner() {
   }
 }
 function pointSous(e) {
-  const p = versPhoto(e), k = toile.width / toile.clientWidth, r = (e.pointerType === 'mouse' ? 16 : 30) * k / ech;
+  const p = versPhoto(e), k = toile.width / toile.clientWidth, r = (e.pointerType === 'mouse' ? 16 : 30) * (outil === 'queue' ? .72 : 1) * k / ech;
   return points().map(q => ({ q: q.p, d: Math.hypot(q.p.x - p.x, q.p.y - p.y) })).filter(q => q.d < r).sort((a, b) => a.d - b.d)[0];
 }
+/** Endroit de la ligne de queue sous le doigt : y ajouter un point. */
+function ligneSous(e) {
+  if (outil !== 'queue' || queueVue().length >= 26) return null;
+  const p = versPhoto(e), k = toile.width / toile.clientWidth, r = (e.pointerType === 'mouse' ? 9 : 16) * k / ech, L = lisserTour(queueVue());
+  let i = 0; L.forEach((q, j) => { if (Math.hypot(q.x - p.x, q.y - p.y) < Math.hypot(L[i].x - p.x, L[i].y - p.y)) i = j; });
+  return Math.hypot(L[i].x - p.x, L[i].y - p.y) < r ? { rang: Math.min(queueVue().length - 1, (i / 6 | 0) + 1), p } : null;
+}
 toile.addEventListener('touchstart', e => {   // la page défile, sauf si l'on tient un point ou la gomme
-  if (etape === 'contour' && (outil !== 'points' || pointSous(e.touches[0]))) e.preventDefault();
+  if (etape === 'contour' && ((outil !== 'points' && outil !== 'queue') || pointSous(e.touches[0]) || ligneSous(e.touches[0]))) e.preventDefault();
 }, { passive: false });
 toile.addEventListener('click', e => {
   if (etape !== 'nez' && etape !== 'queue') return;
@@ -158,10 +171,16 @@ toile.addEventListener('click', e => {
 });
 toile.addEventListener('pointerdown', e => {
   if (etape !== 'contour') return;
-  const s = outil === 'points' ? pointSous(e) : null;
-  if (outil === 'points' && !s) return;
+  const poignee = outil === 'points' || outil === 'queue';
+  let s = poignee ? pointSous(e) : null;
+  if (outil === 'queue') {
+    const l = s ? null : ligneSous(e);
+    if (s || l) { pg.tour = tour = queueVue(); $('mp-auto').hidden = false; }
+    if (l) { tour.splice(l.rang, 0, l.p); s = { q: l.p }; }
+  }
+  if (poignee && !s) return;
   toile.setPointerCapture(e.pointerId); tenu = s ? s.q : outil; doigt = versPhoto(e);
-  if (tenu === 'corps' || tenu === 'queue') trait = [doigt];
+  if (tenu === 'corps' || tenu === 'dessin') trait = [doigt];
   if (tenu === 'gomme') gommer(doigt, doigt);
   dessiner();
 });
@@ -172,39 +191,40 @@ toile.addEventListener('pointermove', e => {
     if (Math.hypot(p.x - trait.at(-1).x, p.y - trait.at(-1).y) * ech > 3) trait.push(p);
     doigt = p; return dessiner();
   }
-  if (tenu === 'gomme') gommer(doigt, p); else { tenu.x = p.x; tenu.y = p.y; }
+  if (tenu === 'gomme') gommer(doigt, p); else { tenu.x = p.x; tenu.y = p.y; if (outil === 'points' && !pg.tour) proposerQueue(true); }
   doigt = p; dessiner(); bientot();
 });
 for (const t of ['pointerup', 'pointercancel']) toile.addEventListener(t, () => {
   if (!tenu) return;
   const fini = t === 'pointerup' && trait, o = tenu; tenu = doigt = trait = null;
-  if (fini) tracer(fini, o);
+  if (fini) tracer(fini, o); else if (outil === 'points' && !pg.tour) proposerQueue();
   dessiner(); fabriquer();
 });
 /** Le trait dessiné au doigt devient le contour du corps ou de la queue ; il se referme tout seul. */
 function tracer(T, quoi) {
   const c = forme().coupe, L = Math.hypot(pg.queue.x - pg.nez.x, pg.queue.y - pg.nez.y), xs = T.map(p => p.x), ys = T.map(p => p.y);
   const grand = Math.hypot(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)), avecQueue = aUneQueue(pg, c, T);
-  if (T.length < 8 || grand < L * (quoi === 'queue' ? .08 : .5) || (quoi === 'queue' && !avecQueue)) {
+  if (T.length < 8 || grand < L * (quoi === 'dessin' ? .08 : .5) || (quoi === 'dessin' && !avecQueue)) {
     $('mp-consigne').textContent = 'Le trait est trop court. ' + CONSIGNES[quoi]; return;
   }
   if (quoi === 'corps') { Object.assign(pg, suivreTrace(pg, c, T)); corpsTrace = true; }
-  if (avecQueue) pg.trace = trace = T;
-  $('mp-consigne').textContent = quoi === 'queue' ? 'Queue enregistrée. Pour corriger, redessinez-la.' : 'Contour enregistré. Redessinez-le, ou ajustez-le avec « Déplacer les points ».';
+  if (avecQueue) pg.tour = tour = queueDuTrace(pg, c, T); else if (!pg.tour) proposerQueue();
+  if (quoi === 'dessin') { choisirOutil('queue'); $('mp-consigne').textContent = 'Queue enregistrée. Affinez-la avec les points.'; return; }
+  $('mp-consigne').textContent = 'Contour enregistré. Affinez-le avec « Points du corps » et « Points de la queue ».';
   $('mp-auto').hidden = false;
 }
 function gommer(a, b) {
   mg.strokeStyle = '#d64541'; mg.lineCap = 'round'; mg.lineWidth = 26 * toile.width / toile.clientWidth / ech / 2;
   mg.beginPath(); mg.moveTo(a.x / 2, a.y / 2); mg.lineTo(b.x / 2 + .01, b.y / 2); mg.stroke();
 }
-const OUTILS = ['points', 'corps', 'queue', 'gomme'];
+const OUTILS = ['points', 'queue', 'corps', 'dessin', 'gomme'];
 function choisirOutil(o) {
   outil = o; for (const n of OUTILS) $('mp-' + n).setAttribute('aria-pressed', o === n);
   if (etape === 'contour') { $('mp-consigne').textContent = CONSIGNES[o]; cadrer(); }
 }
 for (const n of OUTILS) $('mp-' + n).onclick = () => choisirOutil(n);
-$('mp-auto').onclick = () => { trace = null; placerContour(); fabriquer(); };
-$('mp-inverser').onclick = () => { pg.dosForce = -pg.dos; placerContour(); fabriquer(); };
+$('mp-auto').onclick = () => { tour = null; placerContour(); fabriquer(); };
+$('mp-inverser').onclick = () => { pg.dosForce = -pg.dos; if (tour) tour.reverse(); placerContour(); fabriquer(); };
 $('mp-recommencer').onclick = commencer;
 addEventListener('resize', dimensionner);
 

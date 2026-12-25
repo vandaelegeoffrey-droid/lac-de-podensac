@@ -8,7 +8,7 @@
 (function () {
   let outils = null, attente = [], lac = null, silhouettes = null, arret = null, occupe = false;   // lac : { liste, fiches } de public/clones
   const $ = id => document.getElementById(id);
-  const charger = () => (outils ||= import('./carte-3d/clients.js?v=20261225a'));
+  const charger = () => (outils ||= import('./carte-3d/clients.js?v=20261225c'));
   const VERSION_FORMES = '20261224l';
   const LISTE = () => db.collection('public').doc('clones');
   const bouton = (t, coul, plein) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.style.cssText = `min-height:40px;padding:8px 16px;border:1px solid ${coul};border-radius:8px;font-weight:700;cursor:pointer;background:${plein ? coul : '#fff'};color:${plein ? '#fff' : coul};`; return b; };
@@ -79,7 +79,7 @@
     };
     function reformer() { if (vue && !attend) attend = setTimeout(() => { attend = 0; vue.former(modele()); }, 60); }
     c.addEventListener('input', reformer);
-    Promise.all([import('./carte-3d/apercu.js?v=20261225a'), import('./carte-3d/clone.js?v=20261225a'), texture]).then(async ([m, cl, peau]) => {
+    Promise.all([import('./carte-3d/apercu.js?v=20261225c'), import('./carte-3d/clone.js?v=20261225c'), texture]).then(async ([m, cl, peau]) => {
       outil3d = cl; const v = m.creerApercu(toile); if (!v || !peau) throw new Error('3D indisponible');
       await v.montrer(null, peau, modele()); vue = v; reformer();
     }).catch(e => { console.warn('[Prises] aperçu 3D', e.message); aide.textContent = 'L\'aperçu 3D ne marche pas sur cet appareil.'; });

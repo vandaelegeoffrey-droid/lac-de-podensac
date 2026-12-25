@@ -5,15 +5,16 @@
 // ================================================================
 import { ESPECES, formeDe } from './poissons.js?v=20261224n';
 import { GROSSIR } from './prises.js?v=20261224n';
-import { REPERES, REPERES_V1, uvQueue } from './decoupe.js?v=20261224n';
-import { longueur, embonpoint } from './clients.js?v=20261225a';
+import { REPERES, REPERES_V2, REPERES_V1, uvQueue } from './decoupe.js?v=20261225c';
+import { longueur, embonpoint } from './clients.js?v=20261225c';
 
 const borne = (v, a, b) => Math.min(b, Math.max(a, v));
 export const queueType = espece => formeDe(espece).voiles[0][0];
 
 /** Silhouette au format attendu par fabriquerPrise : l'espèce, à la corpulence relevée sur la photo. */
 function silhouetteType(fiche) {
-  const type = formeDe(fiche.e).coupe, xq = type[type.length - 1][0], X = [.5, ...(fiche.g.length === REPERES.length ? REPERES : REPERES_V1), xq], G = [1, ...fiche.g, 1];
+  const type = formeDe(fiche.e).coupe, xq = type[type.length - 1][0], bout = fiche.g.length > REPERES.length;
+  const X = [.5, ...(bout ? REPERES : fiche.g.length === REPERES_V2.length ? REPERES_V2 : REPERES_V1), xq], G = [1, ...fiche.g, ...(bout ? [] : [1])];   // le dernier : la base de la queue
   const corpulence = x => {
     let i = 0; while (i < X.length - 2 && x < X[i + 1]) i++;
     const t = borne((X[i] - x) / (X[i] - X[i + 1]), 0, 1); return G[i] + (G[i + 1] - G[i]) * t * t * (3 - 2 * t);
