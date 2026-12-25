@@ -1604,10 +1604,13 @@
  "Pique-nique": "Pícnic",
  "La maquette 3D ne peut pas s'afficher sur cet appareil.": "La maqueta 3D no se puede mostrar en este dispositivo.",
  "Voir la carte du lac": "Ver el mapa del lago",
- "Relief et arbres : relevés IGN. Postes et accueil : d'après les photos du lac. Tentes, cannes et véhicules : décor. Profondeurs au jour du relevé, le niveau varie selon la saison.": "Relieve y árboles: datos del IGN francés. Puestos y recepción: a partir de fotos del lago. Tiendas, cañas y vehículos: decoración. Profundidades del día de la medición; el nivel varía según la temporada.",
  "Voir de près": "Ver de cerca",
  "Chalet, grand abri, toilettes et douche, ponton des barques": "Chalé, gran cobertizo, aseos y ducha, pontón de las barcas",
  "L'accueil": "Recepción",
  "Au brasero de l'accueil": "En el brasero de la recepción",
- "Therycook": "Therycook"
+ "Therycook": "Therycook",
+ "Maquette d'illustration, non contractuelle : elle aide à s'imaginer les lieux et peut comporter des erreurs.": "Maqueta ilustrativa, sin valor contractual: ayuda a imaginarse el lugar y puede contener errores.",
+ "Relief et arbres : relevés IGN. Tentes, cannes et véhicules : décor. Profondeurs au jour du relevé, le niveau varie selon la saison.": "Relieve y árboles: datos del IGN francés. Tiendas, cañas y vehículos: decoración. Profundidades del día de la medición; el nivel varía según la temporada.",
+ "Vue d'illustration, non contractuelle.": "Vista ilustrativa, sin valor contractual.",
+ "Vue 3D d'illustration, non contractuelle : elle aide à s'imaginer le lac et peut comporter des erreurs.": "Vista 3D ilustrativa, sin valor contractual: ayuda a imaginarse el lago y puede contener errores."
 }

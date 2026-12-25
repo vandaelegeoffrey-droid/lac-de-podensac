@@ -31,7 +31,7 @@
   <link rel="icon" href="/favicon.ico" sizes="48x48">
   <link rel="icon" href="/images/favicon-192.png" type="image/png" sizes="192x192">
   <link rel="apple-touch-icon" href="/images/apple-touch-icon.png">
-  <link rel="stylesheet" href="/css/carte-3d.css?v=20261225x">
+  <link rel="stylesheet" href="/css/carte-3d.css?v=20261225z">
 </head>
 <body data-mode="carte">
   <canvas id="scene" aria-label="Relieve del fondo del lago en 3D"></canvas>
@@ -82,6 +82,7 @@
     <a class="action" id="b-reserver" href="peche.html#reservation">Reservar este puesto</a>
     <canvas id="mini" aria-label="Plano del lago: toque un lugar para ir allí"></canvas>
     <p id="m-lieu"></p>
+    <p class="precision">Vista 3D ilustrativa, sin valor contractual: ayuda a imaginarse el lago y puede contener errores.</p>
     <p class="precision">Profundidades del día de la medición; el nivel varía según la temporada. Orillas, vegetación y posición de los animales: decorado.</p>
   </section>
   <div class="actions vue-poisson" id="actions">
@@ -129,7 +130,7 @@
   <button type="button" id="b-turbo" class="vue-poisson">Rápido</button>
   <p class="astuce vue-poisson" id="astuce-poisson"></p>
 
-  <p class="note">Profundidades del día de la medición; el nivel varía según la temporada. Orillas, vegetación y posición de los animales: decorado.</p>
+  <div class="note"><p><strong>Vista 3D ilustrativa, sin valor contractual: ayuda a imaginarse el lago y puede contener errores.</strong></p><p>Profundidades del día de la medición; el nivel varía según la temporada. Orillas, vegetación y posición de los animales: decorado.</p></div>
 
   <div id="attente"><p>Cargando el lago…</p></div>
   <noscript><p class="secours">Este mapa necesita JavaScript. <a href="/images/bathymetrie-lac.jpg">Ver la batimetría en imagen</a></p></noscript>

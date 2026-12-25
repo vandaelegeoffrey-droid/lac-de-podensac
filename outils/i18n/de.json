@@ -1604,10 +1604,13 @@
  "Pique-nique": "Picknick",
  "La maquette 3D ne peut pas s'afficher sur cet appareil.": "Das 3D-Modell kann auf diesem Gerät nicht angezeigt werden.",
  "Voir la carte du lac": "Karte des Sees ansehen",
- "Relief et arbres : relevés IGN. Postes et accueil : d'après les photos du lac. Tentes, cannes et véhicules : décor. Profondeurs au jour du relevé, le niveau varie selon la saison.": "Gelände und Bäume: Daten des IGN. Angelplätze und Empfang: nach Fotos vom See. Zelte, Ruten und Fahrzeuge: Dekoration. Tiefen am Tag der Messung; der Wasserstand schwankt je nach Jahreszeit.",
  "Voir de près": "Aus der Nähe ansehen",
  "Chalet, grand abri, toilettes et douche, ponton des barques": "Chalet, großer Unterstand, Toiletten und Dusche, Bootssteg",
  "L'accueil": "Empfang",
  "Au brasero de l'accueil": "An der Feuerschale beim Empfang",
- "Therycook": "Therycook"
+ "Therycook": "Therycook",
+ "Maquette d'illustration, non contractuelle : elle aide à s'imaginer les lieux et peut comporter des erreurs.": "Unverbindliches Anschauungsmodell: Es hilft, sich den Ort vorzustellen, und kann Fehler enthalten.",
+ "Relief et arbres : relevés IGN. Tentes, cannes et véhicules : décor. Profondeurs au jour du relevé, le niveau varie selon la saison.": "Gelände und Bäume: Daten des IGN. Zelte, Ruten und Fahrzeuge: Dekoration. Tiefen am Tag der Messung; der Wasserstand schwankt je nach Jahreszeit.",
+ "Vue d'illustration, non contractuelle.": "Unverbindliche Illustration.",
+ "Vue 3D d'illustration, non contractuelle : elle aide à s'imaginer le lac et peut comporter des erreurs.": "Unverbindliche 3D-Illustration: Sie hilft, sich den See vorzustellen, und kann Fehler enthalten."
 }
