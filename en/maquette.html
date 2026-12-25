@@ -33,7 +33,7 @@
   <link rel="icon" href="/favicon.ico" sizes="48x48">
   <link rel="icon" href="/images/favicon-192.png" type="image/png" sizes="192x192">
   <link rel="apple-touch-icon" href="/images/apple-touch-icon.png">
-  <link rel="stylesheet" href="/css/maquette.css?v=20261225c">
+  <link rel="stylesheet" href="/css/maquette.css?v=20261225e">
 </head>
 <body data-vue="ciel">
   <canvas id="scene" aria-label="3D model of the lake"></canvas>
@@ -56,6 +56,7 @@
     <img id="fiche-photo" alt="" width="640" height="300">
     <h2 id="fiche-nom"></h2>
     <p id="fiche-faits"></p>
+    <p class="mention">Illustrative view, not contractual.</p>
     <div class="boutons">
       <button type="button" class="action" id="b-berge">View from the bank</button>
       <a class="action plein" id="b-reserver" href="peche.html#reservation">Book this swim</a>
@@ -63,7 +64,7 @@
   </section>
 
   <nav class="postes" id="postes" aria-label="Choose a swim"></nav>
-  <p class="note">Terrain and trees: IGN surveys. Swims and reception area: based on photos of the lake. Tents, rods and vehicles: decoration. Depths as on the survey day; the water level varies with the season.</p>
+  <div class="note"><p><strong>Illustrative model, not contractual: it helps you picture the place and may contain errors.</strong></p><p>Terrain and trees: IGN surveys. Tents, rods and vehicles: decoration. Depths as on the survey day; the water level varies with the season.</p></div>
 
   <div id="attente"><p>Building the model…</p></div>
   <noscript><p class="secours">This model needs JavaScript. <a href="peche.html">See the swims</a></p></noscript>

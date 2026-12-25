@@ -31,7 +31,7 @@
   <link rel="icon" href="/favicon.ico" sizes="48x48">
   <link rel="icon" href="/images/favicon-192.png" type="image/png" sizes="192x192">
   <link rel="apple-touch-icon" href="images/apple-touch-icon.png">
-  <link rel="stylesheet" href="css/maquette.css?v=20261225c">
+  <link rel="stylesheet" href="css/maquette.css?v=20261225e">
 </head>
 <body data-vue="ciel">
   <canvas id="scene" aria-label="Maquette du lac en 3D"></canvas>
@@ -54,6 +54,7 @@
     <img id="fiche-photo" alt="" width="640" height="300">
     <h2 id="fiche-nom"></h2>
     <p id="fiche-faits"></p>
+    <p class="mention">Vue d'illustration, non contractuelle.</p>
     <div class="boutons">
       <button type="button" class="action" id="b-berge">Voir depuis la berge</button>
       <a class="action plein" id="b-reserver" href="peche.html#reservation">Réserver ce poste</a>
@@ -61,7 +62,7 @@
   </section>
 
   <nav class="postes" id="postes" aria-label="Choisir un poste"></nav>
-  <p class="note">Relief et arbres : relevés IGN. Postes et accueil : d'après les photos du lac. Tentes, cannes et véhicules : décor. Profondeurs au jour du relevé, le niveau varie selon la saison.</p>
+  <div class="note"><p><strong>Maquette d'illustration, non contractuelle : elle aide à s'imaginer les lieux et peut comporter des erreurs.</strong></p><p>Relief et arbres : relevés IGN. Tentes, cannes et véhicules : décor. Profondeurs au jour du relevé, le niveau varie selon la saison.</p></div>
 
   <div id="attente"><p>Construction de la maquette…</p></div>
   <noscript><p class="secours">Cette maquette a besoin de JavaScript. <a href="peche.html">Voir les postes de pêche</a></p></noscript>

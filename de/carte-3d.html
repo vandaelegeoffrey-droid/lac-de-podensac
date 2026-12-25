@@ -31,7 +31,7 @@
   <link rel="icon" href="/favicon.ico" sizes="48x48">
   <link rel="icon" href="/images/favicon-192.png" type="image/png" sizes="192x192">
   <link rel="apple-touch-icon" href="/images/apple-touch-icon.png">
-  <link rel="stylesheet" href="/css/carte-3d.css?v=20261225x">
+  <link rel="stylesheet" href="/css/carte-3d.css?v=20261225z">
 </head>
 <body data-mode="carte">
   <canvas id="scene" aria-label="Relief des Seegrunds in 3D"></canvas>
@@ -82,6 +82,7 @@
     <a class="action" id="b-reserver" href="peche.html#reservation">Diesen Platz buchen</a>
     <canvas id="mini" aria-label="Karte des Sees: Tippen Sie auf eine Stelle, um dorthin zu gelangen"></canvas>
     <p id="m-lieu"></p>
+    <p class="precision">Unverbindliche 3D-Illustration: Sie hilft, sich den See vorzustellen, und kann Fehler enthalten.</p>
     <p class="precision">Tiefen am Tag der Messung, der Wasserstand schwankt je nach Jahreszeit. Ufer, Pflanzen und Position der Tiere: Dekoration.</p>
   </section>
   <div class="actions vue-poisson" id="actions">
@@ -129,7 +130,7 @@
   <button type="button" id="b-turbo" class="vue-poisson">Schnell</button>
   <p class="astuce vue-poisson" id="astuce-poisson"></p>
 
-  <p class="note">Tiefen am Tag der Messung, der Wasserstand schwankt je nach Jahreszeit. Ufer, Pflanzen und Position der Tiere: Dekoration.</p>
+  <div class="note"><p><strong>Unverbindliche 3D-Illustration: Sie hilft, sich den See vorzustellen, und kann Fehler enthalten.</strong></p><p>Tiefen am Tag der Messung, der Wasserstand schwankt je nach Jahreszeit. Ufer, Pflanzen und Position der Tiere: Dekoration.</p></div>
 
   <div id="attente"><p>Der See wird geladen…</p></div>
   <noscript><p class="secours">Diese Karte benötigt JavaScript. <a href="/images/bathymetrie-lac.jpg">Tiefenkarte als Bild ansehen</a></p></noscript>
