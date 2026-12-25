@@ -359,5 +359,8 @@ window.LAC_TEXTES = {
 "Mise à l'eau": "Slipway",
 "Pique-nique": "Picnic",
 "La maquette 3D ne peut pas s'afficher sur cet appareil.": "The 3D model cannot be displayed on this device.",
-"Voir la carte du lac": "See the lake map"
+"Voir la carte du lac": "See the lake map",
+"Voir de près": "See up close",
+"Chalet, grand abri, toilettes et douche, ponton des barques": "Chalet, large shelter, toilets and shower, boat pontoon",
+"L'accueil": "Reception"
 };

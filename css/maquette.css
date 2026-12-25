@@ -74,3 +74,6 @@ button { font:inherit; color:inherit; cursor:pointer; -webkit-tap-highlight-colo
   .fiche:not([hidden]) ~ .postes { bottom:calc(10px + env(safe-area-inset-bottom)); }
 }
 @media (max-height:520px) { .fiche { right:auto; width:340px; } }
+
+.postes button.nom { padding-inline:14px; }
+.rep--nom { padding:0 10px; }

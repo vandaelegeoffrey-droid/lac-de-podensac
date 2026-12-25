@@ -360,5 +360,8 @@ window.LAC_TEXTES = {
 "Mise à l'eau": "Slipanlage",
 "Pique-nique": "Picknick",
 "La maquette 3D ne peut pas s'afficher sur cet appareil.": "Das 3D-Modell kann auf diesem Gerät nicht angezeigt werden.",
-"Voir la carte du lac": "Karte des Sees ansehen"
+"Voir la carte du lac": "Karte des Sees ansehen",
+"Voir de près": "Aus der Nähe ansehen",
+"Chalet, grand abri, toilettes et douche, ponton des barques": "Chalet, großer Unterstand, Toiletten und Dusche, Bootssteg",
+"L'accueil": "Empfang"
 };

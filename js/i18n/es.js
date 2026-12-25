@@ -355,5 +355,8 @@ window.LAC_TEXTES = {
 "Mise à l'eau": "Rampa",
 "Pique-nique": "Pícnic",
 "La maquette 3D ne peut pas s'afficher sur cet appareil.": "La maqueta 3D no se puede mostrar en este dispositivo.",
-"Voir la carte du lac": "Ver el mapa del lago"
+"Voir la carte du lac": "Ver el mapa del lago",
+"Voir de près": "Ver de cerca",
+"Chalet, grand abri, toilettes et douche, ponton des barques": "Chalé, gran cobertizo, aseos y ducha, pontón de las barcas",
+"L'accueil": "Recepción"
 };
