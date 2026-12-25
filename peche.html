@@ -20,7 +20,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,600;0,9..144,700;1,9..144,600;1,9..144,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/style.css?v=20261214k">
-  <link rel="stylesheet" href="css/theme.css?v=20261225c">
+  <link rel="stylesheet" href="css/theme.css?v=20261225d">
   <script src="js/darkmode.js"></script>
   <link rel="icon" href="/favicon.ico" sizes="48x48">
   <link rel="icon" href="/images/favicon-192.png" type="image/png" sizes="192x192">
@@ -1068,8 +1068,8 @@
 
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-  <script src="js/firebase-config.js?v=20261212"></script>
-  <script src="js/postes.js?v=20261214g"></script>
+  <script src="js/firebase-config.js?v=20261225"></script>
+  <script src="js/postes.js?v=20261225"></script>
   <script src="js/tarifs.js?v=20261224"></script>
   <script src="js/main.js?v=20261212"></script>
   <script src="js/visites.js?v=20261218" defer></script>
@@ -1077,6 +1077,19 @@
   <script src="js/reservation.js?v=20261220b"></script>
   <script src="js/postes-liste.js?v=20261214g"></script>
   <script>
+    // Arrivée depuis la carte (carte.html) : activité, poste et date déjà choisis
+    document.addEventListener('DOMContentLoaded', () => {
+      const q = new URLSearchParams(location.search), act = q.get('activite'), date = q.get('date');
+      const radio = act && [...document.querySelectorAll('input[name="activity"]')].find(r => r.value === act);
+      if (!radio) return;
+      const cat = document.querySelector(`input[name="category"][value="${radio.closest('.act-group')?.dataset.cat}"]`);
+      if (cat) { cat.checked = true; cat.dispatchEvent(new Event('change', { bubbles: true })); }
+      window.__preselectPoste = q.get('poste');
+      radio.checked = true; radio.dispatchEvent(new Event('change', { bubbles: true }));
+      const champ = document.getElementById(act === 'emplacement-camping' ? 'f-empl-date' : 'f-date-debut');
+      if (champ && /^20\d\d-\d\d-\d\d$/.test(date || '')) { champ.value = date; champ.dispatchEvent(new Event('change', { bubbles: true })); }
+      document.getElementById('reservation').scrollIntoView();
+    });
     function emplSyncDuree() {
       const d1 = document.getElementById('f-empl-date')?.value;
       const d2 = document.getElementById('f-empl-date-fin')?.value;

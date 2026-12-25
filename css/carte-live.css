@@ -1,0 +1,47 @@
+/* Carte interactive publique (js/carte-live.js) */
+.live { --libre: #2e9d5b; --attente: #b98300; --pris: #d64541; --inconnu: #7d8a86; }
+.live__outils { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 12px; }
+.live__outils label { display: flex; align-items: center; gap: 8px; font-weight: 600; }
+.live__outils input, .live__outils button { min-height: 44px; padding: 8px 14px; border: 1px solid rgba(47,107,87,0.4); border-radius: 12px; background: var(--white); color: inherit; font: inherit; font-size: 0.94rem; }
+.live__outils button { font-weight: 600; cursor: pointer; }
+.live__outils button:hover { border-color: var(--primary); }
+.live__outils p { margin: 0 0 0 auto; font-weight: 600; font-size: 0.94rem; }
+.live__scene { position: relative; }
+.live__carte { position: relative; z-index: 0; height: min(620px, 74vh); border-radius: 16px; overflow: hidden; background: #cfe3dc; box-shadow: 0 4px 24px rgba(0,0,0,0.12); }
+.live__carte > p { display: grid; place-items: center; height: 100%; margin: 0; padding: 20px; color: #22403a; text-align: center; }
+.live-pin-place { background: none; border: 0; }
+.live-pin, .live-pecheur { max-width: none; }   /* le repère Leaflet qui les porte fait 0 px */
+.live-pin { position: absolute; transform: translate(-50%,-50%); display: grid; place-items: center; min-width: 32px; height: 32px; padding: 0 5px; border: 2px solid #fff; border-radius: 16px; color: #fff; font: 700 0.88rem/1 Inter, sans-serif; box-shadow: 0 1px 5px rgba(0,0,0,0.45); }
+.live-pin--petit { min-width: 0; height: 23px; padding: 0 5px; border-radius: 6px; font-size: 0.7rem; }
+.live__carte--loin .live-pin { min-width: 25px; height: 25px; padding: 0 3px; font-size: 0.76rem; }
+.live__carte--loin .live-pin--petit { min-width: 0; width: 11px; height: 11px; padding: 0; border-width: 1.5px; font-size: 0; }
+.live-pin.est-libre, .live i.est-libre { background: var(--libre); } .live-pin.est-attente, .live i.est-attente { background: var(--attente); }
+.live-pin.est-pris, .live i.est-pris { background: var(--pris); } .live-pin.est-inconnu, .live i.est-inconnu { background: var(--inconnu); }
+/* Un pêcheur sur l'eau : petit balancement, comme une embarcation */
+.live-pecheur { position: absolute; width: 58px; height: 44px; margin: -30px 0 0 -26px; filter: drop-shadow(0 2px 2px rgba(0,0,0,0.5)); transform-origin: 40% 85%; animation: live-flotte 3.6s ease-in-out infinite alternate; }
+.live__carte--loin .live-pecheur { width: 40px; height: 30px; margin: -21px 0 0 -18px; }
+@keyframes live-flotte { from { transform: rotate(-3deg); } to { transform: rotate(3deg) translateY(1px); } }
+@media (prefers-reduced-motion: reduce) { .live-pecheur { animation: none; } }
+.live__detail { position: absolute; z-index: 2; top: 14px; right: 14px; width: 300px; padding: 18px 20px 20px; border-radius: 16px; background: var(--white); color: var(--dark); box-shadow: 0 10px 34px rgba(0,0,0,0.3); }
+.live__detail h3 { margin: 0 36px 6px 0; font-family: var(--font-head); font-size: 1.2rem; }
+.live__detail p { margin: 0 0 8px; font-size: 0.94rem; }
+.live__etat { font-weight: 700; }
+.live__etat.est-libre, .live em.est-libre { color: #1f7a45; } .live__etat.est-attente, .live em.est-attente { color: #8a5f00; } .live__etat.est-pris, .live em.est-pris { color: #b52f2b; }
+[data-theme="dark"] .live :is(p,em).est-libre { color: #7fe0a8; } [data-theme="dark"] .live :is(p,em).est-attente { color: #ffcf86; } [data-theme="dark"] .live :is(p,em).est-pris { color: #ff9d96; }
+.live__detail .btn { margin-top: 6px; width: 100%; justify-content: center; }
+.live__fermer { position: absolute; top: 6px; right: 6px; width: 44px; height: 44px; border: 0; background: none; color: inherit; font-size: 1.1rem; cursor: pointer; }
+.live__date { width: 100%; min-height: 44px; margin-top: 4px; padding: 8px 12px; border: 1px solid rgba(47,107,87,0.4); border-radius: 12px; background: none; color: inherit; font: inherit; font-weight: 600; cursor: pointer; }
+.live__legende { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 12px 0 0; padding: 0; list-style: none; font-size: 0.86rem; }
+.live i { display: inline-block; flex: none; width: 12px; height: 12px; margin-right: 7px; border-radius: 50%; vertical-align: -1px; }
+.live-legende-pecheur { width: 24px; height: 18px; margin-right: 6px; vertical-align: -3px; }
+.live__liste { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 8px 36px; margin-top: 24px; }
+.live__liste h3 { margin: 0 0 4px; font-size: 1.05rem; }
+.live__liste button { display: flex; align-items: center; width: 100%; min-height: 44px; padding: 6px 2px; border: 0; border-bottom: 1px solid rgba(128,140,134,0.28); background: none; color: inherit; font: inherit; font-size: 0.94rem; text-align: left; cursor: pointer; }
+.live__liste button:hover span { text-decoration: underline; }
+.live__liste em { margin-left: auto; padding-left: 10px; font-style: normal; font-weight: 600; font-size: 0.86rem; }
+@media (max-width: 700px) {
+  .live__outils p { margin: 0; flex-basis: 100%; }
+  .live__outils label { flex-basis: 100%; } .live__outils input { flex: 1; } .live__outils button { flex: 1; }
+  .live__carte { height: 44vh; min-height: 300px; }
+  .live__detail { position: relative; top: auto; right: auto; width: auto; margin-top: 10px; border: 1px solid rgba(47,107,87,0.3); box-shadow: none; }
+}

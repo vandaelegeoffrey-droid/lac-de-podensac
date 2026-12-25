@@ -50,6 +50,35 @@ const LacDB = {
     return postes;
   },
 
+  // Même principe pour le reste de la carte publique (js/carte-live.js), toujours sans donnée client :
+  // camping-cars et tentes = dates { c: confirmées, p: en attente } ; canoë = nombre par date ; zone carnassier =
+  // une lettre par pêcheur confirmé et par date : b barque, f embarcation personnelle (float tube…), r du bord.
+  computeAutres(reservations, datesDe) {
+    const d = new Date(); d.setDate(d.getDate() - 1);
+    const from = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+    const out = { canoe: {}, carnassier: {} };
+    reservations.forEach(r => {
+      if (!r || r.status === 'cancelled') return;
+      const dates = datesDe(r).filter(x => typeof x === 'string' && x >= from);
+      if ((r.type === 'campingcar' || r.type === 'tente') && +r.emplacement >= 1) {
+        const o = out[`${r.type}-${+r.emplacement}`] ||= { c: [], p: [] }, l = r.status === 'confirmed' ? o.c : o.p;
+        dates.forEach(x => { if (!l.includes(x)) l.push(x); });
+      } else {
+        const carn = r.type === 'peche' && (r.posteId === 'zone-carnassier' || String(r.activity || '').startsWith('carnassier'));
+        const nb = Math.min(Math.max(parseInt(r.nb) || 1, 1), 12);
+        if (r.type === 'canoe') dates.forEach(x => { out.canoe[x] = (out.canoe[x] || 0) + nb; });
+        else if (carn && r.status === 'confirmed') {
+          const lettre = { 'carnassier-proprio': 'f', 'carnassier-bord': 'r' }[r.activity] || 'b';
+          dates.forEach(x => { out.carnassier[x] = (out.carnassier[x] || '') + lettre.repeat(nb); });
+        }
+      }
+    });
+    Object.values(out).forEach(o => { if (o.c) { o.c.sort(); o.p = o.p.filter(x => !o.c.includes(x)).sort(); } });
+    Object.keys(out.carnassier).forEach(x => { out.carnassier[x] = [...out.carnassier[x]].sort().join(''); });
+    ['canoe', 'carnassier'].forEach(k => { out[k] = Object.fromEntries(Object.entries(out[k]).sort()); });
+    return out;
+  },
+
   // Occupation publique : un seul document (1 lecture) partagé par tous les écouteurs.
   // Format : { postes: { "<posteId>": { c: [dates confirmées], p: [dates en attente] } } }
   _occListeners: [],
@@ -58,7 +87,7 @@ const LacDB = {
   _startOccupation() {
     if (this._occStarted) return;
     this._occStarted = true;
-    const emit = data => { this._occData = data; this._occListeners.forEach(cb => cb(data)); };
+    const emit = (data, autres) => { this._occData = data; this._occAutres = autres; this._occListeners.forEach(cb => cb(data, autres)); };
     let fallbackDone = false;
     // Transition : tant que l'admin n'a pas encore publié le document, calcul à l'ancienne
     // (ne fonctionne que tant que les règles autorisent la lecture publique des réservations).
@@ -69,7 +98,7 @@ const LacDB = {
         .catch(() => emit({}));
     };
     db.collection('public').doc('occupation').onSnapshot(doc => {
-      if (doc.exists) emit(doc.data().postes || {});
+      if (doc.exists) emit(doc.data().postes || {}, doc.data().autres);
       else fallback();
     }, err => {
       console.warn('[LacDB] Occupation indisponible:', err.message);
@@ -78,7 +107,7 @@ const LacDB = {
   },
   watchOccupation(callback) {
     this._occListeners.push(callback);
-    if (this._occData) callback(this._occData);
+    if (this._occData) callback(this._occData, this._occAutres);
     this._startOccupation();
     return () => { this._occListeners = this._occListeners.filter(cb => cb !== callback); };
   },
