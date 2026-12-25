@@ -363,5 +363,6 @@ window.LAC_TEXTES = {
 "Voir la carte du lac": "Karte des Sees ansehen",
 "Voir de près": "Aus der Nähe ansehen",
 "Chalet, grand abri, toilettes et douche, ponton des barques": "Chalet, großer Unterstand, Toiletten und Dusche, Bootssteg",
-"L'accueil": "Empfang"
+"L'accueil": "Empfang",
+"Au brasero de l'accueil": "An der Feuerschale beim Empfang"
 };

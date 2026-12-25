@@ -10,8 +10,8 @@ import {
   WebGLRenderer, WebGLRenderTarget, Scene, PerspectiveCamera, BufferGeometry, BufferAttribute, InstancedBufferGeometry, InstancedBufferAttribute,
   PlaneGeometry, SphereGeometry, ShaderMaterial, Mesh, Matrix4, Vector2, Vector3, TextureLoader, CanvasTexture, DoubleSide, DynamicDrawUsage, OrbitControls,
 } from './three-r188.min.js?v=20261225';
-import { maille, hasard, textureFeuillage, arbreFeuillu, arbreLointain, touffe, village, OBJETS } from './formes.js?v=20261225c';
-import { LIEU, ACCUEIL, DECOR_POSTES, CHEMIN_NORD, enAccueil } from './lieu.js?v=20261225c';
+import { maille, hasard, textureFeuillage, arbreFeuillu, arbreLointain, touffe, village, OBJETS } from './formes.js?v=20261225d';
+import { LIEU, ACCUEIL, DECOR_POSTES, CHEMIN, ENTREE, TABLIER, enAccueil } from './lieu.js?v=20261225d';
 
 const V = '20261225';
 const $ = id => document.getElementById(id);
@@ -181,12 +181,23 @@ async function demarrer() {
   // L'accueil se visite comme un poste
   { const b = enAccueil(11, 14.5), o = ACCUEIL.oeil, v = ACCUEIL.regard, cap = Math.atan2(v.z - o.z, v.x - o.x); parId.set('accueil', { id: 'accueil', nom: "L'accueil", accueil: true, cap, dx: Math.cos(cap), dz: Math.sin(cap), bord: b, oeil: new Vector3(o.x, sol(o.x, o.z) + OEIL + .1, o.z) }); }
 
+  { const w = ACCUEIL.therycook, q = enAccueil(...w.vue), v = enAccueil(w.u + .45, w.n), cap = Math.atan2(v.z - q.z, v.x - q.x); parId.set('therycook', { ...parId.get('accueil'), id: 'therycook', nom: 'Therycook', cap, oeil: new Vector3(q.x, sol(v.x, v.z) + OEIL - .2, q.z) }); }
+
+  // Le chemin du tour du lac, en courbe douce : un point tous les deux mètres environ
+  const tour = [];
+  CHEMIN.forEach((b, i) => {
+    const n = CHEMIN.length, a = CHEMIN[(i + n - 1) % n], c = CHEMIN[(i + 1) % n], d = CHEMIN[(i + 2) % n], pas = Math.ceil(Math.hypot(c[0] - b[0], c[1] - b[1]) / 2);
+    for (let j = 0; j < pas; j++) { const t = j / pas; tour.push([0, 1].map(k => .5 * (2 * b[k] + (c[k] - a[k]) * t + (2 * a[k] - 5 * b[k] + 4 * c[k] - d[k]) * t * t + (3 * b[k] - a[k] - 3 * c[k] + d[k]) * t * t * t))); }
+  });
+  const travers = tour.map((q, i) => { const a = tour.at(i - 1), b = tour[(i + 1) % tour.length], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [-(b[1] - a[1]) / l, (b[0] - a[0]) / l]; });
+  const auChemin = (x, z) => { let d = 1e9; for (const [a, b] of tour) { const e = (a - x) ** 2 + (b - z) ** 2; if (e < d) d = e; } return Math.sqrt(d); };
+
   // ── Arbres : trois niveaux de détail selon la distance ───────
   const al = hasard(5);
   // D'après les photos : ce qui est dégagé aujourd'hui (postes, accueil, cale), même si le laser y voyait un arbre
-  const vides = [[...Object.values(enAccueil(3, -1)), 9], [...Object.values(enAccueil(18, -1)), 5.5], [...Object.values(enAccueil(11, 9)), 3.6], [...Object.values(enAccueil(-9, -6)), 6], [ACCUEIL.sanitaires.x, ACCUEIL.sanitaires.z, 5.2], [-367, -50, 9], [-376, -50, 6], [-388, -45, 5], ...ACCUEIL.saules.map(q => [q[0], q[1], 6]), [-410, -101, 9], [-397, -103, 4.5], [-390, -104.5, 4]];
+  const vides = [[...Object.values(enAccueil(3, -1)), 9], [...Object.values(enAccueil(18, -1)), 5.5], [...Object.values(enAccueil(11, 9)), 3.6], [...Object.values(enAccueil(-9, -6)), 6], [ACCUEIL.sanitaires.x, ACCUEIL.sanitaires.z, 5.2], [-367, -50, 9], [-376, -50, 6], [-388, -45, 5], ...ACCUEIL.saules.map(q => [q[0], q[1], 6]), [-410, -101, 9], [-397, -103, 4.5], [-390, -104.5, 4], [-406, 1, 4], [-408, -9, 6], [-401, 112, 3.5], [-406, 113, 3]];
   {
-    const garde = A.x.map((x, i) => { const z = A.z[i]; return !vides.some(([a, b, r]) => Math.hypot(x - a, z - b) < r) && !postes.some(p => { const d = DECOR_POSTES[p.id]; if (!d) return false; const f = (x - p.bord.x) * p.dx + (z - p.bord.z) * p.dz, c = -(x - p.bord.x) * p.dz + (z - p.bord.z) * p.dx; return f > -14 && f < 9 && Math.abs(c) < d.large; }); });
+    const garde = A.x.map((x, i) => { const z = A.z[i]; return auChemin(x, z) > 2.3 && !vides.some(([a, b, r]) => Math.hypot(x - a, z - b) < r) && !postes.some(p => { const d = DECOR_POSTES[p.id]; if (!d) return false; const f = (x - p.bord.x) * p.dx + (z - p.bord.z) * p.dz, c = -(x - p.bord.x) * p.dz + (z - p.bord.z) * p.dx; return f > -14 && f < 9 && Math.abs(c) < d.large; }); });
     for (const k of Object.keys(A)) A[k] = A[k].filter((_, i) => garde[i]);
   }
   {   // le laser ne voit que les cimes : quelques buissons sous les arbres des berges, jamais sur un poste ni un emplacement
@@ -195,7 +206,7 @@ async function demarrer() {
       if (A.x[i] < px0 || A.x[i] > px1 || A.z[i] < pz0 || A.z[i] > pz1 || A.h[i] < 7) continue;
       const rive = A.y[i] < T.lac + 4.5; for (let e = 0; e < (rive ? 4 : 1); e++) {
         const a = al() * 6.28, d = 2 + al() * 5, x = A.x[i] + Math.cos(a) * d, z = A.z[i] + Math.sin(a) * d, y = sol(x, z);
-        if (al() < .3 || y < T.lac + .1 || libres.some(([c, m]) => Math.hypot(c.x - x, c.z - z) < m)) continue;
+        if (al() < .3 || y < T.lac + .1 || auChemin(x, z) < 3.4 || libres.some(([c, m]) => Math.hypot(c.x - x, c.z - z) < m)) continue;
         const h = 1.4 + al() * al() * 4.5 + (rive ? 1 : 0); A.x.push(x); A.z.push(z); A.y.push(y - .2); A.h.push(h); A.r.push(1.1 + h * .42); A.c.push(A.c[i]);
       }
     }
@@ -256,9 +267,10 @@ async function demarrer() {
 
   // ── Ce que montrent les photos : postes, chemins, accueil ────
   const auSol = (nom, x, z, cap, ...o) => poser(forme(nom, ...o), x, sol(x, z), z, cap);
+  const matPlaque = t => mat({ uniforms: { uPlaque: { value: t } }, vertexShader: 'varying vec2 vU; varying vec3 vP; void main(){ vU=uv; vP=(modelMatrix*vec4(position,1.)).xyz; gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.); }', fragmentShader: `${GLSL} uniform sampler2D uPlaque; varying vec2 vU; varying vec3 vP; void main(){ gl_FragColor=vec4(voile(texture2D(uPlaque,vU).rgb*.92,vP),1.); }` });
   const panneau = (texte, x, y, z, vers) => {      // plaque vert d'eau clouée sur un arbre
     const c = document.createElement('canvas'); c.width = 256; c.height = 192; const g = c.getContext('2d'); g.fillStyle = '#5f9c8f'; g.fillRect(0, 0, 256, 192); g.fillStyle = '#eef3ec'; g.textAlign = 'center'; g.font = '600 50px Inter, sans-serif'; g.fillText(texte, 128, 138); g.lineWidth = 5; g.strokeStyle = '#eef3ec'; g.beginPath(); g.ellipse(128, 58, 34, 15, 0, 0, 6.3); g.moveTo(160, 58); g.lineTo(184, 44); g.lineTo(184, 72); g.closePath(); g.stroke();
-    const o = new Mesh(new PlaneGeometry(.52, .39), mat({ uniforms: { uPlaque: { value: new CanvasTexture(c) } }, vertexShader: 'varying vec2 vU; varying vec3 vP; void main(){ vU=uv; vP=(modelMatrix*vec4(position,1.)).xyz; gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.); }', fragmentShader: `${GLSL} uniform sampler2D uPlaque; varying vec2 vU; varying vec3 vP; void main(){ gl_FragColor=vec4(voile(texture2D(uPlaque,vU).rgb*.92,vP),1.); }` }));
+    const o = new Mesh(new PlaneGeometry(.52, .39), matPlaque(new CanvasTexture(c)));
     o.position.set(x, y, z); o.lookAt(vers.x, y, vers.z); scene.add(o);
   };
   for (const p of postes) {
@@ -272,6 +284,16 @@ async function demarrer() {
     const { cap, lac, passerelle: w } = ACCUEIL, en = (u, n) => { const q = enAccueil(u, n); return [q.x, q.z]; }, h0 = sol(...en(0, 0));
     for (const [nom, u, n, a, ...o] of ACCUEIL.objets) auSol(nom, ...en(u, n), cap + a, ...o);
     for (const [pays, u] of ACCUEIL.drapeaux) { const [x, z] = en(u, -2.1), o = poser(forme('drapeau', pays), x, h0 + 1.75, z, cap + Math.PI * .5 - .5); o.rotation.z = -.16; }
+    {   // Therycook, son nom sur le tablier
+      const w = ACCUEIL.therycook, o = auSol('therycook', ...en(w.u, w.n), cap + Math.PI / 2 + .24), c = document.createElement('canvas'), { nom, sections } = TABLIER; c.width = 512; c.height = 160;
+      const g = c.getContext('2d'); g.fillStyle = '#34363b'; g.fillRect(0, 0, 512, 160); g.fillStyle = '#f4ead2'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = 'italic 700 104px Fraunces, Georgia, serif'; g.fillText('Therycook', 256, 84, 490);
+      const f = new PlaneGeometry(1, 1, 16, 1), q = f.attributes.position, taille = y => { const i = y < sections[1][0] ? 0 : 1, [a, b] = [sections[i], sections[i + 1]], t = (y - a[0]) / (b[0] - a[0]); return [1, 2].map(k => a[k] + (b[k] - a[k]) * t + .004); };
+      for (let i = 0; i < q.count; i++) { const y = nom.bas + (q.getY(i) + .5) * (nom.haut - nom.bas), a = -q.getX(i) * 2 * nom.angle, [rx, rz] = taille(y); q.setXYZ(i, rx * Math.cos(a), y, rz * Math.sin(a)); }
+      const t = new CanvasTexture(c); t.anisotropy = 8; o.add(new Mesh(f, matPlaque(t)));
+      const e = document.createElement('canvas'), h = e.getContext('2d'); e.width = e.height = 128; h.fillStyle = '#26272b'; h.fillRect(0, 0, 128, 128); h.strokeStyle = h.fillStyle = '#d8453a'; h.lineWidth = 7; h.lineJoin = 'round'; h.textAlign = 'center';      // écusson Route 66
+      h.beginPath(); h.moveTo(18, 12); h.quadraticCurveTo(64, 26, 110, 12); h.quadraticCurveTo(100, 40, 114, 66); h.quadraticCurveTo(112, 104, 64, 120); h.quadraticCurveTo(16, 104, 14, 66); h.quadraticCurveTo(28, 40, 18, 12); h.stroke(); h.font = '700 20px Inter, sans-serif'; h.fillText('ROUTE', 64, 44); h.font = '800 52px Inter, sans-serif'; h.fillText('66', 64, 92);
+      const b = new Mesh(new PlaneGeometry(.085, .085), matPlaque(new CanvasTexture(e))); b.position.set(.134, 1.3, .095); b.rotation.y = Math.PI / 2 - .3; o.add(b);
+    }
     auSol('sanitaires', ACCUEIL.sanitaires.x, ACCUEIL.sanitaires.z, ACCUEIL.sanitaires.cap); auSol('tronc', ACCUEIL.arbre.x, ACCUEIL.arbre.z, 0, .62, 9, .03, .5);
     for (const [x, z, h, g] of ACCUEIL.saules) auSol('saule', x, z, g, h, g);
     const [px, pz] = en(w.u, w.n), hp = sol(px, pz); poser(forme('passerelle', w.longueur, hp - T.lac - .42), px, hp, pz, lac);
@@ -287,14 +309,24 @@ async function demarrer() {
     const tache = (x, z, r, c, force = 1) => { const d = g.createRadialGradient(X(x), Z(z), 0, X(x), Z(z), r * 2); d.addColorStop(0, `rgba(${c},${force})`); d.addColorStop(.6, `rgba(${c},${force * .8})`); d.addColorStop(1, `rgba(${c},0)`); g.fillStyle = d; g.fillRect(X(x - r), Z(z - r), r * 4, r * 4); };
     const trait = (pts, l, c) => { g.beginPath(); pts.forEach(([x, z]) => g.lineTo(X(x), Z(z))); g.lineWidth = l * 2; g.lineCap = g.lineJoin = 'round'; g.strokeStyle = c; g.stroke(); };
     const R = '255,0,0', V = '0,255,0', B = '0,0,255';
-    trait(CHEMIN_NORD, 7, 'rgb(0,0,150)'); trait(CHEMIN_NORD, 2.8, 'rgb(150,0,0)');
     for (const p of postes) { const d = DECOR_POSTES[p.id]; if (!d) continue; for (const [f, r] of [[-3, 1], [-8, 1.15], [-12.5, 1.1]]) { const q = local(p, f, 0); tache(q.x, q.z, d.large * r * 1.25, R, .62); tache(q.x, q.z, d.large * r * 1.5, B, .9); } if (d.plage) for (const c of [-7, 0, 7]) { const q = local(p, -1.5, c); tache(q.x, q.z, 6, R, .8); } }
     for (const [x, z, r] of [[-367, -50, 13], [-352, -40, 11], [-376, -54, 11], [-390, -50, 11], [-355, -56, 10], [-370, -66, 9]]) tache(x, z, r * 1.3, B);
     trait(ACCUEIL.chemin, 2.9, 'rgb(0,235,0)'); const boite = (u0, n0, u1, n1) => { g.beginPath(); for (const [u, n] of [[u0, n0], [u1, n0], [u1, n1], [u0, n1]]) { const q = enAccueil(u, n); g.lineTo(X(q.x), Z(q.z)); } g.closePath(); g.fillStyle = `rgb(${V})`; g.fill(); }; boite(-6, -2.1, 13.5, 3.2); boite(5.6, -3.4, 14, -2);
     for (const [x, z, r] of [[-374, -60, 6], [-384, -46, 7], [-357, -46, 7]]) tache(x, z, r, R, .5);
     // la cale : chemin d'accès empierré, clairière, descente à l'eau
     trait([[-402, -29], [-409, -62], [-410, -80], [-409, -94]], 4, 'rgb(170,60,120)'); tache(-410, -99, 11, R, .8); tache(-411, -103, 13, B); trait([[-408, -96], [-398, -102], [-388, -105]], 4.5, 'rgb(120,120,120)');
+    // parking, puis le chemin du tour : deux ornières de terre, une bande d'herbe au milieu, et un accès à chaque poste
+    for (const [x, z, r] of ENTREE.gravier) tache(x, z, r * 1.3, V);
+    const boucle = d => [...tour, tour[0]].map(([x, z], i) => { const t = travers[i % tour.length]; return [x + t[0] * d, z + t[1] * d]; });
+    trait(boucle(0), 6, 'rgb(0,0,170)'); for (const c of [-.85, .85]) trait(boucle(c), .95, 'rgb(210,0,0)');
+    for (const p of postes) { const q = local(p, -7, 0), [x, z] = tour.reduce((a, b) => Math.hypot(b[0] - q.x, b[1] - q.z) < Math.hypot(a[0] - q.x, a[1] - q.z) ? b : a); if (p.id !== 8) { trait([[q.x, q.z], [x, z]], 3.4, 'rgb(0,0,120)'); trait([[q.x, q.z], [x, z]], 1.8, 'rgb(130,0,0)'); } }
     texMasque.needsUpdate = true;
+  }
+  for (const [nom, x, z, cap, ...o] of ENTREE.objets) auSol(nom, x, z, cap, ...o);
+  {   // vu du ciel, le chemin se devine sous les arbres : un trait clair le souligne et s'efface quand on s'approche
+    const p = [], ix = []; tour.forEach(([x, z], i) => { const [a, b] = travers[i], y = sol(x, z) + .6, j = (i + 1) % tour.length; p.push(x - a * 1.9, y, z - b * 1.9, x + a * 1.9, y, z + b * 1.9); ix.push(2 * i, 2 * i + 1, 2 * j, 2 * j, 2 * i + 1, 2 * j + 1); });
+    const g = new BufferGeometry(); g.setAttribute('position', new BufferAttribute(new Float32Array(p), 3)); g.setIndex(ix);
+    ajouter(g, mat({ transparent: true, depthTest: false, depthWrite: false, vertexShader: 'varying vec3 vP; void main(){ vP=position; gl_Position=projectionMatrix*viewMatrix*vec4(position,1.); }', fragmentShader: `${GLSL} varying vec3 vP; void main(){ float a=.8*smoothstep(130.,330.,distance(vP,cameraPosition))*smoothstep(25.,80.,cameraPosition.y-uLac); if(uMiroir>.5||a<.01) discard; gl_FragColor=vec4(.96,.87,.66,a); }` }), 6);
   }
 
   // Herbe et joncs au bord de l'eau, devant chaque poste
@@ -302,7 +334,7 @@ async function demarrer() {
     const l = [];
     for (const p of postes) for (let i = 0; i < (tactile ? 700 : 1700); i++) {
       const a = al() * 6.28, r = 2 + al() * 24, x = p.oeil.x + Math.cos(a) * r, z = p.oeil.z + Math.sin(a) * r, y = sol(x, z), eau = y - T.lac;
-      const face = (x - p.oeil.x) * p.dx + (z - p.oeil.z) * p.dz, cote = Math.abs(-(x - p.oeil.x) * p.dz + (z - p.oeil.z) * p.dx); if (eau < -.25 || (cote < 3.2 && face > -3) || (p.id === 7 && r < 7)) continue;
+      const face = (x - p.oeil.x) * p.dx + (z - p.oeil.z) * p.dz, cote = Math.abs(-(x - p.oeil.x) * p.dz + (z - p.oeil.z) * p.dx); if (eau < -.25 || (r > 6 && auChemin(x, z) < 1.5) || (cote < 3.2 && face > -3) || (p.id === 7 && r < 7)) continue;
       const jonc = eau < .7 && al() < .75; l.push([x, y - .03, z, al() * 6.28, jonc ? .8 + al() * .7 : .16 + al() * .26, jonc ? 1 : al() * .6]);
     }
     for (const p of postes) for (const t of (DECOR_POSTES[p.id] || {}).joncs || []) for (let i = 0; i < 46; i++) { const a = al() * 6.28, d = Math.sqrt(al()) * 1.3, q = local(p, t[0] + Math.cos(a) * d * .7, t[1] + Math.sin(a) * d), y = sol(q.x, q.z); if (y > T.lac - .5) l.push([q.x, y - .03, q.z, al() * 6.28, .8 + al() * .6, 1]); }      // iris et joncs vus sur les photos
@@ -401,12 +433,12 @@ async function demarrer() {
   function choisir(id, surBerge) {
     const p = parId.get(id) || null; choisi = p; berge = !!(p && surBerge); sonde = null; bulle.hidden = true; $('astuce').classList.add('fini');
     document.body.dataset.vue = berge ? 'berge' : 'ciel';
-    boutons.forEach(([b, r], k) => { b.setAttribute('aria-pressed', String(k === id)); r.setAttribute('aria-current', String(k === id)); });
-    if (p) boutons.get(id)[0].scrollIntoView({ block: 'nearest', inline: 'center', behavior: calme ? 'auto' : 'smooth' });
+    const cle = p && p.accueil ? 'accueil' : id; boutons.forEach(([b, r], k) => { b.setAttribute('aria-pressed', String(k === cle)); r.setAttribute('aria-current', String(k === cle)); });
+    if (p) boutons.get(cle)[0].scrollIntoView({ block: 'nearest', inline: 'center', behavior: calme ? 'auto' : 'smooth' });
     $('fiche').hidden = !p; dessinerZones(p);
     if (p) {
       $('fiche-nom').textContent = p.nom; const faits = $('fiche-faits'); faits.replaceChildren();
-      (p.accueil ? ['Chalet, grand abri, toilettes et douche, ponton des barques'] : [`Profondeur ${p.profondeur}`, `${p.capacite} pêcheurs maximum`]).forEach((t, i) => { const s = document.createElement('span'); s.textContent = t; if (i) faits.append(' · '); faits.append(s); });
+      (p.id === 'therycook' ? ['Au brasero de l\'accueil'] : p.accueil ? ['Chalet, grand abri, toilettes et douche, ponton des barques'] : [`Profondeur ${p.profondeur}`, `${p.capacite} pêcheurs maximum`]).forEach((t, i) => { const s = document.createElement('span'); s.textContent = t; if (i) faits.append(' · '); faits.append(s); });
       const im = $('fiche-photo'), vue = (p.images || [])[PHOTO_DU_LIEU[p.id] ?? 0]; im.hidden = berge || !vue; if (vue) { im.src = vue; im.alt = p.nom; }
       $('b-berge').textContent = berge ? 'Voir du ciel' : p.accueil ? 'Voir de près' : 'Voir depuis la berge';
       const r = $('b-reserver'); r.hidden = !!p.accueil; r.textContent = p.id <= 6 ? 'Réserver ce poste' : `Réserver au ${TELEPHONE}`; r.href = p.id <= 6 ? `peche.html?activite=carpe-batterie&poste=${p.id}#reservation` : 'tel:+33' + TELEPHONE.replace(/\D/g, '').slice(1);
@@ -415,7 +447,7 @@ async function demarrer() {
     noterAdresse();
   }
   $('fiche-fermer').onclick = () => choisir(null);
-  $('b-berge').onclick = () => choisi && choisir(choisi.id, !berge);
+  $('b-berge').onclick = () => choisi && choisir(berge && choisi.accueil ? 'accueil' : choisi.id, !berge);
   const basculer = (b, etat) => { b.setAttribute('aria-pressed', String(etat)); return etat; }, actif = b => b.getAttribute('aria-pressed') === 'true';
   $('b-prof').onclick = async e => {
     const b = e.currentTarget, etat = basculer(b, !actif(b)); if (etat) { try { await chargerProfondeurs(); } catch { basculer(b, false); return dire('Les profondeurs ne se chargent pas pour le moment.'); } }
@@ -430,6 +462,7 @@ async function demarrer() {
   // Sonder l'eau : distance depuis le bord du poste et profondeur
   async function sonder(ex, ey) {
     const r = toile.getBoundingClientRect(), d = new Vector3((ex - r.left) / r.width * 2 - 1, 1 - (ey - r.top) / r.height * 2, .5).unproject(cam).sub(cam.position).normalize();
+    if (choisi && choisi.id === 'accueil') { const w = enAccueil(ACCUEIL.therycook.u, ACCUEIL.therycook.n), v = new Vector3(w.x, sol(w.x, w.z) + 1, w.z).sub(cam.position), l = v.length(); if (v.normalize().angleTo(d) < 1.1 / l) return choisir('therycook', true); }      // toucher Therycook : on s'approche
     if (d.y > -.002) return; const k = (T.lac - cam.position.y) / d.y, x = cam.position.x + d.x * k, z = cam.position.z + d.z * k; if (!surLac(x, z)) return;
     let prof; try { prof = (await chargerProfondeurs()).a(x, z); } catch { return dire('Les profondeurs ne se chargent pas pour le moment.'); }
     if (prof < .1) prof = T.lac - sol(x, z);
@@ -491,10 +524,10 @@ async function demarrer() {
   }
   addEventListener('resize', dimensionner); dimensionner();
   { const c = ensemble(); cam.position.copy(c.de).multiplyScalar(calme ? 1 : 1.25); regard.copy(c.vers); cam.lookAt(regard); }
-  const suivre = () => { const m = /^#(?:poste-(\d+)|accueil)(-berge)?$/.exec(location.hash), n = m && (m[1] ? +m[1] : 'accueil'), id = parId.has(n) ? n : null; if (id !== (choisi && choisi.id) || !!(m && m[2]) !== berge || !choisi) choisir(id, !!(m && m[2])); };
+  const suivre = () => { const m = /^#(?:poste-(\d+)|accueil|therycook)(-berge)?$/.exec(location.hash), n = m && (m[1] ? +m[1] : /^#accueil/.test(location.hash) ? 'accueil' : 'therycook'), id = parId.has(n) ? n : null, pres = !!(m && m[2]) || n === 'therycook'; if (id !== (choisi && choisi.id) || pres !== berge || !choisi) choisir(id, pres); };
   suivre(); addEventListener('hashchange', suivre);
   if (!choisi) dire(tactile ? 'Touchez un numéro pour voir le poste. Glissez pour tourner autour du lac.' : 'Cliquez sur un numéro pour voir le poste. Glissez pour tourner, molette pour zoomer.', 9000);
-  if (new URLSearchParams(location.search).has('test')) window.maquette = { rendu, scene, cam, image: image3d, choisir, sonder, postes, sol, T, tourner(l, t = tangage, z = 1) { lacet = l; tangage = t; zoomer(z); }, fin() { while (vol) image3d(.2); image3d(0); } };
+  if (new URLSearchParams(location.search).has('test')) window.maquette = { depuis(x, z, l, t = -.1) { choisir("accueil", true); vol = null; choisi = { ...choisi, oeil: new Vector3(x, sol(x, z) + OEIL, z) }; lacet = l; tangage = t; image3d(0); }, rendu, scene, cam, image: image3d, choisir, sonder, postes, sol, T, tourner(l, t = tangage, z = 1) { lacet = l; tangage = t; zoomer(z); }, fin() { while (vol) image3d(.2); image3d(0); } };
   else {
     let avant = 0, dernier = 0, bougeait = new Matrix4(), lent = 0, suivies = 0, allege = 0;
     // Appareil qui peine : image un peu moins fine et arbres détaillés moins loin, deux fois au plus
