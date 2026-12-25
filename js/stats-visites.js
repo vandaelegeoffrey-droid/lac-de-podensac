@@ -5,7 +5,7 @@
 const PAGE_LABELS = {
   accueil: '🏠 Accueil', peche: '🎣 Pêche & réservation', peche_carpe: '🐟 Pêche de la carpe', peche_carnassier: '🐊 Pêche du carnassier',
   peche_au_coup: '🪱 Pêche au coup', barque_canoe: '🛶 Barque & canoë', camping_bord_du_lac: '⛺ Camping bord du lac',
-  barbecue_groupes: '🔥 Barbecue & groupes', galerie: '📸 Galerie', contact: '✉️ Contact', questions_frequentes: '❓ Questions fréquentes',
+  barbecue_groupes: '🔥 Barbecue & groupes', carte: '🗺️ Cartes du lac', carte_3d: '🐟 Carte 3D', galerie: '📸 Galerie', contact: '✉️ Contact', questions_frequentes: '❓ Questions fréquentes',
   reglement: '📜 Règlement', youtubeurs_peche: '▶️ Vu sur YouTube', mentions_legales: 'Mentions légales', confidentialite: 'Confidentialité',
   page_404: '⚠️ Page introuvable (404)',
 };
