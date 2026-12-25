@@ -4,7 +4,7 @@
 // passerelle et ponton des barques, sanitaires, et ce qui se voit sur chaque poste.
 // 1 unité = 1 mètre. Les formes sont posées par js/maquette/maquette.js.
 // ================================================================
-import { maille, hasard, teinte } from './formes.js?v=20261225h';
+import { maille, hasard, teinte } from './formes.js?v=20261225i';
 
 const PIN = teinte('#c98a4b'), PIN2 = teinte('#b67a40'), CLAIR = teinte('#d8b06a'), BRUN = teinte('#6b4632'), GRIS_BOIS = teinte('#a08f78'), NOIR = teinte('#25272a'), TOLE = teinte('#7f8785'), TOLE_VERTE = teinte('#54705c'),
   BLANC = teinte('#eceae3'), ECORCE = teinte('#978b7b'), ECORCE2 = teinte('#7b6e5f'), COUPE = teinte('#c9ab7c'), LIERRE = teinte('#3f5a2a'), VITRE = teinte('#5b6d72'), ACIER = teinte('#8b9194');
@@ -150,6 +150,15 @@ export const LIEU = {
     for (const z of [-.66, .66]) { m.tige([0, -.1, z], [L - 1, -H - .1, z], .08, .08, PIN2, 4); m.tige([-.1, 1.02, z], [L - 1, .98 - H, z], .055, .055, CLAIR, 4); for (let i = 0; i <= 11; i++) { const x = (L - 1) * i / 11; m.boite(x, y(x) - .5, z, .08, 1.5, .08, PIN); } }
     return m.finir();
   },
+  /** Escalier de bois posé sur le talus, montant vers +x. marches = [début, fin, hauteur] ; lisse grise à gauche en montant, comme sur la photo du poste 7. */
+  escalier(marches, l = 1.3) {
+    const m = maille(), al = hasard(17), z = -l / 2 - .08;
+    marches.forEach(([a, b, y]) => { const c = fonce(CLAIR, .82 + al() * .16); m.boite(a + .03, y - .42, 0, .06, .37, l, fonce(c, .78)); for (let i = 0; i < 2; i++) m.boite(a + (b - a) * (i + .5) / 2, y - .05, 0, (b - a) / 2 - .012, .05, l, fonce(c, .94 + al() * .1)); });
+    const appuis = marches.filter((_, i) => i % 4 === 0 || i === marches.length - 1);
+    for (const [a, , y] of appuis) m.boite(a + .1, y - .7, z, .12, 1.68, .12, fonce(GRIS_BOIS, .8 + al() * .15));
+    for (let i = 1; i < appuis.length; i++) { const [a, , y] = appuis[i - 1], [b, , w] = appuis[i]; m.tige([a, y + .92, z], [b + .2, w + .92, z], .06, .06, fonce(GRIS_BOIS, .9), 4); }
+    return m.finir();
+  },
   /** Petite passerelle plate entre la berge et un ponton. */
   planche(L) { const m = maille(), al = hasard(8); for (let i = 0; i < 6; i++) m.boite(0, 0, -.6 + i * .24, L, .06, .225, fonce(GRIS_BOIS, .85 + al() * .2)); for (const z of [-.75, .75]) m.tige([-L / 2 + .3, -1.4, z], [-L / 2 + .3, .85, z], .07, .06, BRUN); return m.finir(); },
   eolienne() {
@@ -223,6 +232,8 @@ export const DECOR_POSTES = {
   4: { large: 6.5, panneau: [-2.4, 4.6], objets: [['souche', -1.3, -4.4, 0, .3, .35], ['souche', -1, -2.3, 1, .27, .6], ['tronc', -.9, 1.9, 0, .09, .75, 0, 0], ['tronc', -2.4, 5, 0, .42, 11, .03, .15], ['tronc', -2.8, 6.4, .4, .3, 10, .12, .2]], potamot: [[7, -5]], buissons: [[-1.6, -8.5, 3], [-3, -10.5, 4], [-1, 3.2, .7]], joncs: [[-.7, 2.9]], biwy: [-13, -5] },
   5: { large: 5, panneau: [-3, 5.4], objets: [['tronc', -3, 5.8, 0, .25, 10, .06, .1], ['tronc', -3.4, 7, 1.7, .22, 10, .14, 0], ['tronc', -4, -5.4, 0, .22, 11, -.05, .3], ['tronc', -3, -6.6, 1, .2, 11, .06, .4], ['tronc', -2.8, -8.2, 2, .25, 11, .04, .4], ['tronc', -5.6, -3.7, 0, .06, 5, .02, 0]], potamot: [], buissons: [[-.9, -2.7, 1.5], [-2.6, 9, 3], [-1.4, 7.4, 2]], biwy: [-12.5, 5] },
   6: { large: 10, plage: true, objets: [['poteau', -1.5, 3.4, .5], ['table', -8.6, 2.4, .15], ['souche', -1.1, -1.9, 0, .13, .32], ['tronc', -5, 10.5, 0, .22, 11, -.08, .1], ['tronc', -5.4, 11.8, 0, .25, 11, .05, .2], ['tronc', -6.4, 11.2, 0, .2, 10, .03, 0], ['tronc', -5, -10.5, 1.5, .24, 11, .08, 0], ['tronc', -5.4, -12.2, 0, .22, 11, .03, 0]], potamot: [[7, 3], [8, 11], [6, -5]], buissons: [[-1.6, -6.4, 1.5], [-2.2, -9.3, 2.2]], joncs: [[-2.5, -8.4], [-3, -10]], biwy: [-9.5, 8.4] },
+  // poste 7 : escalier sur le talus et zone libre en haut, demandés par Geoffrey ; troncs à gauche du ponton d'après la photo de la fiche
+  7: { large: 3, escalier: .9, zoneLibre: [-14.5, 0, 7], objets: [['tronc', .4, -3, 0, .3, 12, .03, 0], ['tronc', -.2, -3.9, 1, .2, 11, -.04, 0], ['tronc', -.5, -4.6, 2, .28, 12, .05, 0], ['tronc', .1, -5.3, 3, .2, 10, .08, 0]], potamot: [], buissons: [] },
   9: { large: 5, objets: [['souche', -2.6, 3.6, 0, .28, .5], ['table', -6.5, -4.2, .15]], potamot: [], buissons: [[-1.2, 5.5, 1.6]], joncs: [[-1.4, 4.4], [-1.6, 6]], biwy: [-13, -4.5] },
   10: { large: 6, objets: [['tronc', -1.7, -3.6, 0, .25, 10, .05, .1], ['tronc', -1.4, -4.2, 3, .2, 10, .1, .1], ['tronc', -1.9, -4.8, 3.4, .13, 9, .15, 0], ['table', -7.5, 8.6, .4]], potamot: [], buissons: [[-1, 4.2, 1.5], [-3.6, 9.5, 4]], joncs: [[-.6, 3.4], [-.5, 5.2]], biwy: [-6.5, 5.6] },
 };
