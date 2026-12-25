@@ -10,10 +10,10 @@ import {
   WebGLRenderer, WebGLRenderTarget, Scene, PerspectiveCamera, BufferGeometry, BufferAttribute, InstancedBufferGeometry, InstancedBufferAttribute,
   PlaneGeometry, SphereGeometry, ShaderMaterial, Mesh, Matrix4, Vector2, Vector3, TextureLoader, CanvasTexture, DoubleSide, DynamicDrawUsage, OrbitControls,
 } from './three-r188.min.js?v=20261225';
-import { maille, hasard, textureFeuillage, arbreFeuillu, arbreLointain, touffe, village, OBJETS } from './formes.js?v=20261225h';
-import { LIEU, ACCUEIL, DECOR_POSTES, CHEMIN, ACCES, RAMPE, CHEMIN_9_10, ENTREE, TABLIER, enAccueil } from './lieu.js?v=20261225h';
+import { maille, hasard, textureFeuillage, arbreFeuillu, arbreLointain, touffe, village, OBJETS } from './formes.js?v=20261225i';
+import { LIEU, ACCUEIL, DECOR_POSTES, CHEMIN, ACCES, RAMPE, CHEMIN_9_10, ENTREE, TABLIER, enAccueil } from './lieu.js?v=20261225i';
 
-const V = '20261225h';
+const V = '20261225i';
 const $ = id => document.getElementById(id);
 const borne = (v, a, b) => Math.min(b, Math.max(a, v));
 const doux = t => t * t * (3 - 2 * t);
@@ -198,6 +198,7 @@ async function demarrer() {
   const al = hasard(5);
   // D'après les photos : ce qui est dégagé aujourd'hui (postes, accueil, cale), même si le laser y voyait un arbre
   const vides = [[...Object.values(enAccueil(3, -1)), 9], [...Object.values(enAccueil(18, -1)), 5.5], [...Object.values(enAccueil(11, 9)), 3.6], [...Object.values(enAccueil(-9, -6)), 6], [ACCUEIL.sanitaires.x, ACCUEIL.sanitaires.z, 5.2], [-367, -50, 9], [-376, -50, 6], [-388, -45, 5], ...ACCUEIL.saules.map(q => [q[0], q[1], 6]), [-410, -101, 9], [-397, -103, 4.5], [-390, -104.5, 4], [-406, 1, 4], [-408, -9, 6], [-397, 111.5, 3], [-405, 111, 3]];
+  for (const p of postes) { const d = DECOR_POSTES[p.id] || {}; if (d.zoneLibre) { const [f, c, ray] = d.zoneLibre, q = local(p, f, c); vides.push([q.x, q.z, ray + .5]); } if (d.escalier) for (const f of [-2, -5, -8]) { const q = local(p, f, d.escalier); vides.push([q.x, q.z, 2.2]); } }
   {
     const garde = A.x.map((x, i) => { const z = A.z[i]; return auChemin(x, z) > 2.3 && !vides.some(([a, b, r]) => Math.hypot(x - a, z - b) < r) && !postes.some(p => { const d = DECOR_POSTES[p.id]; if (!d) return false; const f = (x - p.bord.x) * p.dx + (z - p.bord.z) * p.dz, c = -(x - p.bord.x) * p.dz + (z - p.bord.z) * p.dx; return f > -14 && f < 9 && Math.abs(c) < d.large; }); });
     for (const k of Object.keys(A)) A[k] = A[k].filter((_, i) => garde[i]);
@@ -279,7 +280,12 @@ async function demarrer() {
     const d = DECOR_POSTES[p.id]; if (!d) continue; const pose = (nom, [f, c], cap, ...o) => { const q = local(p, f, c); return auSol(nom, q.x, q.z, p.cap + cap, ...o); };
     for (const [nom, f, c, cap, ...o] of d.objets) pose(nom, [f, c], cap, ...o);
     d.potamot.forEach((t, i) => { const q = local(p, ...t); poser(forme('potamot', 9, 4, tactile ? 260 : 520, i + 3), q.x, T.lac + .025, q.z, p.cap + 1.57); });
-    pose('biwy', d.biwy, Math.sign(-d.biwy[1]) * .5);
+    if (d.escalier) {      // des marches de 30 cm qui épousent le talus, du bord du ponton jusqu'en haut
+      const c = d.escalier, y = f => { const a = local(p, f, c - .6), b = local(p, f, c + .6); return Math.max(sol(a.x, a.z), sol(b.x, b.z)); }, bas = p.oeil.y - OEIL, marches = [];
+      for (let f = -1.2, h = bas; f > -12; f -= .3) { const v = Math.max(y(f), y(f - .15), y(f - .3)) + .08; if (v < h + .06) break; h = v; marches.push([-1.2 - f, -.9 - f, h]); }
+      const q = local(p, -1.2, c); poser(forme('escalier', marches), q.x, 0, q.z, p.cap + Math.PI);
+    }
+    if (d.biwy) pose('biwy', d.biwy, Math.sign(-d.biwy[1]) * .5);
     if (d.panneau) { const tronc = d.objets.filter(o => o[0] === 'tronc' || o[0] === 'saule').sort((a, b) => Math.hypot(a[1] - d.panneau[0], a[2] - d.panneau[1]) - Math.hypot(b[1] - d.panneau[0], b[2] - d.panneau[1]))[0], ray = tronc[0] === 'saule' ? .34 : tronc[4] * 1.45, q = local(p, tronc[1], tronc[2]), a = Math.atan2(p.oeil.z - q.z, p.oeil.x - q.x); panneau(`POSTE ${p.id}`, q.x + Math.cos(a) * (ray + .03), Math.max(sol(q.x, q.z) + 1.75, p.oeil.y - .7), q.z + Math.sin(a) * (ray + .03), p.oeil); }
   }
   {
@@ -311,7 +317,7 @@ async function demarrer() {
     const tache = (x, z, r, c, force = 1) => { const d = g.createRadialGradient(X(x), Z(z), 0, X(x), Z(z), r * 2); d.addColorStop(0, `rgba(${c},${force})`); d.addColorStop(.6, `rgba(${c},${force * .8})`); d.addColorStop(1, `rgba(${c},0)`); g.fillStyle = d; g.fillRect(X(x - r), Z(z - r), r * 4, r * 4); };
     const trait = (pts, l, c) => { g.beginPath(); pts.forEach(([x, z]) => g.lineTo(X(x), Z(z))); g.lineWidth = l * 2; g.lineCap = g.lineJoin = 'round'; g.strokeStyle = c; g.stroke(); };
     const R = '255,0,0', V = '0,255,0', B = '0,0,255';
-    for (const p of postes) { const d = DECOR_POSTES[p.id]; if (!d) continue; for (const [f, r] of [[-3, 1], [-8, 1.15], [-12.5, 1.1]]) { const q = local(p, f, 0); tache(q.x, q.z, d.large * r * 1.25, R, .62); tache(q.x, q.z, d.large * r * 1.5, B, .9); } if (d.plage) for (const c of [-7, 0, 7]) { const q = local(p, -1.5, c); tache(q.x, q.z, 6, R, .8); } }
+    for (const p of postes) { const d = DECOR_POSTES[p.id]; if (!d) continue; if (d.zoneLibre) { const [f, c, r] = d.zoneLibre, q = local(p, f, c); tache(q.x, q.z, r * 1.35, B); tache(q.x, q.z, r * 1.15, R, .5); continue; } for (const [f, r] of [[-3, 1], [-8, 1.15], [-12.5, 1.1]]) { const q = local(p, f, 0); tache(q.x, q.z, d.large * r * 1.25, R, .62); tache(q.x, q.z, d.large * r * 1.5, B, .9); } if (d.plage) for (const c of [-7, 0, 7]) { const q = local(p, -1.5, c); tache(q.x, q.z, 6, R, .8); } }
     for (const [x, z, r] of [[-367, -50, 13], [-352, -40, 11], [-376, -54, 11], [-390, -50, 11], [-355, -56, 10], [-370, -66, 9]]) tache(x, z, r * 1.3, B);
     trait(ACCUEIL.chemin, 2.9, 'rgb(0,235,0)'); const boite = (u0, n0, u1, n1) => { g.beginPath(); for (const [u, n] of [[u0, n0], [u1, n0], [u1, n1], [u0, n1]]) { const q = enAccueil(u, n); g.lineTo(X(q.x), Z(q.z)); } g.closePath(); g.fillStyle = `rgb(${V})`; g.fill(); }; boite(-6, -2.1, 13.5, 3.2); boite(5.6, -3.4, 14, -2);
     for (const [x, z, r] of [[-374, -60, 6], [-384, -46, 7], [-357, -46, 7]]) tache(x, z, r, R, .5);
@@ -363,7 +369,7 @@ async function demarrer() {
   camping.forEach(o => { o.visible = false; });
   // Ce que Geoffrey a placé lui-même dans l'admin (« 🌿 Décor ») et qui se voit hors de l'eau
   (async () => {
-    const [{ lireDecor }, { lirePublic }] = await Promise.all([import('../carte-3d/decor.js?v=20261225m'), import('../carte-3d/clients.js?v=20261225h')]);
+    const [{ lireDecor }, { lirePublic }] = await Promise.all([import('../carte-3d/decor.js?v=20261225m'), import('../carte-3d/clients.js?v=20261225i')]);
     for (const e of lireDecor((await lirePublic('decor')).liste)) {
       const c = gps(e.a, e.o), cap = e.r * Math.PI / 180;
       if (e.t === 'ponton') poser(forme('pontonFlottant', e.k), c.x, T.lac, c.z, cap).userData.ponton = { L: e.k, cap };
