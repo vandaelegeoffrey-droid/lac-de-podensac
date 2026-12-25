@@ -18,8 +18,9 @@ const V = (x, y, z) => new Vector3(x, y, z);
 const borne = (v, a, b) => Math.min(b, Math.max(a, v)), doux = (a, b, v) => { const q = borne((v - a) / (b - a), 0, 1); return q * q * (3 - 2 * q); };
 
 // ── Formes. `donnee.x` : matière, voir TEINTES ──────────────────
-const MAT = { coque: 1, alu: 2, peau: 3, kaki: 4, bleu: 5, pantalon: 6, casquette: 7, carbone: 8, seau: 9, noir: 10, blanc: 11, rouge: 12, vert: 13, plomb: 14, bouillette: 15, rose: 16, acier: 17, tresse: 18 };
-const TEINTES = [[1, 0, 1], [.20, .31, .22], [.66, .69, .70], [.80, .58, .44], [.33, .36, .20], [.15, .24, .40], [.17, .17, .16], [.55, .20, .12], [.07, .07, .08], [.88, .47, .12], [.06, .06, .065], [.80, .82, .80], [.95, .12, .08], [.15, .95, .30], [.30, .29, .22], [.48, .25, .11], [.96, .38, .52], [.62, .64, .66], [.33, .27, .15]];
+const MAT = { coque: 1, alu: 2, peau: 3, kaki: 4, bleu: 5, pantalon: 6, casquette: 7, carbone: 8, seau: 9, noir: 10, blanc: 11, rouge: 12, vert: 13, plomb: 14, bouillette: 15, rose: 16, acier: 17, tresse: 18, colvert: 19, gris: 20, marron: 21, bec: 22, orange: 23, cane: 24, azur: 25, toile: 26, waders: 27, argent: 28 };
+const TEINTES = [[1, 0, 1], [.20, .31, .22], [.66, .69, .70], [.80, .58, .44], [.33, .36, .20], [.15, .24, .40], [.17, .17, .16], [.55, .20, .12], [.07, .07, .08], [.88, .47, .12], [.06, .06, .065], [.80, .82, .80], [.95, .12, .08], [.15, .95, .30], [.30, .29, .22], [.48, .25, .11], [.96, .38, .52], [.62, .64, .66], [.33, .27, .15],
+  [.04, .30, .17], [.66, .66, .62], [.34, .17, .10], [.80, .68, .16], [.93, .43, .08], [.47, .35, .22], [.03, .45, .68], [.25, .40, .32], [.36, .36, .27], [.85, .90, .90]];
 /** Volume de révolution allongé : `profil` = [position le long de l'axe, rayon], aplati de `ez` sur le côté. */
 function tour(m, code, a, b, profil, cotes = 10, ez = 1) {
   const T = b.clone().sub(a), L = T.length(); T.normalize(); const A = V(Math.abs(T.y) > .8 ? 1 : 0, Math.abs(T.y) > .8 ? 0 : 1, 0); A.addScaledVector(T, -A.dot(T)).normalize(); const B = V(0, 0, 0).crossVectors(T, A), k0 = m.nb;
@@ -48,13 +49,13 @@ function coque(m, L, large, bas, haut, dehors, dedans, z0 = 0) {
   for (let c = 1; c < C; c++) m.face(D[0], D[c], D[c + 1]); m.marquer(k, dehors);
 }
 /** Pêcheur assis, tourné vers +z ; `bras` : lesquels dessiner (-1, 1). */
-function pecheur(m, x, z, veste, bras, mains) {
+function pecheur(m, x, z, veste, bras, mains, assis = true) {
   tour(m, veste, V(x, .32, z), V(x, .98, z + .04), [[0, .17], [.3, .185], [.7, .2], [.92, .15], [1, .06]], 12, 1.25);
   tour(m, MAT.peau, V(x, .94, z + .04), V(x, 1.04, z + .05), [[0, .06], [1, .055]], 8);
   boule(m, MAT.peau, x, 1.14, z + .06, .115, 12, 1.12);
   tour(m, MAT.casquette, V(x, 1.17, z + .055), V(x, 1.3, z + .05), [[0, .122], [.4, .118], [.8, .08], [1, .002]], 12);
   tour(m, MAT.casquette, V(x, 1.175, z + .1), V(x, 1.165, z + .28), [[0, .1], [.6, .09], [1, .02]], 10, .16);
-  for (const s of [-1, 1]) membre(m, MAT.pantalon, [V(x + s * .1, .36, z), V(x + s * .13, .4, z + .3), V(x + s * .13, .22, z + .38), V(x + s * .13, .05, z + .36)], [.095, .085, .07, .06]);
+  if (assis) for (const s of [-1, 1]) membre(m, MAT.pantalon, [V(x + s * .1, .36, z), V(x + s * .13, .4, z + .3), V(x + s * .13, .22, z + .38), V(x + s * .13, .05, z + .36)], [.095, .085, .07, .06]);
   for (const s of bras) membre(m, veste, [V(x + s * .22, .9, z + .03), V(x + s * .27, .68, z + .12), V(mains[0] + s * .04, mains[1], mains[2])], [.07, .06, .045]);
 }
 const EPAULE = [.95, .92, -.02], BOUT_CANNE = V(-.55, 1.75, 3.1), LANCE = V(.95, .55, .9);
@@ -109,7 +110,7 @@ const DEHORS = `uniform float uT; vec3 dehors(vec3 w){ if(w.y<=-.01) return w; f
 const SOLIDE = (extra = '') => ({ v: `attribute vec2 donnee; ${extra ? 'attribute vec3 ton;' : ''} varying vec3 vP,vN,vC; varying float vM,vH,vL; ${DEHORS} uniform vec3 uTeintes[${TEINTES.length}];
   void main(){ mat4 mo=modelMatrix*instanceMatrix; vec4 w=mo*vec4(position,1.); vH=w.y; vN=normalize(mat3(mo)*normal); vM=donnee.x; vL=position.x*7.+position.y*11.+position.z*9.; vC=${extra || 'uTeintes[int(donnee.x+.5)]'}; vP=dehors(w.xyz); gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.); }` });
 const FOND_SOLIDE = (glsl, exag) => `uniform float uT,uCamProf; varying vec3 vP,vN,vC; varying float vM,vH,vL; ${glsl}
-  void main(){ vec3 n=normalize(vN), v=vP-cameraPosition, c=vC; float r=length(v); if(dot(n,v)>0.) n=-n; c*=.86+.28*bruit(vec2(vL,vL*.37)*1.7);
+  void main(){ vec3 n=normalize(vN), v=vP-cameraPosition, c=vC; float r=length(v); if(dot(n,v)>0.){ if(vM>1.5&&vM<2.5||vH>0.&&vM<1.5) discard; n=-n; } c*=.86+.28*bruit(vec2(vL,vL*.37)*1.7);
     float feu=step(11.5,vM)*step(vM,13.5); float l=.5+.5*max(0.,n.y*.7+.3)+.12*max(0.,-n.y)+(vM>1.5&&vM<2.5||vM>16.5&&vM<17.5?.35:.12)*pow(max(0.,dot(reflect(v/r,n),normalize(vec3(.2,.9,.2)))),12.); c*=mix(l,1.5,feu);
     if(vH<0.) c*=exp(vP.y/${exag.toFixed(1)}*vec3(.13,.05,.065)*.6);
     else { float rid=bruit(vP.xz*2.2+uT*.6)*.5+bruit(vP.xz*5.-uT*.8)*.5; c=mix(c*1.15,vec3(.62,.82,.74),.1+.24*rid+.25*smoothstep(.4,.1,v.y/r)); }
@@ -268,3 +269,6 @@ export function creerPeche({ sol, mat, glsl, exag, postes, circuit, tactile }) {
     },
   };
 }
+
+// Repris par la vie en surface (surface.js)
+export { V, MAT, TEINTES, borne, doux, tour, boule, membre, pecheur, scelleBarque, SOLIDE, FOND_SOLIDE, NUAGE_V, NUAGE_F };
