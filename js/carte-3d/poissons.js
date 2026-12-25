@@ -42,10 +42,11 @@ const FORMES = {
   sandre: { coupe: [[.5, .003, -.012, .01], [.488, .015, -.026, .022], [.45, .029, -.04, .032], [.37, .052, -.054, .042], [.25, .082, -.07, .052], [.1, .088, -.076, .052], [-.05, .078, -.07, .044], [-.18, .058, -.054, .032], [-.29, .038, -.036, .019], [-.37, .032, -.03, .011]], oeil: [.41, .025, .021],
     nageoires: [queue([[.134, .1], [.13, .078], [.108, .038], [.086, 0], [.106, -.036], [.128, -.076], [.132, -.098]]), impaire('dorsale', 1, .205, -.01, [[.19, .05], [.155, .082], [.11, .092], [.06, .078], [.015, .05], [-.02, .02]], 13),
       impaire('dorsale2', 2, -.04, -.22, [[-.065, .072], [-.11, .072], [-.165, .054], [-.215, .034], [-.245, .012]], 15), impaire('anale', 3, -.09, -.18, [[-.122, .07], [-.155, .07], [-.195, .046], [-.21, .014]], 9), paire('pect', .22, -.45, .11, .5, .7, .045), paire('ventrale', .165, -.96, .11, .8, .7, .03, 7)] },
-  silure: { coupe: [[.5, .002, -.008, .03], [.492, .016, -.02, .054], [.47, .032, -.036, .074], [.4, .05, -.05, .086], [.3, .062, -.062, .082], [.18, .064, -.074, .064], [.04, .055, -.072, .046], [-.12, .045, -.055, .032], [-.28, .034, -.036, .019], [-.41, .024, -.026, .009]], oeil: [.445, .03, .009],
-    nageoires: [queue([[.045, .05], [.075, .042], [.09, .02], [.093, 0], [.09, -.02], [.075, -.042], [.045, -.052]], 14, .006), impaire('dorsale', 2, .17, .13, [[.152, .052], [.13, .056], [.112, .036], [.108, .012]], 5),
-      impaire('anale', 3, .02, -.4, [[-.01, .034], [-.08, .05], [-.18, .052], [-.28, .046], [-.37, .036], [-.42, .02]], 34), paire('pect', .27, -.6, .12, .35, .8, .07), paire('ventrale', .06, -.96, .07, .7, .8, .03, 8)],
-    barbes: [[.475, .012, .06, -.24, .035], [.46, -.034, .03, .03, .06], [.45, -.036, .045, .04, .05]] },
+  // Silure : tête large et plate, ventre rond, arrière comprimé bordé par l'anale jusqu'à la queue. Coupe reprise dans outils/silure.py
+  silure: { coupe: [[.5, -.006, -.0065, .046], [.494, .017, -.03, .068], [.475, .031, -.045, .085], [.43, .044, -.057, .096], [.37, .055, -.066, .096], [.3, .064, -.078, .088], [.2, .069, -.09, .073], [.08, .064, -.087, .056], [-.05, .054, -.067, .04], [-.18, .045, -.05, .028], [-.3, .035, -.037, .018], [-.41, .024, -.026, .009]], oeil: [.438, .028, .008],
+    nageoires: [queue([[.03, .042], [.062, .045], [.084, .032], [.092, .008], [.092, -.016], [.082, -.04], [.058, -.054], [.02, -.052]], 16, .006), impaire('dorsale', 2, .175, .14, [[.16, .04], [.138, .05], [.12, .036], [.115, .012]], 5),
+      impaire('anale', 3, .01, -.405, [[-.02, .032], [-.09, .05], [-.18, .054], [-.28, .05], [-.37, .044], [-.43, .03]], 40), paire('pect', .265, -.62, .105, .3, 1, .06, 11), paire('ventrale', .035, -.96, .062, .7, .9, .03, 8)],
+    barbes: [[.462, .012, .078, .24, .06, .1], [.445, -.05, .03, .03, .05], [.425, -.056, .052, .045, .045]] },
   esturgeon: { coupe: [[.5, .003, -.004, .007], [.45, .014, -.014, .02], [.39, .028, -.024, .034], [.31, .05, -.036, .046], [.18, .066, -.046, .052], [.02, .064, -.046, .048], [-.13, .05, -.038, .036], [-.27, .032, -.024, .02], [-.38, .022, -.012, .009]], oeil: [.385, .012, .008], ecussons: 11,
     nageoires: [queue([[.165, .128], [.125, .072], [.08, .024], [.056, -.018], [.062, -.052], [.066, -.084], [.05, -.092]], 18, -.012), impaire('dorsale', 2, -.2, -.292, [[-.245, .068], [-.268, .062], [-.292, .038], [-.318, .01]], 12),
       impaire('anale', 3, -.24, -.3, [[-.278, .056], [-.3, .052], [-.32, .03], [-.328, .01]], 8), paire('pect', .28, -.7, .135, .3, .7, .05), paire('ventrale', -.1, -.9, .075, .55, .7, .03, 8)], barbes: [[.44, -.016, .008, .0, .035], [.44, -.016, .014, .0, .035]] },
@@ -80,7 +81,7 @@ export const ESPECES = {
 };
 
 // Robe et silhouette des habitants : celles de vrais poissons du lac (outils/prises.py). Les autres espèces sont dessinées.
-export const MODELES = { lineaire: 16, miroir: 7, commune: 3, perche: 22, bass: 23, brochet: 'brochet', sandre: 10, baeri: 6, noir: 20 };
+export const MODELES = { lineaire: 16, miroir: 7, commune: 3, perche: 22, bass: 23, brochet: 'brochet', silure: 'silure', sandre: 10, baeri: 6, noir: 20 };
 
 // Groupes de poissons par type de lieu : [espèce, nombre, hauteur au-dessus du fond (m), rayon (m)]
 export const PEUPLEMENT = {
@@ -196,9 +197,13 @@ function nageoires(C, F, motif, coupe, large, peau, sauf = new Set()) {
     const o = C.p.length / 3; som.forEach(v => C.pt(v, u, 0, .8));
     for (let k = 1; k < 5; k++) C.ix.push(o, o + k, o + k % 4 + 1);
   }
-  (F.barbes || []).forEach(([x, y, z, dx, dy]) => {
-    const d = ventre(x) - lire(type, x, 2), ep = Math.max(.0016, Math.hypot(dx, dy) * .035);
-    for (const c of [-1, 1]) C.nappe(3, 7, (s, t) => {  // tube effilé, arqué
+  (F.barbes || []).forEach(([x, y, z, dx, dy, large = 0]) => {      // `large` : long barbillon qui s'écarte avant de filer vers l'arrière
+    const d = ventre(x) - lire(type, x, 2), ep = large ? .0046 : Math.max(.0016, Math.hypot(dx, dy) * .035);
+    for (const c of [-1, 1]) C.nappe(large ? 6 : 3, large ? 16 : 7, (s, t) => {  // tube effilé, arqué
+      if (large) {
+        const a = s * Math.PI * 2, r = ep * (1 - .82 * t), e = Math.min(1, t * 1.5), z0 = z + large * Math.sin(e * Math.PI / 2);
+        return C.pt([x + .016 * Math.sin(Math.min(1, t * 2.5) * Math.PI) - dx * t * t + Math.cos(a) * r * .7, y + d + .018 * Math.sin(t * Math.PI) - dy * t * t + Math.sin(a) * r, (z0 + Math.cos(a) * r * .7) * c], peau(x, melange(ventre(x), dos(x), .8)), 3, 0, [s, t, 0, c]);
+      }
       const a = s * Math.PI * 2, r = ep * (1 - .85 * t), px = x - dx * t, py = y + d - dy * t * (dx < 0 ? t : 1);
       C.pt([px + Math.cos(a) * r, py + (dx < 0 ? .02 * Math.sin(t * Math.PI) : 0) + Math.sin(a) * r, (z * (1 + .8 * Math.sin(t * 1.5)) + Math.sin(a) * r) * c], peau(x, melange(ventre(x), dos(x), .3)), 3, 0, [s, t, 0, c]);
     });
@@ -314,7 +319,7 @@ const NAGEOIRE = `
   vec3 membrane(vec3 ch, out float op){
     int code=int(vF+.5), m=code/100, role=code-m*100-40; float n=vA.z, s=vA.x, t=vA.y, x=s*n, w=fwidth(x), net=1.-smoothstep(.35,.9,w);
     float d=abs(fract(x)-.5)*2., d2=abs(fract(x*2.+.5)-.5)*2.;
-    float frange=(role==1?.26:.075)*d*d+.05*h21(vec2(floor(x),7.)); if(net>.01&&t>1.-frange*net) discard;
+    float frange=(role==1?.26:m==8?.02:.075)*d*d+.05*h21(vec2(floor(x),7.)); if(net>.01&&t>1.-frange*net) discard;
     float rayon=mix(1.-smoothstep(.12,.5,d), 1.-smoothstep(.2,.7,d2), smoothstep(.45,.75,t)*(role==1?0.:1.)); rayon=mix(.4,rayon,net);
     vec3 c; vec2 g=vec2(x,t*7.); float tache=0.;
     if(m==6){ // brochet : jaune orangé, marbrures brun noir en travers des rayons
@@ -328,7 +333,7 @@ const NAGEOIRE = `
     else if(m==7){ // sandre : gris translucide, rangées de points noirs
       c=role>2?vec3(.74,.74,.66):vec3(.52,.55,.48); if(role<3){ float r=length(vec2(d*.55,fract(t*(role==0?5.:6.))-.5)); tache=1.-smoothstep(.2,.34,r); c=mix(c,vec3(.10,.11,.10),tache*.85*step(.06,t)); } }
     else if(m==5){ c=mix(vec3(.46,.48,.26),vec3(.30,.32,.20),t); if(role>3) c=vec3(.62,.60,.36); c*=.85+.3*bruit(g*vec2(.8,1.)); }
-    else if(m==8){ c=vec3(.27,.26,.25)*(.65+.8*bruit(g*vec2(.35,.7))); }
+    else if(m==8){ float b=bruit(g*vec2(.6,1.1)+3.)*.65+bruit(g*vec2(1.7,2.6))*.35; c=mix(vec3(.15,.14,.11),vec3(.50,.44,.29),smoothstep(.45,.75,b)*(role>2?1.:.75)); }      // silure : brun noir marbré de jaune
     else if(m==9){ c=mix(ch*.9,ch*1.1+.05,smoothstep(.55,1.,t)); }
     else if(m==3){ c=mix(ch,vec3(.96,.93,.88),smoothstep(.05,.75,t)*BLANC); }
     else if(m==10){ c=mix(vec3(.42,.39,.28),vec3(.30,.28,.22),t); }

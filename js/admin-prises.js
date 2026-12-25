@@ -79,7 +79,7 @@
     };
     function reformer() { if (vue && !attend) attend = setTimeout(() => { attend = 0; vue.former(modele()); }, 60); }
     c.addEventListener('input', reformer);
-    Promise.all([import('./carte-3d/apercu.js?v=20261225d'), import('./carte-3d/clone.js?v=20261225d'), texture]).then(async ([m, cl, peau]) => {
+    Promise.all([import('./carte-3d/apercu.js?v=20261225y'), import('./carte-3d/clone.js?v=20261225y'), texture]).then(async ([m, cl, peau]) => {
       outil3d = cl; const v = m.creerApercu(toile); if (!v || !peau) throw new Error('3D indisponible');
       await v.montrer(null, peau, modele()); vue = v; reformer();
     }).catch(e => { console.warn('[Prises] aperçu 3D', e.message); aide.textContent = 'L\'aperçu 3D ne marche pas sur cet appareil.'; });

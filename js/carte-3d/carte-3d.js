@@ -10,7 +10,7 @@ import {
   Vector2, Mesh, InstancedMesh, InstancedBufferAttribute, Points, Vector3, Matrix4, Quaternion, Euler,
   CatmullRomCurve3, DoubleSide, BackSide, SphereGeometry, OrbitControls, TextureLoader,
 } from './three-r188.min.js?v=20261224e';
-import { ESPECES, PEUPLEMENT, NOMS_LIEUX, MODELES, reglages, GLSL_BRUIT, trouverLieux, fabriquerPoisson, SOMMET_POISSON, couleurPoisson, fabriquerPrise, SOMMET_PRISE, couleurPrise } from './poissons.js?v=20261224n';
+import { ESPECES, PEUPLEMENT, NOMS_LIEUX, MODELES, reglages, GLSL_BRUIT, trouverLieux, fabriquerPoisson, SOMMET_POISSON, couleurPoisson, fabriquerPrise, SOMMET_PRISE, couleurPrise } from './poissons.js?v=20261225y';
 import { chargerRelief, couleurProf } from './relief.js?v=20261224f';
 import { NOMS, presDe, mesPrises, lireLac, lireImage, lirePublic } from './clients.js?v=20261225d';
 import { lireDecor, CASE_ESSAI } from './decor.js?v=20261225m';
@@ -22,7 +22,7 @@ import { creerPeche, PECHE } from './peche.js?v=20261225x';
 import { creerSurface, SURFACE } from './surface.js?v=20261225x';
 import { creerRepas, CARNASSIERS } from './repas.js?v=20261225x';
 import { creerLimites } from './limites.js?v=20261225n';
-import { silhouette, gabarit, remodeler } from './clone.js?v=20261225d';
+import { silhouette, gabarit, remodeler } from './clone.js?v=20261225y';
 import { PRISES, GROSSIR, faits } from './prises.js?v=20261224n';
 
 const $ = id => document.getElementById(id);
@@ -1162,7 +1162,7 @@ async function demarrer() {
 }
 
 async function lire(nom) {
-  const r = await fetch(new URL(nom + '?v=20261224l', import.meta.url));
+  const r = await fetch(new URL(nom + '?v=20261225y', import.meta.url));
   if (!r.ok) throw new Error(nom + ' : HTTP ' + r.status);
   return r;
 }
