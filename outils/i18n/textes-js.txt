@@ -217,7 +217,8 @@ Pêcheur
 Un pêcheur
 Près du poste {}
 Près de {}
-Cette photo ne s'ouvre pas. Essayez avec une photo au format JPG ou PNG.
+Cette photo ne s'ouvre pas. Essayez avec une photo au format JPG, PNG ou HEIC.
+Photo d'iPhone (HEIC) : conversion en cours, quelques secondes…
 Choisissez aussi l'espèce : elle donne la forme du clone.
 Touchez le bout du nez du poisson.
 Touchez maintenant l'endroit où le corps finit et où la nageoire de la queue commence.
