@@ -1249,7 +1249,7 @@
       <div class="admin-nav__right">
         <span class="admin-user" id="admin-user-email"></span>
         <button type="button" id="admin-install-btn" onclick="installAdminApp()" style="display:none;font-size:0.75rem;padding:4px 8px;border-radius:6px;border:1px solid #3d8a80;background:#3d8a80;color:#fff;cursor:pointer;white-space:nowrap;">📲 Installer l'appli</button>
-        <span id="admin-version" title="Version de l'admin chargée" style="font-size:0.68rem;opacity:0.6;white-space:nowrap;">v 2026-12-24 · 18h10</span>
+        <span id="admin-version" title="Version de l'admin chargée" style="font-size:0.68rem;opacity:0.6;white-space:nowrap;">v 2026-12-25 · 11h30</span>
         <button class="btn-logout" id="messages-btn" onclick="openMessagesModal()">✉️ Messages<span id="messages-badge" style="display:none;margin-left:5px;background:#d64541;color:#fff;border-radius:10px;padding:0 6px;font-size:0.7rem;font-weight:700;"></span></button>
         <button class="btn-logout" id="prises-btn" onclick="openPrisesModal()">🐟 Prises<span id="prises-badge" style="display:none;margin-left:5px;background:#d64541;color:#fff;border-radius:10px;padding:0 6px;font-size:0.7rem;font-weight:700;"></span></button>
         <button class="btn-logout" id="clients-btn" onclick="openClientsModal()">👤 Clients</button>
@@ -1869,8 +1869,8 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
-  <script src="js/firebase-config.js?v=20261212"></script>
-  <script src="js/postes.js?v=20261214g"></script>
+  <script src="js/firebase-config.js?v=20261225"></script>
+  <script src="js/postes.js?v=20261225"></script>
   <script src="js/tarifs.js?v=20261224"></script>
   <script src="js/partenaires.js?v=20261212"></script>
   <script src="js/copie-locale.js?v=20261222"></script>
@@ -3221,17 +3221,9 @@
   // ── CARTE D'OCCUPATION ────────────────────────────────────────
   // Positions des emplacements relevées sur la carte Google My Maps du lac
   // (les postes de pêche ont leurs coordonnées dans js/postes.js).
-  const ADM_MAP_CC = {
-    1:[44.6524227,-0.3490575], 2:[44.6525172,-0.3494337], 3:[44.6525698,-0.3497716],
-    4:[44.6526929,-0.3501338], 5:[44.6529141,-0.3507157], 6:[44.6531932,-0.3515905],
-    7:[44.6532648,-0.3520907], 8:[44.6535816,-0.3521162], 9:[44.6537329,-0.3523273],
-    10:[44.6538031,-0.3524053],
-  };
-  const ADM_MAP_TENTE = {
-    1:[44.654266,-0.3528468], 2:[44.6538658,-0.3523151], 3:[44.6534882,-0.3519702], 4:[44.6533151,-0.3522486], 5:[44.6530298,-0.3510734],
-  };
+  const ADM_MAP_CC = EMPLACEMENTS.campingcar, ADM_MAP_TENTE = EMPLACEMENTS.tente;   // js/postes.js
   const ADM_MAP_BATEAUX = { 'Martin Pêcheur':[44.6536274,-0.3513789], 'Pic Vert':[44.6537893,-0.3516407] };
-  const ADM_MAP_BARQUES = [44.6534036,-0.3512225];
+  const ADM_MAP_BARQUES = EMPLACEMENTS.barques;
   const ADM_MAP_COLORS = { free:'#2e9d5b', depart:'#2e9d5b', busy:'#d64541', pending:'#e0a100' };
   let admMap = null, admMapLayer = null, admMapFitted = false, admLeafletPromise = null;
 
@@ -7128,16 +7120,16 @@ match /cartesCadeaux/{carteId} {
   }
   async function publishOccupation() {
     if (!auth.currentUser || !Array.isArray(allReservations) || !allReservations.length) return;
-    const postes = LacDB.computeOccupation(allReservations);
-    const json = _occCanon(postes);
+    const postes = LacDB.computeOccupation(allReservations), autres = LacDB.computeAutres(allReservations, getResDates);
+    const json = _occCanon(postes) + _occCanon(autres);
     if (json === _occLastJson) return;
     const ref = db.collection('public').doc('occupation');
     try {
       if (_occLastJson === null) {
         const cur = await ref.get();
-        if (cur.exists && _occCanon(cur.data().postes || {}) === json) { _occLastJson = json; return; }
+        if (cur.exists && _occCanon(cur.data().postes || {}) + _occCanon(cur.data().autres || {}) === json && cur.data().autres) { _occLastJson = json; return; }
       }
-      await ref.set({ postes, maj: firebase.firestore.FieldValue.serverTimestamp() });
+      await ref.set({ postes, autres, maj: firebase.firestore.FieldValue.serverTimestamp() });
       _occLastJson = json;
     } catch (err) {
       console.warn('[Occupation]', err.code, err.message);

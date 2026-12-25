@@ -263,3 +263,19 @@ window.LAC_ZOOM     = LAC_ZOOM;
 window.TARIFS_NUITS = TARIFS_NUITS;
 window.TARIF_JOUR   = TARIF_JOUR;
 window.TARIF_DEMI   = TARIF_DEMI;
+
+// Emplacements camping et départ des barques, relevés sur la carte My Maps du lac.
+// Utilisés par la carte de l'admin et celle du site (js/carte-live.js).
+const EMPLACEMENTS = {
+  campingcar: {
+    1:[44.6524227,-0.3490575], 2:[44.6525172,-0.3494337], 3:[44.6525698,-0.3497716],
+    4:[44.6526929,-0.3501338], 5:[44.6529141,-0.3507157], 6:[44.6531932,-0.3515905],
+    7:[44.6532648,-0.3520907], 8:[44.6535816,-0.3521162], 9:[44.6537329,-0.3523273],
+    10:[44.6538031,-0.3524053],
+  },
+  tente: {
+    1:[44.654266,-0.3528468], 2:[44.6538658,-0.3523151], 3:[44.6534882,-0.3519702], 4:[44.6533151,-0.3522486], 5:[44.6530298,-0.3510734],
+  },
+  barques: [44.6534036,-0.3512225],
+};
+window.EMPLACEMENTS = EMPLACEMENTS;
