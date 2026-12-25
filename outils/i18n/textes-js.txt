@@ -335,3 +335,9 @@ Vif et nerveux
 Lent et énorme
 Tranquille, au ras du fond
 Réserver ce poste
+Miam !
+Repas : {}
+Bouillette
+Trop gros pour vous !
+Touchez un petit poisson pour le croquer
+Touchez une écrevisse ou une bouillette pour la manger

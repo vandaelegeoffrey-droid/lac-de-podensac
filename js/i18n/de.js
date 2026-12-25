@@ -335,5 +335,11 @@ window.LAC_TEXTES = {
 "Vif et nerveux": "Flink und nervös",
 "Lent et énorme": "Langsam und riesig",
 "Tranquille, au ras du fond": "Ruhig, dicht am Grund",
-"Réserver ce poste": "Diesen Platz buchen"
+"Réserver ce poste": "Diesen Platz buchen",
+"Miam !": "Lecker!",
+"Repas : {}": "Gefressen: {}",
+"Bouillette": "Boilie",
+"Trop gros pour vous !": "Zu groß für Sie!",
+"Touchez un petit poisson pour le croquer": "Tippen Sie einen kleinen Fisch an, um ihn zu fressen",
+"Touchez une écrevisse ou une bouillette pour la manger": "Tippen Sie einen Krebs oder ein Boilie an, um es zu fressen"
 };

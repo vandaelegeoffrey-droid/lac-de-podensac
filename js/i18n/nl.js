@@ -335,5 +335,11 @@ window.LAC_TEXTES = {
 "Vif et nerveux": "Vlug en nerveus",
 "Lent et énorme": "Traag en enorm",
 "Tranquille, au ras du fond": "Rustig, vlak boven de bodem",
-"Réserver ce poste": "Deze stek reserveren"
+"Réserver ce poste": "Deze stek reserveren",
+"Miam !": "Mjam!",
+"Repas : {}": "Gegeten: {}",
+"Bouillette": "Boilie",
+"Trop gros pour vous !": "Te groot voor u!",
+"Touchez un petit poisson pour le croquer": "Tik op een klein visje om het op te eten",
+"Touchez une écrevisse ou une bouillette pour la manger": "Tik op een rivierkreeft of een boilie om die op te eten"
 };

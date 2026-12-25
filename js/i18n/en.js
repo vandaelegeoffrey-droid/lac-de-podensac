@@ -334,5 +334,11 @@ window.LAC_TEXTES = {
 "Vif et nerveux": "Quick and nervy",
 "Lent et énorme": "Slow and enormous",
 "Tranquille, au ras du fond": "Calm, close to the bottom",
-"Réserver ce poste": "Book this swim"
+"Réserver ce poste": "Book this swim",
+"Miam !": "Yum!",
+"Repas : {}": "Meals: {}",
+"Bouillette": "Boilie",
+"Trop gros pour vous !": "Too big for you!",
+"Touchez un petit poisson pour le croquer": "Tap a small fish to eat it",
+"Touchez une écrevisse ou une bouillette pour la manger": "Tap a crayfish or a boilie to eat it"
 };

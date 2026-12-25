@@ -211,7 +211,7 @@ export function creerFaune({ sol, mat, glsl, exag, lieux, circuit, visi }) {
   function marcher(b, dt, P) {
     b.reste -= dt;
     if (b.reste < 0) { b.etat = b.etat === 'marche' ? 'pause' : 'marche'; b.reste = 2 + Math.random() * 6; b.vire = (Math.random() - .5) * 1.4; }
-    const pres = b.d < 2.4 && P.y - b.y < 2.6;
+    const pres = !b.vise && b.d < 2.4 && P.y - b.y < 2.6;
     if (pres && b.elan <= 0 && !(b.calme > 0)) { b.elan = .8; b.calme = 5; b.cap = Math.atan2(P.z - b.z, P.x - b.x); }      // face à la carpe, elle recule à coups de queue
     b.calme = Math.max(0, b.calme - dt); b.elan = Math.max(0, b.elan - dt);
     b.repli += ((b.elan > 0 ? .35 + .65 * Math.abs(Math.sin(b.elan * 12)) : 0) - b.repli) * Math.min(1, dt * 14);
@@ -228,7 +228,7 @@ export function creerFaune({ sol, mat, glsl, exag, lieux, circuit, visi }) {
   function onduler(b, dt, P) {      // l'anguille glisse au ras du fond, s'arrête souvent, file quand la carpe approche
     b.reste -= dt;
     if (b.reste < 0) { b.etat = b.etat === 'nage' ? 'pause' : 'nage'; b.reste = b.etat === 'nage' ? 7 + Math.random() * 9 : 3 + Math.random() * 5; }
-    const peur = b.d < 2.2 && Math.abs(P.y - b.y) < 2.5, nage = peur || b.etat === 'nage';
+    const peur = !b.vise && b.d < 2.2 && Math.abs(P.y - b.y) < 2.5, nage = peur || b.etat === 'nage';
     b.vit += ((peur ? 2.2 : nage ? .55 : 0) - b.vit) * Math.min(1, dt * (peur ? 4 : 1.2));
     b.vire = (b.vire + (Math.random() - .5) * dt * 2.2) * (1 - dt * .6); const avant = b.cap, elan = Math.min(1, b.vit * 2);
     b.cap += b.vire * elan * dt;
@@ -273,6 +273,7 @@ export function creerFaune({ sol, mat, glsl, exag, lieux, circuit, visi }) {
       for (const e in vues) vues[e].count = 0;
       betes.forEach(b => {
         b.d = Math.hypot(b.x - P.x, b.z - P.z); const genre = b.E.genre;
+        if (b.mange) { b.ne = false; if (b.d < visi + 4) return; b.mange = b.vise = false; }      // avalée par le visiteur : une autre prend sa place une fois le coin perdu de vue
         b.ne = b.d < (genre === 'tortue' ? visi : genre === 'anguille' ? 34 : 26) && !(gene && gene(b.x, b.z)); if (!b.ne) return;      // au-delà, une écrevisse ne fait plus que quelques points à l'écran
         ({ tortue: nager, anguille: onduler }[genre] || marcher)(b, dt, P);
         const m = vues[b.espece], i = m.count++, a = m.geometry.attributes.nage.array;
