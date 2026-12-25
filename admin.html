@@ -1249,9 +1249,10 @@
       <div class="admin-nav__right">
         <span class="admin-user" id="admin-user-email"></span>
         <button type="button" id="admin-install-btn" onclick="installAdminApp()" style="display:none;font-size:0.75rem;padding:4px 8px;border-radius:6px;border:1px solid #3d8a80;background:#3d8a80;color:#fff;cursor:pointer;white-space:nowrap;">📲 Installer l'appli</button>
-        <span id="admin-version" title="Version de l'admin chargée" style="font-size:0.68rem;opacity:0.6;white-space:nowrap;">v 2026-12-25 · 11h30</span>
+        <span id="admin-version" title="Version de l'admin chargée" style="font-size:0.68rem;opacity:0.6;white-space:nowrap;">v 2026-12-25 · 12h30</span>
         <button class="btn-logout" id="messages-btn" onclick="openMessagesModal()">✉️ Messages<span id="messages-badge" style="display:none;margin-left:5px;background:#d64541;color:#fff;border-radius:10px;padding:0 6px;font-size:0.7rem;font-weight:700;"></span></button>
         <button class="btn-logout" id="prises-btn" onclick="openPrisesModal()">🐟 Prises<span id="prises-badge" style="display:none;margin-left:5px;background:#d64541;color:#fff;border-radius:10px;padding:0 6px;font-size:0.7rem;font-weight:700;"></span></button>
+        <button class="btn-logout" id="decor-btn" onclick="openDecorModal()">🌿 Décor</button>
         <button class="btn-logout" id="clients-btn" onclick="openClientsModal()">👤 Clients</button>
         <button class="btn-logout" id="partners-btn" onclick="openPartnersModal()">🤝 Partenaires</button>
         <button class="btn-logout" id="tarifs-btn" onclick="openTarifsModal()">💶 Tarifs</button>
@@ -7228,7 +7229,52 @@ match /cartesCadeaux/{carteId} {
       <div id="prises-publiees">Chargement…</div>
     </div>
   </div>
-  <script src="js/admin-prises.js?v=20261224n"></script>
+  <script src="js/admin-prises.js?v=20261225a"></script>
+  <!-- DÉCOR : arbres, algues, pontons… posés sur la carte, visibles dans la visite sous l'eau -->
+  <style>
+    #decor-modal [hidden] { display:none !important; }
+    .dec-boite { background:#fff; color:#222; border-radius:16px; padding:18px 20px 0; max-width:960px; width:96%; box-sizing:border-box; position:relative; max-height:94vh; overflow-y:auto; }
+    .dec-types { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:8px; }
+    .dec-type { display:flex; align-items:center; gap:6px; min-height:42px; padding:6px 12px; border:1px solid #b9d3ca; border-radius:21px; background:#fff; color:#1c3b32; font:600 0.86rem inherit; font-family:inherit; cursor:pointer; white-space:nowrap; }
+    .dec-type.actif { background:#2f6b57; border-color:#2f6b57; color:#fff; }
+    #decor-aide { margin:0 0 8px; font-size:0.88rem; color:#444; min-height:2.6em; }
+    #decor-carte { height:min(480px,52vh); border-radius:12px; overflow:hidden; background:#cfe3dc; position:relative; z-index:0; }
+    .dec-pose { background:none; border:0; }
+    .dec-pin { display:grid; place-items:center; width:34px; height:34px; box-sizing:border-box; border-radius:50%; background:rgba(255,255,255,0.94); border:2px solid #2f6b57; font-size:18px; line-height:1; box-shadow:0 1px 5px rgba(0,0,0,0.5); }
+    .dec-pin.actif { border:3px solid #f2a541; background:#fff8ea; }
+    .dec-poste { display:grid; place-items:center; width:22px; height:22px; border-radius:50%; background:rgba(18,48,42,0.75); color:#fff; font-size:0.7rem; font-weight:700; }
+    #decor-fiche { margin-top:12px; padding:12px 14px; border:1px solid #3d8a80; border-radius:12px; background:#f4fbf9; }
+    #decor-fiche h4 { margin:0 0 4px; } #decor-fiche p { margin:0 0 10px; font-size:0.86rem; color:#444; }
+    .dec-grille { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:10px 18px; }
+    .dec-champ { display:block; font-size:0.82rem; color:#444; } .dec-champ span { display:flex; justify-content:space-between; } .dec-champ output { font-weight:700; }
+    .dec-champ input[type=text], .dec-champ select { display:block; width:100%; box-sizing:border-box; margin-top:3px; min-height:42px; padding:8px 10px; border:1px solid #ccc; border-radius:8px; font-size:16px; background:#fff; color:#222; }
+    .dec-champ input[type=range] { width:100%; height:38px; margin:0; accent-color:#2f6b57; touch-action:pan-y; }
+    .dec-boutons { display:flex; flex-wrap:wrap; gap:10px; margin-top:10px; }
+    .dec-b { min-height:42px; padding:8px 16px; border:1px solid #2f6b57; border-radius:8px; background:#fff; color:#2f6b57; font-weight:700; font-family:inherit; cursor:pointer; }
+    .dec-b.rouge { border-color:#c23a36; color:#c23a36; } .dec-b.plein { background:#2e7d32; border-color:#2e7d32; color:#fff; } .dec-b:disabled { opacity:.45; cursor:default; }
+    #decor-liste button { display:flex; align-items:center; gap:10px; width:100%; min-height:44px; padding:6px 8px; border:0; border-bottom:1px solid #e6ece9; background:none; color:inherit; font:inherit; font-size:0.9rem; text-align:left; cursor:pointer; }
+    #decor-liste button.actif { background:#fff4df; } #decor-liste em { margin-left:auto; font-style:normal; color:#666; font-size:0.82rem; text-align:right; }
+    .dec-pied { position:sticky; bottom:0; z-index:2; display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin:14px -20px 0; padding:12px 20px; background:#fff; border-top:1px solid #dfe8e4; }
+    #decor-etat { font-size:0.84rem; color:#8a5f00; font-weight:600; }
+    @media (max-width:640px) { .dec-boite { padding:14px 12px 0; width:100%; max-height:100dvh; border-radius:0; } .dec-types { flex-wrap:nowrap; overflow-x:auto; margin:0 -12px 8px; padding:0 12px 4px; } #decor-carte { height:44vh; } .dec-pied { margin:12px -12px 0; padding:10px 12px; } }
+  </style>
+  <div id="decor-modal" style="display:none;position:fixed;inset:0;z-index:9000;background:rgba(0,0,0,0.55);align-items:center;justify-content:center;">
+    <div class="dec-boite" role="dialog" aria-label="Décor du lac">
+      <button onclick="closeDecorModal()" aria-label="Fermer" style="position:absolute;top:6px;right:8px;width:44px;height:44px;border:none;background:none;font-size:1.5rem;cursor:pointer;color:#666;">×</button>
+      <h3 style="margin:0 40px 10px 0;font-size:1.15rem;">🌿 Décor sous l'eau</h3>
+      <p id="decor-attente">Chargement…</p>
+      <div id="decor-corps" hidden>
+        <div id="decor-types" class="dec-types"></div>
+        <p id="decor-aide" aria-live="polite"></p>
+        <div id="decor-carte"></div>
+        <div id="decor-fiche" hidden></div>
+        <h4 id="decor-nombre" style="margin:16px 0 4px;"></h4>
+        <div id="decor-liste"></div>
+        <div class="dec-pied"><button type="button" class="dec-b plein" id="decor-ok" disabled>Enregistrer</button><button type="button" class="dec-b" id="decor-non" disabled>Annuler</button><span id="decor-etat"></span></div>
+      </div>
+    </div>
+  </div>
+  <script src="js/admin-decor.js?v=20261225a"></script>
   <!-- TARIFS : grille modifiable, publiée dans public/tarifs (lue par tout le site) -->
   <div id="tarifs-modal" style="display:none;position:fixed;inset:0;z-index:9000;background:rgba(0,0,0,0.55);align-items:flex-start;justify-content:center;overflow-y:auto;">
     <div style="background:#fff;border-radius:16px;padding:22px;max-width:880px;width:96%;margin:3vh 0;box-shadow:0 8px 40px rgba(0,0,0,0.18);position:relative;">

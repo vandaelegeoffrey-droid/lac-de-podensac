@@ -5,10 +5,10 @@
 // ================================================================
 import { formeDe } from './carte-3d/poissons.js?v=20261224n';
 import { sensDuDos, ajusterContour, boutsDeQueue, contour, derouler, suivreTrace, aUneQueue } from './carte-3d/decoupe.js?v=20261224n';
-import { queueType } from './carte-3d/clone.js?v=20261224n';
-import { creerApercu } from './carte-3d/apercu.js?v=20261224n';
+import { queueType } from './carte-3d/clone.js?v=20261225a';
+import { creerApercu } from './carte-3d/apercu.js?v=20261225a';
 import { chargerRelief } from './carte-3d/relief.js?v=20261224f';
-import { NOMS, CONDITION, nettoyer, nouvelId, presDe, envoyer, garder, mesPrises, oublier } from './carte-3d/clients.js?v=20261224n';
+import { NOMS, CONDITION, nettoyer, nouvelId, presDe, envoyer, garder, mesPrises, oublier } from './carte-3d/clients.js?v=20261225a';
 
 const $ = id => document.getElementById(id);
 const borne = (v, a, b) => Math.min(b, Math.max(a, v));
