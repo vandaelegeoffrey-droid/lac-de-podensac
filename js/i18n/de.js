@@ -255,6 +255,8 @@ window.LAC_TEXTES = {
 "Écrevisse américaine": "Amerikanischer Flusskrebs",
 "Tortue de Floride": "Rotwangen-Schmuckschildkröte",
 "Cistude d'Europe": "Europäische Sumpfschildkröte",
+"Ablette": "Ukelei",
+"Brème": "Brachse",
 "Carpe commune": "Schuppenkarpfen",
 "Carpe miroir": "Spiegelkarpfen",
 "Carpe linéaire": "Zeilkarpfen",

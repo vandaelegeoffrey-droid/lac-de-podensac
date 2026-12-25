@@ -16,6 +16,7 @@ import { NOMS, presDe, mesPrises, lireLac, lireImage, lirePublic } from './clien
 import { lireDecor, CASE_ESSAI } from './decor.js?v=20261225m';
 import { creerDecor } from './decor-3d.js?v=20261225m';
 import { creerFaune, FAUNE } from './faune.js?v=20261225m';
+import { creerBancs, BANCS } from './bancs.js?v=20261225p';
 import { creerLimites } from './limites.js?v=20261225n';
 import { silhouette, gabarit, remodeler } from './clone.js?v=20261225d';
 import { PRISES, GROSSIR, faits } from './prises.js?v=20261224n';
@@ -431,7 +432,8 @@ async function demarrer() {
 
   // ── Écrevisses et tortues ────────────────────────────────────
   const faune = creerFaune({ sol, mat, glsl: GLSL_BRUIT + GLSL_EAU, exag: EXAG_POISSON, lieux, circuit, visi: VISI });
-  faune.vues.forEach(o => { o.visible = false; scene.add(o); sousEau.push(o); });
+  const menuFretin = creerBancs({ sol, mat, glsl: GLSL_BRUIT + GLSL_EAU, exag: EXAG_POISSON, lieux, circuit, visi: VISI, tactile });
+  [...faune.vues, ...menuFretin.vues].forEach(o => { o.visible = false; scene.add(o); sousEau.push(o); });
   // ── Limites des postes : paroi transparente que l'on traverse ──
   const zones = typeof ZONES_COORDS === 'undefined' ? [] : [
     ...Object.entries(ZONES_COORDS).map(([id, trace]) => ({ id, nom: `Poste ${id}`, plus: '', ici: `Ici commence le Poste ${id}`, entre: `Vous entrez dans le Poste ${id}`, trace })),
@@ -464,7 +466,7 @@ async function demarrer() {
   }
   /** Se place à quelques mètres d'un animal, tourné vers lui. */
   function devantBete(espece) {
-    const b = faune.betes.find(q => q.espece === espece), R = b.E.genre === 'tortue' ? 4 : 3.2, h = sol(b.x, b.z) * EXAG_POISSON;
+    const b = [...faune.betes, ...menuFretin.betes].find(q => q.espece === espece), R = BANCS[espece] ? 7 : b.E.genre === 'tortue' ? 4 : 3.2, h = sol(b.x, b.z) * EXAG_POISSON;
     let best = null;
     for (let a = 0; a < 6.28; a += .26) { const x = b.x + Math.cos(a) * R, z = b.z + Math.sin(a) * R, p = -sol(x, z); if (!best || p > best.p) best = { p, x, z, cap: a + Math.PI }; }
     best.cap += .3;      // un peu de côté : la carpe du visiteur ne doit pas cacher l'animal
@@ -928,7 +930,7 @@ async function demarrer() {
   const noms = Array.from({ length: 3 }, () => { const s = document.createElement('span'); s.className = 'espece'; s.style.visibility = 'hidden'; $('etiquettes').append(s); return s; });
   function nommer() {
     const proches = {};
-    if (mode === 'poisson' && !epinglee) [...habitants, ...faune.betes].forEach(a => { if (a.ne && a.d < 13 && (!proches[a.espece] || a.d < proches[a.espece].d)) proches[a.espece] = a; });
+    if (mode === 'poisson' && !epinglee) [...habitants, ...faune.betes, ...menuFretin.betes].forEach(a => { if (a.ne && a.d < 13 && (!proches[a.espece] || a.d < proches[a.espece].d)) proches[a.espece] = a; });
     const places = [], vus = Object.values(proches).sort((a, b) => a.d - b.d).filter(a => {
       V1.set(a.x, a.y + a.taille * .24 + .12, a.z).project(cam);
       a.px = (V1.x + 1) * innerWidth / 2; a.py = (1 - V1.y) * innerHeight / 2;
@@ -1025,7 +1027,7 @@ async function demarrer() {
     U.uT.value = t;
     if (mode === 'carte') orbite.update(dt);
     else {
-      nager(dt); animerAutres(dt); faune.animer(dt, P, epinglee && ((x, z) => Math.hypot(x - epinglee.x, z - epinglee.z) < 4.5)); animerPrises(dt); cameraPoisson(dt);
+      nager(dt); animerAutres(dt); { const gene = epinglee && ((x, z) => Math.hypot(x - epinglee.x, z - epinglee.z) < 4.5); faune.animer(dt, P, gene); menuFretin.animer(dt, P, gene); } animerPrises(dt); cameraPoisson(dt);
       moi.visible = !oeil && !epinglee;
       poser(moi, 0, P.x, P.y, P.z, P.cap, P.tang, P.roulis, 1.7, P.phase, .55 + Math.min(.6, Math.abs(P.vit) / 14));
       moi.instanceMatrix.needsUpdate = true; moi.geometry.attributes.nage.needsUpdate = true;
@@ -1071,8 +1073,8 @@ async function demarrer() {
       });
       return;
     }
-    const an = /^#animal-([a-z]+)$/.exec(location.hash);      // lien direct vers une écrevisse ou une tortue
-    if (an && Object.hasOwn(FAUNE, an[1])) { const ici = devantBete(an[1]); if (mode === 'poisson') { arreterVisite(); placer(ici); } else changerMode('poisson', ici); return; }
+    const an = /^#animal-([a-z]+)$/.exec(location.hash);      // lien direct vers une écrevisse, une tortue ou un banc
+    if (an && Object.hasOwn({ ...FAUNE, ...BANCS }, an[1])) { const ici = devantBete(an[1]); if (mode === 'poisson') { arreterVisite(); placer(ici); } else changerMode('poisson', ici); return; }
     const c = /^#(?:clone-([a-z0-9]{16})|prise-(\d+))$/.exec(location.hash);      // lien direct vers une prise
     if (c) {
       chargerClients().then(() => {
@@ -1084,7 +1086,7 @@ async function demarrer() {
     }
     const veut = location.hash === '#poisson' ? 'poisson' : 'carte'; if (veut !== mode) changerMode(veut); };
   addEventListener('hashchange', suivre);
-  if (new URLSearchParams(location.search).has('test')) window.lac3d = { faune, limites, get decor() { return decor; }, devantDecor, prises, bancs, moi, allerVoir, priseSous, image, figer, lieux, habitants, vise, pas: nager, P, sol, postes, circuit, changerMode, placer, arreterVisite, cam, get guide() { return guide; } };
+  if (new URLSearchParams(location.search).has('test')) window.lac3d = { faune, menuFretin, limites, get decor() { return decor; }, devantDecor, prises, bancs, moi, allerVoir, priseSous, image, figer, lieux, habitants, vise, pas: nager, P, sol, postes, circuit, changerMode, placer, arreterVisite, cam, get guide() { return guide; } };
   else requestAnimationFrame(boucle);
   suivre();
   $('attente').classList.add('fini');
