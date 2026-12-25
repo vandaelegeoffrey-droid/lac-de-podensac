@@ -325,5 +325,15 @@ window.LAC_TEXTES = {
 "Indiquez votre nom.": "Geben Sie Ihren Nachnamen ein.",
 "Indiquez un numéro de téléphone valide : nous vous appelons pour le règlement.": "Geben Sie eine gültige Telefonnummer ein: Wir rufen Sie wegen der Zahlung an.",
 "Vérifiez votre adresse e-mail.": "Prüfen Sie Ihre E-Mail-Adresse.",
-"Cochez la case sur vos données pour envoyer la demande.": "Setzen Sie das Häkchen zu Ihren Daten, um die Anfrage zu senden."
+"Cochez la case sur vos données pour envoyer la demande.": "Setzen Sie das Häkchen zu Ihren Daten, um die Anfrage zu senden.",
+"Réserver en zone carnassier": "In der Raubfischzone buchen",
+"Bonne nageuse": "Gute Schwimmerin",
+"Rapide et endurant": "Schnell und ausdauernd",
+"Lent, puis démarre comme une flèche": "Langsam, dann schnell wie ein Pfeil",
+"Chasseur des fonds": "Jäger am Grund",
+"Petite et vive": "Klein und flink",
+"Vif et nerveux": "Flink und nervös",
+"Lent et énorme": "Langsam und riesig",
+"Tranquille, au ras du fond": "Ruhig, dicht am Grund",
+"Réserver ce poste": "Diesen Platz buchen"
 };

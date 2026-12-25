@@ -31,7 +31,7 @@
   <link rel="icon" href="/favicon.ico" sizes="48x48">
   <link rel="icon" href="/images/favicon-192.png" type="image/png" sizes="192x192">
   <link rel="apple-touch-icon" href="/images/apple-touch-icon.png">
-  <link rel="stylesheet" href="/css/carte-3d.css?v=20261225s">
+  <link rel="stylesheet" href="/css/carte-3d.css?v=20261225w">
 </head>
 <body data-mode="carte">
   <canvas id="scene" aria-label="3D relief of the lake bed"></canvas>
@@ -79,6 +79,7 @@
       <div><strong id="m-fond">0,0 m</strong><span>Lake bed here</span></div>
     </div>
     <p id="m-zone"><span>You are here:</span> <strong id="m-zone-nom"></strong> <small id="m-zone-plus"></small></p>
+    <a class="action" id="b-reserver" href="peche.html#reservation">Book this swim</a>
     <canvas id="mini" aria-label="Map of the lake: touch a spot to go there"></canvas>
     <p id="m-lieu"></p>
     <p class="precision">Depths on the day of the survey; the level varies with the season. Banks, vegetation and animal positions are decorative.</p>
@@ -87,6 +88,7 @@
     <button type="button" id="b-menu" aria-expanded="false" aria-controls="actions">Menu</button>
     <button type="button" id="b-prises" aria-expanded="false" aria-controls="liste">Lake catches</button>
     <button type="button" id="b-visite" aria-pressed="false">Guided tour</button>
+    <button type="button" id="b-choix" aria-expanded="false" aria-controls="choix">Change fish</button>
     <button type="button" id="b-oeil" aria-pressed="false">Fish-eye view</button>
   </div>
   <!-- Fiche d'une vraie prise (survol, clic ou toucher) -->
@@ -102,6 +104,12 @@
       <button type="button" class="action plus" id="prise-plus" aria-expanded="false">See details</button>
       <button type="button" class="action" id="prise-suivante">Next catch</button>
     </div>
+  </section>
+  <!-- Dans la peau de quel poisson nager -->
+  <section class="panneau liste vue-poisson" id="choix" hidden aria-label="Choose your fish">
+    <button type="button" class="fermer" id="choix-fermer" aria-label="Close the list">✕</button>
+    <h2>Swim as…</h2>
+    <div id="choix-corps"></div>
   </section>
   <!-- Toutes les prises, à retrouver par nom -->
   <section class="panneau liste vue-poisson" id="liste" hidden aria-label="Lake catches">
@@ -128,7 +136,7 @@
 
   <script src="/js/postes.js?v=20261225l"></script>
   <script src="/js/zones.js?v=20261225"></script>
-  <script type="module" src="/js/carte-3d/carte-3d.js?v=20261225v"></script>
+  <script type="module" src="/js/carte-3d/carte-3d.js?v=20261225w"></script>
   <script src="/js/visites.js?v=20261225l" defer></script>
 </body>
 </html>

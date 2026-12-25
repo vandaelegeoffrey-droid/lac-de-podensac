@@ -325,3 +325,13 @@ Indiquez votre nom.
 Indiquez un numéro de téléphone valide : nous vous appelons pour le règlement.
 Vérifiez votre adresse e-mail.
 Cochez la case sur vos données pour envoyer la demande.
+Réserver en zone carnassier
+Bonne nageuse
+Rapide et endurant
+Lent, puis démarre comme une flèche
+Chasseur des fonds
+Petite et vive
+Vif et nerveux
+Lent et énorme
+Tranquille, au ras du fond
+Réserver ce poste

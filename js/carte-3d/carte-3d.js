@@ -220,9 +220,22 @@ async function demarrer() {
   }
   const bancs = {};
   Object.keys(ESPECES).forEach(e => { const n = habitants.filter(h => h.espece === e).length; if (n) bancs[e] = banc(e, n); });
-  const moi = banc('lineaire', 1);          // le visiteur : une belle miroir linéaire
-  moi.count = 1;
-  moi.geometry.attributes.teinte.array.set([.74, .5, .24]);
+  // Le visiteur : une belle miroir linéaire, ou le poisson de son choix. [allure de croisière, pointe et démarrage, caractère]
+  const ALLURES = {
+    lineaire: [1, 1, 'Bonne nageuse'], miroir: [1, 1, 'Bonne nageuse'], commune: [1.1, 1.05, 'Bonne nageuse'], koi: [1, .95, 'Bonne nageuse'], amour: [1.2, 1.1, 'Rapide et endurant'],
+    brochet: [.8, 1.7, 'Lent, puis démarre comme une flèche'], sandre: [1, 1.1, 'Chasseur des fonds'], perche: [1.05, .9, 'Petite et vive'], bass: [1.1, 1.15, 'Vif et nerveux'],
+    silure: [.7, .8, 'Lent et énorme'], baeri: [.85, .8, 'Tranquille, au ras du fond'], noir: [.85, .8, 'Tranquille, au ras du fond'],
+  };
+  const CASE_POISSON = 'lac_mon_poisson';
+  let monEspece = 'lineaire', moi, formesPrises = null;
+  try { const e = localStorage.getItem(CASE_POISSON); if (Object.hasOwn(ALLURES, e)) monEspece = e; } catch { /* stockage refusé */ }
+  const maTaille = () => (monEspece === 'silure' ? 3 : ESPECES[monEspece].taille[1]);
+  function incarner() {
+    const m = banc(monEspece, 1); m.count = 1; m.geometry.attributes.teinte.array.set(monEspece === 'lineaire' ? [.74, .5, .24] : ESPECES[monEspece].teintes[0]);
+    if (formesPrises) habiller(monEspece, m);
+    return m;
+  }
+  moi = incarner();
 
   /** Donne aux habitants la silhouette et la robe d'un vrai poisson du lac, dès qu'elles sont chargées. */
   function habiller(espece, m) {
@@ -454,6 +467,9 @@ async function demarrer() {
     const z = limites.dans(P.x, P.z, zoneIci); if (!z || z === zoneIci) return;
     const avant = zoneIci; zoneIci = z;
     $('m-zone-nom').textContent = z.nom; $('m-zone-plus').textContent = z.plus; $('r-zone').textContent = z.nom; $('r-plus').textContent = z.plus;
+    const carna = z.id === 'carnassier';
+    $('b-reserver').textContent = carna ? 'Réserver en zone carnassier' : 'Réserver ce poste';
+    $('b-reserver').href = `peche.html?activite=${carna ? 'carnassier-bord' : 'carpe-batterie&poste=' + z.id}#reservation`;
     if (!avant || saut) return;
     for (const e of [$('m-zone'), $('b-bord')]) { e.classList.remove('change'); void e.offsetWidth; e.classList.add('change'); }
     if (!guide && !epinglee) astucePoisson(z.entre, 3500);
@@ -551,7 +567,7 @@ async function demarrer() {
       remplirListe();
     })();
   }
-  let formesPrises = null, survolee = null, epinglee = null, souris = null;
+  let survolee = null, epinglee = null, souris = null;
   function garnir(p) {      // la robe d'un poisson n'est chargée qu'à son approche
     p.demande = true;
     const rate = () => { setTimeout(() => { p.demande = false; }, 20000); };
@@ -571,7 +587,7 @@ async function demarrer() {
   function chargerPrises() {
     if (formesPrises) return;
     formesPrises = {};
-    lire('prises-formes.json').then(r => r.json()).then(f => { formesPrises = f; Object.keys(bancs).forEach(e => habiller(e, bancs[e])); habiller('lineaire', moi); }).catch(e => { console.error(e); formesPrises = null; });
+    lire('prises-formes.json').then(r => r.json()).then(f => { formesPrises = f; Object.keys(bancs).forEach(e => habiller(e, bancs[e])); habiller(monEspece, moi); }).catch(e => { console.error(e); formesPrises = null; });
   }
   function animerPrises(dt) {
     prises.forEach(p => {
@@ -692,11 +708,29 @@ async function demarrer() {
   }
   function ouvrirListe(oui) {
     $('liste').hidden = !oui; $('b-prises').setAttribute('aria-expanded', oui);
-    if (oui) { epingler(null); arreterVisite(); remplirListe(); chargerClients(); if (!tactile) $('liste-cherche').focus(); }
+    if (oui) { ouvrirChoix(false); epingler(null); arreterVisite(); remplirListe(); chargerClients(); if (!tactile) $('liste-cherche').focus(); }
   }
   $('b-prises').onclick = () => ouvrirListe($('liste').hidden);
   $('liste-fermer').onclick = () => ouvrirListe(false);
   $('liste-cherche').oninput = remplirListe;
+  // Changer de poisson : le choix est retenu pour la prochaine visite
+  function changerPoisson(espece) {
+    monEspece = espece; try { localStorage.setItem(CASE_POISSON, espece); } catch { /* stockage refusé */ }
+    const avant = moi; moi = incarner(); moi.visible = avant.visible;
+    sousEau[sousEau.indexOf(avant)] = moi; scene.remove(avant); scene.add(moi); avant.geometry.dispose(); avant.material.dispose(); camPrete = false;
+  }
+  function ouvrirChoix(oui) {
+    $('choix').hidden = !oui; $('b-choix').setAttribute('aria-expanded', oui);
+    if (oui) { epingler(null); ouvrirListe(false); [...$('choix-corps').children].forEach(b => b.setAttribute('aria-pressed', b.dataset.espece === monEspece)); }
+  }
+  $('choix-corps').append(...Object.entries(ALLURES).map(([espece, [, , caractere]]) => {
+    const b = document.createElement('button'), t = document.createElement('strong'), d = document.createElement('span');
+    b.type = 'button'; b.dataset.espece = espece; t.textContent = ESPECES[espece].nom; d.textContent = caractere;
+    b.append(t, d); b.onclick = () => { ouvrirChoix(false); if (oeil) $('b-oeil').click(); arreterVisite(); changerPoisson(espece); };
+    return b;
+  }));
+  $('b-choix').onclick = () => ouvrirChoix($('choix').hidden);
+  $('choix-fermer').onclick = () => ouvrirChoix(false);
   $('prise-suivante').onclick = () => { const l = parDate(); allerVoir(l[(l.indexOf(epinglee) + 1) % l.length]); };
   $('prise-plus').onclick = () => deplier(!$('prise').classList.contains('ouverte'));
   $('prise-fermer').onclick = () => epingler(null);
@@ -745,7 +779,7 @@ async function demarrer() {
       U.uSous.value = sous ? 1 : 0;
       U.uExag.value = sous ? EXAG_POISSON : +$('exag').value;
       cam.near = sous ? .08 : 2; cam.far = sous ? 1200 : 4000;
-      epingler(null); survolee = souris = null; ouvrirListe(false); if (sous) { chargerPrises(); chargerClients(); } else prises.forEach(p => { if (p.mesh) p.mesh.visible = false; });
+      epingler(null); survolee = souris = null; ouvrirListe(false); ouvrirChoix(false); if (sous) { chargerPrises(); chargerClients(); } else prises.forEach(p => { if (p.mesh) p.mesh.visible = false; });
       touches.clear(); vise.tenu = null; vise.fin = 0; turbo = false;
       if (sous) {
         cam.fov = innerWidth < innerHeight ? 76 : 64;
@@ -870,11 +904,11 @@ async function demarrer() {
       const h = k('ArrowRight') - k('ArrowLeft'), v = k('ArrowUp') - k('ArrowDown');
       vire = borne(h + k('KeyD') - k('KeyA') + (appuie ? vise.x : 0), -1, 1);
       const monte = borne(v + (appuie ? vise.y : 0), -1, 1);
-      P.cap += vire * dt * 1.45;
+      P.cap += vire * dt * 1.45 * Math.min(1.15, ALLURES[monEspece][0]);
       P.tang += (monte * .8 - P.tang) * Math.min(1, dt * (monte ? 3 : 1.6));
       const av = appuie || h || v ? 1 : k('KeyW') - k('KeyS') * .5;
-      const but = turbo ? 16 : av * 6.5;
-      P.vit += (but - P.vit) * Math.min(1, dt * 2.6);
+      const [allure, pointe] = ALLURES[monEspece], but = turbo ? 16 * pointe : av * 6.5 * allure;
+      P.vit += (but - P.vit) * Math.min(1, dt * 2.6 * pointe);
       const ct = Math.cos(P.tang), dx = Math.cos(P.cap) * ct * P.vit * dt, dz = Math.sin(P.cap) * ct * P.vit * dt;
       const libre = (x, z) => sol(x, z) < -LIMITE;
       if (libre(P.x + dx, P.z + dz)) { P.x += dx; P.z += dz; }        // sinon, glisse le long de la berge
@@ -984,7 +1018,7 @@ async function demarrer() {
       cam.position.set(P.x + Math.cos(P.cap) * .7, P.y + .12, P.z + Math.sin(P.cap) * .7);
       viseP.set(cam.position.x + fx, cam.position.y + fy, cam.position.z + fz);
     } else {
-      const R = 3.9;
+      const R = 3.9 * borne(maTaille() / 1.7, .72, 1.5);
       V1.set(P.x - fx * R, P.y - fy * R + 1.05, P.z - fz * R);
       V1.y = borne(V1.y, sol(V1.x, V1.z) * EXAG_POISSON + .6, Math.max(-.22, sol(V1.x, V1.z) * EXAG_POISSON + .6));
       if (!camPrete) camP.copy(V1); else camP.lerp(V1, 1 - Math.exp(-dt * 9));
@@ -1041,7 +1075,7 @@ async function demarrer() {
     else {
       nager(dt); tapis.animer(P); animerAutres(dt); { const gene = epinglee && ((x, z) => Math.hypot(x - epinglee.x, z - epinglee.z) < 4.5); faune.animer(dt, P, gene); menuFretin.animer(dt, P, gene); peche.animer(dt, P, gene); surface.animer(dt, P); } animerPrises(dt); cameraPoisson(dt);
       moi.visible = !oeil && !epinglee;
-      poser(moi, 0, P.x, P.y, P.z, P.cap, P.tang, P.roulis, 1.7, P.phase, .55 + Math.min(.6, Math.abs(P.vit) / 14));
+      poser(moi, 0, P.x, P.y, P.z, P.cap, P.tang, P.roulis, maTaille(), P.phase, (.55 + Math.min(.6, Math.abs(P.vit) / 14)) * (ALLURES[monEspece][0] < .9 ? .6 : 1));   // les longs poissons ondulent moins
       moi.instanceMatrix.needsUpdate = true; moi.geometry.attributes.nage.needsUpdate = true;
       situerZone(); tableau(t);
     }
@@ -1100,7 +1134,7 @@ async function demarrer() {
     }
     const veut = location.hash === '#poisson' ? 'poisson' : 'carte'; if (veut !== mode) changerMode(veut); };
   addEventListener('hashchange', suivre);
-  if (new URLSearchParams(location.search).has('test')) window.lac3d = { surface, peche, tapis, faune, menuFretin, limites, get decor() { return decor; }, devantDecor, prises, bancs, moi, allerVoir, priseSous, image, figer, lieux, habitants, vise, pas: nager, P, sol, postes, circuit, changerMode, placer, arreterVisite, cam, get guide() { return guide; } };
+  if (new URLSearchParams(location.search).has('test')) window.lac3d = { surface, peche, tapis, faune, menuFretin, limites, get decor() { return decor; }, devantDecor, prises, bancs, get moi() { return moi; }, changerPoisson, allerVoir, priseSous, image, figer, lieux, habitants, vise, pas: nager, P, sol, postes, circuit, changerMode, placer, arreterVisite, cam, get guide() { return guide; } };
   else requestAnimationFrame(boucle);
   suivre();
   $('attente').classList.add('fini');
