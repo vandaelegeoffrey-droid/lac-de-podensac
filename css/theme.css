@@ -103,6 +103,11 @@ h4, h5 { font-family: var(--font-body); font-weight: 700; letter-spacing: -0.005
 }
 .hero__particles, .water-rings { opacity: 0.5; }
 .hero__badge { background: var(--accent); color: var(--ink); box-shadow: 0 4px 14px rgba(0,0,0,0.25); }
+.hero__badge { margin-right: 10px; vertical-align: top; }
+.hero__prise { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 8px 20px; margin: -4px 0 24px; border-radius: 100px; vertical-align: top;
+  background: #fff; color: var(--forest); font-size: 0.95rem; font-weight: 700; text-decoration: none; box-shadow: 0 4px 14px rgba(0,0,0,0.25); transition: transform .2s; }
+.hero__prise:hover { color: var(--forest); transform: translateY(-2px); }
+@media (max-width: 640px) { .hero__badge { margin-bottom: 14px; } .hero__prise { margin-top: 0; } }
 .hero__title { font-size: clamp(2.3rem, 5.4vw, 4rem); line-height: 1.08; text-shadow: 0 2px 18px rgba(0,0,0,0.45); }
 .hero__title span { color: #ffcf86; font-style: italic; }
 .hero__subtitle { color: rgba(255,255,255,0.94); text-shadow: 0 1px 8px rgba(0,0,0,0.5); }
