@@ -4,7 +4,7 @@
 // (× exag) sous l'eau, x et z en mètres.
 // ================================================================
 import { BufferGeometry, BufferAttribute, Mesh, InstancedMesh, DoubleSide, Matrix4, Quaternion, Euler, Vector3 } from './three-r188.min.js?v=20261224e';
-import { TYPES } from './decor.js?v=20261225a';
+import { TYPES } from './decor.js?v=20261225b';
 
 /** Tirage répétable : un élément garde la même allure d'une visite à l'autre. */
 function hasard(id) {
@@ -18,6 +18,8 @@ function maille() {
     get nb() { return p.length / 3; },
     point(x, y, z, nx, ny, nz, a = 0, b = 0) { p.push(x, y, z); n.push(nx, ny, nz); d.push(a, b); return p.length / 3 - 1; },
     face(...i) { ix.push(...i); },
+    /** Donne la même matière à tous les points ajoutés depuis `k`. */
+    marquer(k, code) { for (; k < p.length / 3; k++) { d[k * 2] = code; d[k * 2 + 1] = 0; } },
     finir() {
       const g = new BufferGeometry();
       g.setAttribute('position', new BufferAttribute(new Float32Array(p), 3)); g.setAttribute('normal', new BufferAttribute(new Float32Array(n), 3));
@@ -126,23 +128,34 @@ function boite(m, x0, x1, y0, y1, z0, z1, d = 0) {
     if (c) m.face(k, k + 1, k + 2, k, k + 2, k + 3); else m.face(k, k + 2, k + 1, k, k + 3, k + 2);
   }
 }
-const LARGEUR_PONTON = 2.2;
-/** Ponton flottant, en mètres : planches et poutres d'un côté, bidons et chaînes de l'autre. */
-function ponton(long, prof) {
-  const b = maille(), f = maille(), ch = maille(), L = long / 2, W = LARGEUR_PONTON / 2, N = Math.round(long / .22);
-  for (let i = 0; i < N; i++) { const x = -L + i * long / N; boite(b, x, x + long / N - .025, -.12, -.06, -W, W, i * 7.3); }
-  for (const z of [-W + .08, 0, W - .08]) boite(b, -L, L, -.24, -.12, z - .05, z + .05, z * 9 + 14);
-  const nb = Math.max(2, Math.round(long / 1.3));
-  for (let i = 0; i < nb; i++) for (const z of [-W * .55, W * .55]) {
-    const x = -L + (i + .5) * long / nb, y = -.5, dl = .42, R = .27;
-    tube(f, [-dl, -dl + .001, -dl * .4, -dl * .38, dl * .38, dl * .4, dl - .001, dl].map(v => new Vector3(x + v, y, z)), [.001, R, R, R * 1.05, R * 1.05, R, R, .001], 14);
+const LARGEUR_PONTON = 2.4;
+/**
+ * Ponton flottant du lac, en mètres, d'après la photo et la description de Geoffrey : flotteurs carrés, cadre en
+ * aluminium, dessus en plastique crème, lisse de bois sur les côtés. Amarré à la berge : rien ne descend au fond.
+ * `donnee.x` : 1 flotteur, 2 aluminium, 3 plastique crème, 4 bois.
+ */
+function ponton(long) {
+  const m = maille(), L = long / 2, W = LARGEUR_PONTON / 2, piece = (code, ...b) => { const k = m.nb; boite(m, ...b); m.marquer(k, code); };
+  const NX = Math.max(1, Math.round(long / 1.2)), px = (long - .1) / NX;
+  for (let i = 0; i < NX; i++) for (const s of [-1, 1]) piece(3, -L + .05 + i * px + .006, -L + .05 + (i + 1) * px - .006, -.05, -.02, s > 0 ? .006 : -W + .05, s > 0 ? W - .05 : -.006);      // dalles
+  for (const s of [-1, 1]) {
+    piece(2, -L, L, -.17, -.012, s * W - (s > 0 ? .05 : 0), s * W + (s > 0 ? 0 : .05)); piece(2, s * L - (s > 0 ? .05 : 0), s * L + (s > 0 ? 0 : .05), -.17, -.012, -W, W);      // cadre
+    piece(4, -L + .05, L - .05, -.13, -.03, s > 0 ? W : -W - .045, s > 0 ? W + .045 : -W);
   }
-  for (const [x, z] of [[-L, -W], [-L, W], [L, -W], [L, W]]) {      // chaînes un peu lâches, jusqu'à un bloc posé au fond
-    const s = Math.sign(x), t = Math.sign(z), pts = Array.from({ length: 9 }, (_, i) => { const q = i / 8; return new Vector3(x * .97 + s * q * q * 1.1, -.18 - q * (prof - .38), z * .95 + t * q * q * .5); });
-    tube(ch, pts, pts.map(() => .022), 4);
-    boite(ch, x * .97 + s * 1.1 - .22, x * .97 + s * 1.1 + .22, -prof - .1, -prof + .3, z * .95 + t * .5 - .22, z * .95 + t * .5 + .22, 90);
+  for (let i = 1; i < NX; i++) piece(2, -L + .05 + i * px - .03, -L + .05 + i * px + .03, -.12, -.05, -W, W);
+  piece(2, -L, L, -.12, -.05, -.03, .03);
+  // flotteurs : cubes aux arêtes arrondies, sur trois rangs
+  const nx = Math.max(2, Math.floor(long / .62)), C = .27, LA = 14, LO = 24, carre = v => Math.sign(v) * Math.pow(Math.abs(v), .22);
+  for (let i = 0; i < nx; i++) for (const r of [-1, 0, 1]) {
+    const x = -L + (i + .5) * long / nx, z = r * (W - C - .06), k0 = m.nb;
+    for (let a = 0; a <= LA; a++) for (let b = 0; b <= LO; b++) {
+      const u = a / LA * Math.PI, v = b / LO * 6.2832, X = Math.sin(u) * Math.cos(v), Y = Math.cos(u), Z = Math.sin(u) * Math.sin(v), q = carre(Math.sin(u));
+      const n = new Vector3(X ** 3, Y ** 3, Z ** 3).normalize(), k = m.point(x + q * carre(Math.cos(v)) * C, -.32 + carre(Y) * .2, z + q * carre(Math.sin(v)) * C, n.x, n.y, n.z);
+      if (a && b) m.face(k - LO - 2, k - LO - 1, k - 1, k - 1, k - LO - 1, k);
+    }
+    m.marquer(k0, 1);
   }
-  return [b.finir(), f.finir(), ch.finir()];
+  return m.finir();
 }
 /** Carcasse de voiture des années 50, longueur 1 : capot et malle bombés, ailes rondes, toit, vitres disparues. */
 function voiture() {
@@ -231,13 +244,20 @@ export function creerDecor(liste, { sol, depuisGPS, mat, glsl, exag, tactile, ax
   const pierre = mat({ side: DoubleSide, vertexShader: SOMMET, fragmentShader: TETE + `if(!gl_FrontFacing) n=-n; vec2 q=vP.xz*1.7+vP.y*1.3+vD.x;
       n=normalize(n+vec3(bruit(q*2.2)-.5,0.,bruit(q*2.2+31.)-.5)*.7); ${SOLEIL} float g=fbm(q*1.6);
       vec3 c=mix(vec3(.27,.27,.24),vec3(.62,.59,.50),g+(fract(vD.x*.37)-.5)*.3); c=mix(c,vec3(.27,.34,.13),smoothstep(.45,.95,n.y*.8+bruit(q*3.)*.5)*.6); c*=l;` + FIN });
-  // tôle rouillée, avec des restes de peinture et des trous ; pneus et bidons par la même matière
-  const TOLE = trous => mat({ side: DoubleSide, vertexShader: SOMMET, fragmentShader: TETE + `if(!gl_FrontFacing) n=-n; ${SOLEIL}
-      vec2 q=vD*vec2(3.,2.)+vP.y*1.5; float g=fbm(q*1.3+4.), f=bruit(q*9.); vec3 rouille=mix(vec3(.24,.12,.06),vec3(.56,.30,.13),g*.7+f*.4), c;
-      ${trous ? `if(g>.8&&vD.x>0.) discard; c=mix(rouille,vec3(.36,.47,.44)*(.8+.3*f),smoothstep(.44,.36,g)*.85); if(vD.x<-1.) c=vec3(.09,.09,.08)*(.8+.5*f);`
-              : `c=vD.x>80. ? vec3(.5,.49,.44)*(.6+.6*g) : mix(vec3(.13,.31,.46),rouille,smoothstep(.45,.75,g)); c=mix(c,vec3(.22,.29,.12),smoothstep(.4,.8,bruit(vP.xz*4.+vP.y*5.))*.55);`}
+  // tôle rouillée, avec des restes de peinture et des trous
+  const tole = mat({ side: DoubleSide, vertexShader: SOMMET, fragmentShader: TETE + `if(!gl_FrontFacing) n=-n; ${SOLEIL}
+      vec2 q=vD*vec2(3.,2.)+vP.y*1.5; float g=fbm(q*1.3+4.), f=bruit(q*9.); if(g>.8&&vD.x>0.) discard;
+      vec3 rouille=mix(vec3(.24,.12,.06),vec3(.56,.30,.13),g*.7+f*.4), c=mix(rouille,vec3(.36,.47,.44)*(.8+.3*f),smoothstep(.44,.36,g)*.85); if(vD.x<-1.) c=vec3(.09,.09,.08)*(.8+.5*f);
       c=mix(c,mix(vec3(.21,.27,.09),vec3(.38,.41,.17),f),smoothstep(.35,.95,n.y*.75+bruit(vP.xz*4.)*.6)*.7*step(vP.y,0.)); c*=l;` + FIN });
-  const tole = TOLE(true), bidon = TOLE(false);
+  // ponton : la lumière du jour vient d'en haut et du fond clair, le dessous n'est donc jamais noir
+  const pontonM = mat({ side: DoubleSide, vertexShader: SOMMET.replace('varying vec2 vD;', 'varying vec2 vD; varying vec3 vL;').replace('vD=donnee;', 'vD=donnee; vL=position;'),
+    fragmentShader: TETE.replace('varying vec2 vD;', 'varying vec2 vD; varying vec3 vL;') + `if(!gl_FrontFacing) n=-n; float l=.62+.25*abs(n.y)+.3*max(0.,dot(n,normalize(vec3(-.3,.5,-.6)))), g=fbm(vL.xz*3.+vL.y*4.); vec3 c;
+      if(vD.x<1.5){ float cote=max(smoothstep(.93,1.,sin(vL.y*48.)),0.); c=vec3(.15,.17,.19)*(.85+.4*g)*(1.-.35*cote);
+        c=mix(c,vec3(.27,.32,.15),smoothstep(-.18,-.5,vL.y+(g-.5)*.35)*.6); }
+      else if(vD.x<2.5) c=vec3(.66,.69,.71)*(.82+.3*bruit(vec2(vL.x*2.+vL.z*2.,vL.y*90.)));
+      else if(vD.x<3.5){ vec2 t=abs(fract(vL.xz*11.)-.5); c=vec3(.84,.74,.55)*(.86+.2*g)*(1.-.22*smoothstep(.34,.46,max(t.x,t.y))*smoothstep(.5,.15,max(fwidth(vL.x),fwidth(vL.z))*11.)); }
+      else c=mix(vec3(.62,.45,.24),vec3(.78,.60,.35),bruit(vec2(vL.x*1.5,vL.y*40.)));
+      c*=l;` + FIN });
   const VERDURE = corps => mat({ side: DoubleSide, vertexShader: `attribute vec2 donnee; uniform float uT; varying vec3 vP,vN; varying vec2 vD; varying float vR;
       void main(){ vec4 w=modelMatrix*instanceMatrix*vec4(position,1.); vec3 o=(modelMatrix*instanceMatrix[3]).xyz; float y=donnee.x; vR=fract(o.x*3.7+o.z*1.9); vD=donnee; vN=normalize(normal);
         float a=${corps.houle}; w.x+=sin(uT*.8+o.x*.5+y*2.2)*a; w.z+=cos(uT*.65+o.z*.45+y*2.)*a*.8; vP=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }`,
@@ -266,7 +286,7 @@ export function creerDecor(liste, { sol, depuisGPS, mat, glsl, exag, tactile, ax
     } else if (e.t === 'souche') { poser(forme('souche', al, souche), bois, fond - .05, k, k * 1.2, k); o.hauteur = k * .7; }
     else if (e.t === 'rochers') { poser(forme('rochers', al, rochers), pierre, fond - .05, k, k * 1.25, k); o.hauteur = k * .4; }
     else if (e.t === 'voiture') { const m = poser(cache.voiture ||= voiture(), tole, fond - .12, k, k * 1.35, k); m.rotation.z = Math.max(-.35, Math.min(.35, Math.atan2(sol(x + Math.cos(cap), z - Math.sin(cap)) * exag - fond, 1))); m.rotation.x = .06; o.hauteur = k * .45; }
-    else if (e.t === 'ponton') { ponton(k, Math.max(.6, -fond)).forEach((g, i) => { poser(g, i ? bidon : bois, 0, 1, 1, 1); }); o.hauteur = -fond; o.flotte = true; }
+    else if (e.t === 'ponton') { poser(ponton(k), pontonM, 0, 1, 1, 1); o.hauteur = -fond; o.flotte = true; }
     else if (e.t === 'barque') { poser(cache.barque ||= barque(), bois, fond - .1, k, k * 1.4, k).rotation.x = .28; o.hauteur = k * .25; }
     else {
       const nen = e.t === 'nenuphars', n = Math.round(Math.min(nen ? 90 : tactile ? 170 : 320, 8 + k * k * (nen ? .8 : 2.6))), m = new InstancedMesh(cache[e.t] ||= nen ? nenuphar() : plante(), nen ? feuille : algue, n);
@@ -291,7 +311,7 @@ export function creerDecor(liste, { sol, depuisGPS, mat, glsl, exag, tactile, ax
         o.d = Math.hypot(o.x - x, o.z - z);
         const v = sous ? o.d < visi + o.k : !!(o.dehors || o.flotte);
         o.vues.forEach(m => { m.visible = v; });
-        if (o.flotte && v) o.vues.forEach((m, i) => { m.position.y = sous ? 0 : .5; if (i === 2) m.scale.y = sous ? 1 : exagCarte / exag; });      // vu d'en haut, le plancher passe au-dessus de l'eau
+        if (o.flotte && v) o.vues[0].position.y = sous ? 0 : .5;      // vu d'en haut, le plancher passe au-dessus de l'eau
         if (o.dehors && v) { const u = o.dehors.userData, ex = sous ? exag : exagCarte; o.dehors.position.y = u.fond * ex; o.dehors.scale.y = sous ? u.haut * exag : -u.fond * ex + (u.haut + u.fond) * 2; }
       });
     },
