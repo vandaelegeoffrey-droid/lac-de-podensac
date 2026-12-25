@@ -253,6 +253,7 @@ window.LAC_TEXTES = {
 "Tortue de Floride": "Tortuga de Florida",
 "Cistude d'Europe": "Galápago europeo",
 "Ablette": "Alburno",
+"Gardon": "Rutilo",
 "Brème": "Brema",
 "Anguille": "Anguila",
 "Carpe commune": "Carpa común",
