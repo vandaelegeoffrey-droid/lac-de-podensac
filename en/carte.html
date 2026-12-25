@@ -82,24 +82,42 @@
     <div class="container">
       <div class="page-hero__breadcrumb"><a href="/en/">Home</a><span>/</span><span>Map</span></div>
       <h1 class="page-hero__title">Lake maps</h1>
-      <p class="page-hero__subtitle">The lake bed in 3D, the depth survey and live availability.</p>
+      <p class="page-hero__subtitle">The lake and its swims in 3D, the depth survey and live availability.</p>
       <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap;">
-        <a href="#carte-3d" class="btn btn--primary">3D map</a>
+        <a href="#maquette" class="btn btn--primary">3D model</a>
+        <a href="#carte-3d" class="btn btn--outline">Lake bed in 3D</a>
         <a href="#bathymetrie" class="btn btn--outline">Bathymetric map</a>
         <a href="#interactive" class="btn btn--outline">Interactive map</a>
       </div>
     </div>
   </section>
 
-  <!-- CARTE 3D -->
-  <section class="section carte-bloc" id="carte-3d" style="background:var(--white);">
+  <!-- MAQUETTE 3D -->
+  <section class="section carte-bloc" id="maquette" style="background:var(--white);">
     <div class="container">
       <div class="section-header text-center">
-        <h2 class="section-title">The lake in 3D</h2>
+        <h2 class="section-title">See your swim in 3D</h2>
+        <p class="section-subtitle">Fly over the lake with its real trees and banks, then settle in at the swim of your choice. Tap the water to get the distance and depth.</p>
+      </div>
+      <a href="maquette.html" class="carte3d-apercu" aria-label="Open the 3D model of the lake">
+        <img src="/images/web/maquette-apercu.jpg" width="1200" height="630" alt="3D view from the bank of a swim at Lac de Podensac, rods pointing at the water">
+      </a>
+      <div class="carte3d-boutons">
+        <a href="maquette.html" class="btn btn--primary">Open the 3D model</a>
+        <a href="maquette.html#poste-6-berge" class="btn btn--secondary">Sit at swim 6</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- CARTE 3D -->
+  <section class="section carte-bloc" id="carte-3d">
+    <div class="container">
+      <div class="section-header text-center">
+        <h2 class="section-title">The lake bed in 3D</h2>
         <p class="section-subtitle">Fly over the lake bed, or dive in and explore the lake like a fish, meeting the fish caught by our anglers.</p>
       </div>
       <a href="carte-3d.html#poisson" class="carte3d-apercu" aria-label="Tour the lake underwater, in 3D">
-        <img src="/images/web/carte-3d-apercu.jpg?v=3" width="1200" height="630" alt="Underwater 3D view of Lac de Podensac: a common carp swimming above a shallow">
+        <img src="/images/web/carte-3d-apercu.jpg?v=3" loading="lazy" width="1200" height="630" alt="Underwater 3D view of Lac de Podensac: a common carp swimming above a shallow">
       </a>
       <div class="carte3d-boutons">
         <a href="carte-3d.html#poisson" class="btn btn--primary">Swim underwater</a>
@@ -110,7 +128,7 @@
   </section>
 
   <!-- CARTE BATHYMÉTRIQUE -->
-  <section class="section carte-bloc" id="bathymetrie">
+  <section class="section carte-bloc" id="bathymetrie" style="background:var(--white);">
     <div class="container">
       <div class="section-header text-center">
         <h2 class="section-title">Bathymetric map</h2>
@@ -127,7 +145,7 @@
   </dialog>
 
   <!-- CARTE INTERACTIVE : même carte que l'admin, sans aucun nom -->
-  <section class="section carte-bloc" id="interactive" style="background:var(--white);">
+  <section class="section carte-bloc" id="interactive">
     <div class="container--wide">
       <div class="section-header text-center">
         <h2 class="section-title">Interactive map</h2>

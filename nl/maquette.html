@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<!-- Page fabriquée par outils/i18n/construire.py à partir de maquette.html : ne pas modifier ici. -->
+<html lang="nl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>3D-maquette van het Lac de Podensac: bekijk uw visstek</title>
+  <meta name="description" content="Vlieg in 3D over het Lac de Podensac (Gironde, Frankrijk) met zijn echte bomen en oevers en neem plaats op een van de 10 visstekken: uitzicht vanaf de oever, afstanden en dieptes voor u.">
+  <link rel="canonical" href="https://lacdepodensac.fr/nl/maquette.html">
+  <!-- langues -->
+  <link rel="alternate" hreflang="fr" href="https://lacdepodensac.fr/maquette.html">
+  <link rel="alternate" hreflang="en" href="https://lacdepodensac.fr/en/maquette.html">
+  <link rel="alternate" hreflang="es" href="https://lacdepodensac.fr/es/maquette.html">
+  <link rel="alternate" hreflang="de" href="https://lacdepodensac.fr/de/maquette.html">
+  <link rel="alternate" hreflang="nl" href="https://lacdepodensac.fr/nl/maquette.html">
+  <link rel="alternate" hreflang="x-default" href="https://lacdepodensac.fr/maquette.html">
+  <!-- /langues -->
+  <script src="/js/i18n/nl.js?v=20261225"></script>
+  <script src="/js/langue.js?v=20261225"></script>
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Pêche au lac de Podensac">
+  <meta property="og:locale" content="nl_NL">
+  <meta property="og:title" content="3D-maquette van het Lac de Podensac">
+  <meta property="og:description" content="Vlieg over het meer en neem alvast plaats op uw visstek voordat u komt.">
+  <meta property="og:url" content="https://lacdepodensac.fr/nl/maquette.html">
+  <meta property="og:image" content="https://lacdepodensac.fr/images/web/maquette-apercu.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="theme-color" content="#12302a">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="icon" href="/favicon.ico" sizes="48x48">
+  <link rel="icon" href="/images/favicon-192.png" type="image/png" sizes="192x192">
+  <link rel="apple-touch-icon" href="/images/apple-touch-icon.png">
+  <link rel="stylesheet" href="/css/maquette.css?v=20261225">
+</head>
+<body data-vue="ciel">
+  <canvas id="scene" aria-label="Maquette van het meer in 3D"></canvas>
+  <div id="etiquettes"></div>
+
+  <header class="haut">
+    <a class="retour" href="carte.html" aria-label="Terug naar de kaarten van het meer">←</a>
+    <h1>Het meer als maquette</h1>
+    <div class="options">
+      <button type="button" id="b-prof" aria-pressed="false">Dieptes</button>
+      <button type="button" id="b-camping" aria-pressed="false">Camping</button>
+    </div>
+  </header>
+
+  <p class="astuce" id="astuce" aria-live="polite"></p>
+  <div class="echelle" id="echelle" hidden><span>0 m</span><i></i><span>8,5 m</span></div>
+
+  <section class="fiche" id="fiche" hidden aria-live="polite">
+    <button type="button" class="fermer" id="fiche-fermer" aria-label="Sluiten">✕</button>
+    <img id="fiche-photo" alt="" width="640" height="300">
+    <h2 id="fiche-nom"></h2>
+    <p id="fiche-faits"></p>
+    <div class="boutons">
+      <button type="button" class="action" id="b-berge">Vanaf de oever</button>
+      <a class="action plein" id="b-reserver" href="peche.html#reservation">Deze stek reserveren</a>
+    </div>
+  </section>
+
+  <nav class="postes" id="postes" aria-label="Kies een stek"></nav>
+  <p class="note">Reliëf, bomen en gebouwen: gegevens van IGN. Tenten, hengels, boten en voertuigen: decor. Dieptes op de dag van de meting; het peil varieert met het seizoen.</p>
+
+  <div id="attente"><p>De maquette wordt opgebouwd…</p></div>
+  <noscript><p class="secours">Deze maquette heeft JavaScript nodig. <a href="peche.html">Bekijk de visstekken</a></p></noscript>
+
+  <script src="/js/postes.js?v=20261225l"></script>
+  <script src="/js/zones.js?v=20261225"></script>
+  <script type="module" src="/js/maquette/maquette.js?v=20261225"></script>
+  <script src="/js/visites.js?v=20261225l" defer></script>
+</body>
+</html>

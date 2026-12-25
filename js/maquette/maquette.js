@@ -1,0 +1,435 @@
+// ================================================================
+// Maquette 3D du lac (maquette.html) : le site vu du ciel, puis depuis
+// la berge de chaque poste. Terrain, arbres et bâtiments viennent des
+// relevés publics de l'IGN (outils/maquette.py) ; postes, emplacements
+// et zones de js/postes.js et js/zones.js ; pontons du décor de l'admin.
+// Repère : x = est, z = sud, y = altitude, en mètres, centre du lac en 0.
+// ================================================================
+import {
+  WebGLRenderer, WebGLRenderTarget, Scene, PerspectiveCamera, BufferGeometry, BufferAttribute, InstancedBufferGeometry, InstancedBufferAttribute,
+  PlaneGeometry, SphereGeometry, ShaderMaterial, Mesh, Matrix4, Vector2, Vector3, TextureLoader, CanvasTexture, DoubleSide, DynamicDrawUsage, OrbitControls,
+} from './three-r188.min.js?v=20261225';
+import { hasard, textureFeuillage, arbreFeuillu, arbreLointain, touffe, village, OBJETS } from './formes.js?v=20261225';
+
+const V = '20261225';
+const $ = id => document.getElementById(id);
+const borne = (v, a, b) => Math.min(b, Math.max(a, v));
+const doux = t => t * t * (3 - 2 * t);
+const calme = matchMedia('(prefers-reduced-motion: reduce)').matches, tactile = matchMedia('(pointer: coarse)').matches;
+const LAT0 = 44.6528, LNG0 = -0.3470, KX = 79190.68, KY = 111132, AXE = [0.923729, 0.383048];      // même origine que js/carte-3d/fonds.json
+const gps = (lat, lng) => ({ x: (lng - LNG0) * KX, z: -(lat - LAT0) * KY });
+const PHOTO_DU_LIEU = { 5: -1, 6: 1 };      // les premières photos des postes 5 et 6 montrent des carpes, pas le poste
+const OEIL = 1.7, TELEPHONE = '06 72 51 47 14';
+
+const GLSL = `
+  uniform float uT,uMiroir,uLac; uniform vec3 uSoleil;
+  float h21(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
+  float bruit(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y); }
+  float fbm(vec2 p){ return bruit(p)*.5+bruit(p*2.1+7.)*.28+bruit(p*4.3+3.)*.15+bruit(p*8.7)*.07; }
+  const vec3 HORIZON=vec3(.79,.865,.88);
+  vec3 voile(vec3 c, vec3 P){ float d=distance(P,cameraPosition), a=1.-exp(-pow(d/4200.,1.5)), bord=smoothstep(790.,985.,length(P.xz)); return mix(c,HORIZON,max(a,bord)); }`;
+
+demarrer().catch(err => {
+  console.error(err);
+  const p = $('attente').firstElementChild, a = document.createElement('a');
+  p.textContent = 'La maquette 3D ne peut pas s\'afficher sur cet appareil. ';
+  a.href = 'carte.html#interactive'; a.textContent = 'Voir la carte du lac'; p.append(a);
+});
+
+async function demarrer() {
+  const toile = $('scene');
+  const rendu = new WebGLRenderer({ canvas: toile, antialias: true, powerPreference: 'high-performance' });
+  const lire = async nom => { const r = await fetch(new URL(`${nom}?v=${V}`, import.meta.url)); if (!r.ok) throw new Error(`${nom} : HTTP ${r.status}`); return r.json(); };
+  const image = nom => new Promise((ok, non) => new TextureLoader().load(new URL(`${nom}?v=${V}`, import.meta.url).href, t => { t.flipY = false; t.anisotropy = Math.min(8, rendu.capabilities.getMaxAnisotropy()); ok(t); }, undefined, () => non(new Error(nom))));
+  const [T, A, B, sol0, solLac] = await Promise.all([lire('terrain.json'), lire('arbres.json'), lire('batiments.json'), image('sol.webp'), image('sol-lac.webp')]);
+
+  const pixels = Math.min(devicePixelRatio || 1, tactile ? 1.5 : 1.75);
+  rendu.setPixelRatio(pixels);
+  const scene = new Scene(), cam = new PerspectiveCamera(42, 1, .3, 6000), miroir = new PerspectiveCamera();
+  const [px0, pz0, px1, pz1] = T.pres;
+  const U = {
+    uT: { value: 0 }, uMiroir: { value: 0 }, uLac: { value: T.lac }, uSoleil: { value: new Vector3(-.5, .68, .53).normalize() },
+    uSol: { value: sol0 }, uPres: { value: solLac }, uBoite: { value: [px0, pz0, px1, pz1] }, uDemi: { value: T.demi },
+  };
+  const mat = o => new ShaderMaterial({ side: DoubleSide, ...o, uniforms: { ...U, ...(o.uniforms || {}) } });
+  const ajouter = (g, m, ordre = 0) => { const o = new Mesh(g, m); o.frustumCulled = false; o.renderOrder = ordre; scene.add(o); return o; };
+
+  // ── Terrain ──────────────────────────────────────────────────
+  const nx = T.x.length, nz = T.z.length, H = new Float32Array(nx * nz), porteEau = new Uint8Array(nx * nz);
+  for (let j = 0, k = 0; j < nz; j++) for (let i = 0, v = 0; i < nx; i++, k++) { v += T.h[k]; H[k] = v / 20; }
+  { let e = 0, d = 0; for (const k of T.eau) { if (e) porteEau.fill(1, d, k); e = 1 - e; d = k; } if (e) porteEau.fill(1, d); }
+  const rang = axe => { const r = new Uint16Array(2 * T.demi + 1); for (let i = 0, m = 0; m < r.length; m++) { while (i < axe.length - 2 && axe[i + 1] <= m - T.demi) i++; r[m] = i; } return r; }, rx = rang(T.x), rz = rang(T.z);
+  /** Altitude du sol (ou du fond) en mètres. */
+  function sol(x, z) {
+    x = borne(x, -T.demi, T.demi - .01); z = borne(z, -T.demi, T.demi - .01);
+    let i = rx[Math.floor(x) + T.demi], j = rz[Math.floor(z) + T.demi]; if (T.x[i + 1] <= x) i++; if (T.z[j + 1] <= z) j++; const a = (x - T.x[i]) / (T.x[i + 1] - T.x[i]), b = (z - T.z[j]) / (T.z[j + 1] - T.z[j]), k = j * nx + i;
+    return (H[k] * (1 - a) + H[k + 1] * a) * (1 - b) + (H[k + nx] * (1 - a) + H[k + nx + 1] * a) * b;
+  }
+  const surLac = (x, z) => x > px0 && x < px1 && z > pz0 && z < pz1 && porteEau[rz[Math.floor(z) + T.demi] * nx + rx[Math.floor(x) + T.demi]] && sol(x, z) < T.lac;
+  {
+    const pos = new Float32Array(nx * nz * 3), nor = new Float32Array(nx * nz * 3), idx = new Uint32Array((nx - 1) * (nz - 1) * 6);
+    for (let j = 0, k = 0; j < nz; j++) for (let i = 0; i < nx; i++, k++) {
+      const a = Math.max(0, i - 1), b = Math.min(nx - 1, i + 1), c = Math.max(0, j - 1), d = Math.min(nz - 1, j + 1);
+      const dx = (H[j * nx + b] - H[j * nx + a]) / (T.x[b] - T.x[a]), dz = (H[d * nx + i] - H[c * nx + i]) / (T.z[d] - T.z[c]), l = Math.hypot(dx, 1, dz);
+      pos.set([T.x[i], H[k], T.z[j]], k * 3); nor.set([-dx / l, 1 / l, -dz / l], k * 3);
+    }
+    for (let j = 0, q = 0; j < nz - 1; j++) for (let i = 0; i < nx - 1; i++) { const a = j * nx + i; idx.set([a, a + nx, a + 1, a + 1, a + nx, a + nx + 1], q); q += 6; }
+    const g = new BufferGeometry(); g.setAttribute('position', new BufferAttribute(pos, 3)); g.setAttribute('normal', new BufferAttribute(nor, 3)); g.setIndex(new BufferAttribute(idx, 1));
+    ajouter(g, mat({
+      vertexShader: 'varying vec3 vP,vN; void main(){ vP=position; vN=normal; gl_Position=projectionMatrix*viewMatrix*vec4(position,1.); }',
+      fragmentShader: `${GLSL} uniform sampler2D uSol,uPres; uniform vec4 uBoite; uniform float uDemi; varying vec3 vP,vN;
+        void main(){ if(uMiroir>.5&&vP.y<uLac-.1) discard;
+          vec3 c=texture2D(uSol,(vP.xz+uDemi)/(2.*uDemi)).rgb; vec2 q=(vP.xz-uBoite.xy)/(uBoite.zw-uBoite.xy), m=smoothstep(vec2(0.),vec2(.05),q)*smoothstep(vec2(1.),vec2(.95),q); float pres=m.x*m.y;
+          if(pres>0.) c=mix(c,texture2D(uPres,q).rgb,pres);
+          float d=distance(vP,cameraPosition), l=dot(c,vec3(.3,.59,.11)), ombre=smoothstep(.40,.20,l)*pres;
+          // la photo ne montre que le dessus des arbres : dessous, on dessine l'herbe et la terre des berges
+          float g=fbm(vP.xz*.16), f=bruit(vP.xz*3.1); vec3 herbe=mix(vec3(.39,.48,.23),vec3(.50,.45,.31),smoothstep(.46,.70,g+f*.12));
+          c=mix(c*1.12,herbe*(.72+.28*g),ombre*.85);
+          float fin=1.-smoothstep(8.,60.,d); if(fin>0.) c*=mix(1.,.74+.30*bruit(vP.xz*11.)+.26*bruit(vP.xz*29.),fin*.8);
+          c=mix(c,vec3(.45,.41,.30)*(.8+.3*f),smoothstep(.5,.1,vP.y-uLac)*pres*.75);        // liseré de sable humide au bord de l'eau
+          c*=.62+.5*max(0.,dot(normalize(vN),uSoleil));
+          gl_FragColor=vec4(voile(c,vP),1.); }`,
+    }));
+  }
+
+  // ── Eau : le lac (reflets) et la Garonne ─────────────────────
+  const cible = new WebGLRenderTarget(4, 4, { depthBuffer: true });
+  const calqueZones = document.createElement('canvas'); calqueZones.width = (px1 - px0) * 2; calqueZones.height = (pz1 - pz0) * 2;
+  const texZones = new CanvasTexture(calqueZones); texZones.flipY = false;
+  const vide = document.createElement('canvas'); vide.width = vide.height = 2;
+  const uEau = { uReflet: { value: cible.texture }, uEcran: { value: new Vector2(1, 1) }, uZones: { value: texZones }, uProfs: { value: new CanvasTexture(vide) }, uProf: { value: 0 }, uCadre: { value: [0, 0, 1, 1] }, uAxe: { value: new Vector2(...AXE) } };
+  {
+    const p = [];
+    for (let j = 0; j < nz - 1; j++) for (let i = 0; i < nx - 1; i++) { const k = j * nx + i; if (porteEau[k] | porteEau[k + 1] | porteEau[k + nx] | porteEau[k + nx + 1]) { const a = T.x[i], b = T.x[i + 1], c = T.z[j], d = T.z[j + 1], y = T.lac; p.push(a, y, c, a, y, d, b, y, c, b, y, c, a, y, d, b, y, d); } }
+    const g = new BufferGeometry(); g.setAttribute('position', new BufferAttribute(new Float32Array(p), 3));
+    const lac = ajouter(g, mat({
+      uniforms: uEau, vertexShader: 'varying vec3 vP; void main(){ vP=position; gl_Position=projectionMatrix*viewMatrix*vec4(position,1.); }',
+      fragmentShader: `${GLSL} uniform sampler2D uReflet,uZones,uProfs; uniform vec2 uEcran,uAxe; uniform vec4 uBoite,uCadre; uniform float uProf; varying vec3 vP;
+        float onde(vec2 p){ return bruit(p*vec2(.9,1.3)+uT*vec2(.35,.22))*.6+bruit(p*2.7-uT*vec2(.3,.5))*.3+bruit(p*.13+uT*.05)*.9; }
+        void main(){ vec3 v=cameraPosition-vP; float r=length(v); v/=r; vec2 p=vP.xz; float e=.35, o=onde(p); vec2 n=vec2(onde(p+vec2(e,0.))-o,onde(p+vec2(0.,e))-o)/e;
+          float loin=1./(1.+r*.012); n*=mix(.12,1.,1./(1.+r*.02)); vec2 uv=gl_FragCoord.xy/uEcran+vec2(n.x,n.y)*vec2(.018,.05)*mix(.25,1.,loin);
+          vec3 ciel=texture2D(uReflet,clamp(uv,.002,.998)).rgb;
+          float f=.07+.86*pow(1.-clamp(v.y+(n.x+n.y)*.05*loin,0.,1.),3.2);
+          vec3 fond=mix(vec3(.11,.31,.29),vec3(.15,.41,.38),bruit(p*.02+3.)); fond*=.92+.16*o*.6;
+          if(uProf>0.){ vec2 q=(vec2(dot(p,uAxe),dot(p,vec2(-uAxe.y,uAxe.x)))-uCadre.xy)/uCadre.zw; vec4 t=texture2D(uProfs,q); fond=mix(fond,t.rgb,uProf*t.a); f*=mix(1.,.38,uProf); }
+          vec3 c=mix(fond,ciel,f);
+          vec3 N=normalize(vec3(-n.x*.5,1.,-n.y*.5)); c+=vec3(1.,.95,.8)*pow(max(0.,dot(N,normalize(v+uSoleil))),420.)*.6*loin;
+          vec4 z=texture2D(uZones,(p-uBoite.xy)/(uBoite.zw-uBoite.xy)); c=mix(c,z.rgb,z.a);
+          gl_FragColor=vec4(voile(c,vP),1.); }`,
+    }));
+    lac.userData.lac = true;
+    ajouter(new PlaneGeometry(2 * T.demi, 2 * T.demi).rotateX(-Math.PI / 2).translate(0, T.garonne, 0), mat({
+      vertexShader: 'varying vec3 vP; void main(){ vP=position; gl_Position=projectionMatrix*viewMatrix*vec4(position,1.); }',
+      fragmentShader: `${GLSL} varying vec3 vP; void main(){ if(uMiroir>.5) discard; vec3 v=normalize(cameraPosition-vP); float o=fbm(vP.xz*vec2(.05,.08)+uT*.05); float f=.1+.75*pow(1.-max(0.,v.y),3.);
+        gl_FragColor=vec4(voile(mix(vec3(.47,.43,.34)*(.9+.2*o),HORIZON*.97,f+o*.06),vP),1.); }`,
+    }));
+    var maillageLac = lac;
+  }
+
+  // ── Ciel ─────────────────────────────────────────────────────
+  const ciel = ajouter(new SphereGeometry(4000, 32, 20), mat({
+    depthWrite: false, depthTest: false,
+    vertexShader: 'varying vec3 vD; void main(){ vD=position; gl_Position=projectionMatrix*viewMatrix*vec4(position+cameraPosition,1.); }',
+    fragmentShader: `${GLSL} varying vec3 vD; void main(){ vec3 d=normalize(vD); float h=max(0.,d.y); vec3 c=mix(HORIZON,vec3(.36,.60,.80),pow(smoothstep(0.,.75,h),.62));
+      if(d.y>.015){ vec2 p=d.xz/(d.y+.16)*1.5+uT*.004; float n=fbm(p*1.3+fbm(p*2.6)*.6); c=mix(c,vec3(.98,.985,.98),smoothstep(.48,.78,n)*smoothstep(.015,.22,d.y)*.85); }
+      float s=max(0.,dot(d,uSoleil)); c+=vec3(1.,.93,.75)*(pow(s,900.)*1.2+pow(s,14.)*.13); gl_FragColor=vec4(c,1.); }`,
+  }), -10);
+  void ciel;
+
+  // ── Arbres : trois niveaux de détail selon la distance ───────
+  const al = hasard(5);
+  {   // le laser ne voit que les cimes : quelques buissons sous les arbres des berges, jamais sur un poste ni un emplacement
+    const libres = [...POSTES, ...AMENITIES].map(p => [gps(p.lat, p.lng), 15]).concat([...Object.values(EMPLACEMENTS.campingcar), ...Object.values(EMPLACEMENTS.tente)].map(q => [gps(...q), 9]));
+    for (let i = 0, n = A.x.length; i < n; i++) {
+      if (A.x[i] < px0 || A.x[i] > px1 || A.z[i] < pz0 || A.z[i] > pz1 || A.h[i] < 7) continue;
+      for (let e = 0; e < 2; e++) {
+        const a = al() * 6.28, d = 2 + al() * 5, x = A.x[i] + Math.cos(a) * d, z = A.z[i] + Math.sin(a) * d, y = sol(x, z);
+        if (al() < .3 || y < T.lac + .1 || libres.some(([c, m]) => Math.hypot(c.x - x, c.z - z) < m)) continue;
+        const h = 1.4 + al() * al() * 4.5; A.x.push(x); A.z.push(z); A.y.push(y - .2); A.h.push(h); A.r.push(1.1 + h * .42); A.c.push(A.c[i]);
+      }
+    }
+  }
+  const nA = A.x.length, arbres = new Float32Array(nA * 11);
+  for (let i = 0; i < nA; i++) {
+    const h = A.h[i], c = [0, 2, 4].map(k => parseInt(A.c[i].slice(k, k + 2), 16) / 255), l = c[0] * .3 + c[1] * .59 + c[2] * .11 || .1, v = .40 + al() * .15, gris = .72;
+    // la photo est sombre : on garde la nuance de chaque arbre, pas son ombre
+    const t = c.map((q, k) => (q / l * (1 - gris) + [.96, 1.09, .55][k] * gris) * v);
+    const x = A.x[i] + al() - .5, z = A.z[i] + al() - .5;
+    arbres.set([x, Math.min(A.y[i], sol(x, z)) - .2, z, al() * 6.28, Math.min(A.r[i], h * .55), h, h < 6 ? -.05 : borne(.10 + al() * .17, 0, 4 / h + .08), al(), ...t], i * 11);
+  }
+  const feuilles = { value: textureFeuillage() }, uGene = { value: 0 };
+  const matArbre = mat({
+    uniforms: { uFeuilles: feuilles, uGene },
+    vertexShader: `uniform float uT,uGene; attribute vec2 aUv; attribute float genre; attribute vec3 ecart; attribute vec4 iPos,iDim; attribute vec3 iCol; varying vec2 vU; varying float vG,vY,vA; varying vec3 vN,vP,vC;
+      void main(){ float s=sin(iPos.w),c=cos(iPos.w); mat3 R=mat3(c,0.,-s,0.,1.,0.,s,0.,c); float y=position.y; if(genre>1.5) y=mix(iDim.z,1.,(y-.1)/.9); else if(genre>.5) y=mix(iDim.z,.97,(y-.255)/.69);
+        float an=atan(position.z,position.x), sd=iDim.w*40., bo=genre<.5?1.:1.+.20*sin(an*2.+sd)+.13*sin(an*3.-sd*1.7+y*6.)+.12*sin(y*13.+sd*2.3); if(genre>.5) y+=.05*sin(an*3.+sd*1.3)*(1.-y*.5);
+        vec3 p=iPos.xyz+R*vec3(position.x*iDim.x*bo,y*iDim.y,position.z*iDim.x*bo), e=R*ecart*iDim.x; vY=clamp((y-iDim.z)/(1.-iDim.z),0.,1.);
+        if(genre>.5&&genre<1.5){ if(distance(p,cameraPosition)<uGene) e*=0.; e+=vec3(sin(uT*1.1+p.x*.3+p.y*.4),.4*sin(uT*1.7+p.z*.5),cos(uT*.9+p.z*.3))*.05*vY; }
+        vP=p+e; vU=aUv; vG=genre; vN=R*normal; vC=iCol; vA=fract(iDim.w*7.+dot(position,vec3(3.1,5.7,2.3))); gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.); }`,
+    fragmentShader: `${GLSL} uniform sampler2D uFeuilles; varying vec2 vU; varying float vG,vY,vA; varying vec3 vN,vP,vC;
+      void main(){ if(uMiroir>.5&&vP.y<uLac) discard; vec3 c; float l=.5+.5*dot(normalize(vN),uSoleil);
+        if(vG<.5){ c=vec3(.36,.31,.25)*(.55+.5*l)*(.7+.6*bruit(vec2(vU.x*4.,vU.y*60.))); }
+        else if(vG<1.5){ vec4 t=texture2D(uFeuilles,vU*.5+.5); if(t.a<.4) discard; c=vC*(.66+.62*l)*(.62+.5*vY)*(.62+.6*t.r)*(.84+.32*vA); }
+        else { vec2 q=vP.xz*.9+vec2(vP.y*.8,-vP.y*.9); float n=bruit(q*.8)*.6+bruit(q*2.1)*.4; c=vC*(.60+.66*l)*(.52+.56*vY)*(.60+.75*n); }
+        gl_FragColor=vec4(voile(c,vP),1.); }`,
+  });
+  const instancier = (forme, n, champs) => {
+    const g = new InstancedBufferGeometry();
+    forme.attributs.forEach(([t, k], nom) => g.setAttribute(nom === 'uv' ? 'aUv' : nom, new BufferAttribute(new Float32Array(t), k)));
+    g.setIndex(forme.index); for (const [nom, k] of champs) { const a = new InstancedBufferAttribute(new Float32Array(n * k), k); a.setUsage(DynamicDrawUsage); g.setAttribute(nom, a); }
+    g.instanceCount = 0; return g;
+  };
+  const CHAMPS = [['iPos', 4], ['iDim', 4], ['iCol', 3]], PORTEE = tactile ? [55, 250] : [80, 300];
+  const niveaux = [arbreFeuillu(190, .27, 8), arbreFeuillu(46, .5, 0), arbreLointain()].map((f, i) => ajouter(instancier(f, i < 2 ? 900 : nA, CHAMPS), matArbre).geometry);
+  const trie = new Vector3(1e9, 0, 0); let trieBerge = null;
+  // Depuis la berge, jamais un tronc dans les yeux ni juste devant les cannes
+  const degage = (x, z) => { const d = Math.hypot(x, z), f = x * choisi.dx + z * choisi.dz; return d > 2.8 && !(f > 0 && d < 11 && f / d > .9); };
+  function trierArbres(force) {
+    const P = cam.position; if (!force && trieBerge === berge && trie.distanceTo(P) < (berge ? .5 : 12)) return;
+    trie.copy(P); trieBerge = berge; const n = [0, 0, 0];
+    for (let i = 0, k = 0; i < nA; i++, k += 11) {
+      const d = Math.hypot(arbres[k] - P.x, (arbres[k + 1] + arbres[k + 5] * .5 - P.y), arbres[k + 2] - P.z);
+      if (berge && !degage(arbres[k] - P.x, arbres[k + 2] - P.z)) continue;
+      let q = d < PORTEE[0] ? 0 : d < PORTEE[1] ? 1 : 2; if (q < 2 && n[q] >= 900) q = 2;
+      const g = niveaux[q].attributes, j = n[q]++; g.iPos.array.set(arbres.subarray(k, k + 4), j * 4); g.iDim.array.set(arbres.subarray(k + 4, k + 8), j * 4); g.iCol.array.set(arbres.subarray(k + 8, k + 11), j * 3);
+    }
+    niveaux.forEach((g, q) => { g.instanceCount = n[q]; for (const [c, k] of CHAMPS) { const a = g.attributes[c]; a.clearUpdateRanges(); a.addUpdateRange(0, n[q] * k); a.needsUpdate = true; } });
+  }
+
+  // ── Village et objets ────────────────────────────────────────
+  const SOMMET = 'attribute vec3 color; varying vec3 vP,vN,vC; void main(){ vec4 p=modelMatrix*vec4(position,1.); vP=p.xyz; vN=mat3(modelMatrix)*normal; vC=color; gl_Position=projectionMatrix*viewMatrix*p; }';
+  ajouter(village(B), mat({
+    vertexShader: SOMMET,
+    fragmentShader: `${GLSL} uniform sampler2D uSol; uniform float uDemi; varying vec3 vP,vN,vC; void main(){ vec3 n=normalize(vN); float l=.55+.5*max(0.,dot(n,uSoleil)); vec3 c;
+      if(vC.r>.5) c=mix(texture2D(uSol,(vP.xz+uDemi)/(2.*uDemi)).rgb,vec3(.66,.45,.34),.25)*1.1; else c=mix(vec3(.84,.78,.66),vec3(.74,.68,.58),fract(vC.g*7.3))*(.93+.07*bruit(vP.xz*.6));
+      gl_FragColor=vec4(voile(c*l*1.05,vP),1.); }`,
+  }));
+  const matObjet = mat({ vertexShader: SOMMET, fragmentShader: `${GLSL} varying vec3 vP,vN,vC; void main(){ if(uMiroir>.5&&vP.y<uLac) discard; vec3 n=normalize(vN); gl_FragColor=vec4(voile(vC*(.52+.55*max(0.,dot(n,uSoleil))+.12*n.y),vP),1.); }` });
+  const formes = new Map(), forme = (nom, ...o) => { const c = nom + o.join(); if (!formes.has(c)) formes.set(c, OBJETS[nom](...o)); return formes.get(c); };
+  /** Pose un objet ; cap = angle au sol, 0 vers l'est, sens horaire. */
+  const poser = (g, x, y, z, cap, k = 1) => { const o = new Mesh(g, matObjet); o.position.set(x, y, z); o.rotation.y = -cap; o.scale.setScalar(k); scene.add(o); return o; };
+
+  // ── Postes ───────────────────────────────────────────────────
+  const postes = POSTES.map(p => {
+    const c = gps(p.lat, p.lng), zone = ZONES_COORDS[p.id] && ZONES_COORDS[p.id].map(q => gps(...q));
+    let vise = { x: c.x + AXE[1] * 100, z: c.z - AXE[0] * 100 };      // en face, à travers le lac
+    if (p.id >= 8) vise = { x: c.x + 100, z: c.z - 38 };
+    if (zone) { const m = zone.reduce((s, q) => ({ x: s.x + q.x / zone.length, z: s.z + q.z / zone.length }), { x: 0, z: 0 }); vise = { x: m.x, z: m.z }; }
+    const cap = Math.atan2(vise.z - c.z, vise.x - c.x), dx = Math.cos(cap), dz = Math.sin(cap);
+    let s = 30; while (s > -30 && sol(c.x + dx * s, c.z + dz * s) < T.lac + .3) s -= .25;      // le bord de l'eau, dans l'axe du poste
+    const en = r => ({ x: c.x + dx * (s + r), z: c.z + dz * (s + r) }), bord = en(0), o = { ...p, cap, dx, dz, bord, zone, larg: en(45) };
+    if (p.id === 7) {
+      const d = en(1.6), y = Math.max(T.lac + .7, sol(...Object.values(en(-1)))); poser(forme('pontonBois'), d.x, y, d.z, cap); const e = en(.3); o.oeil = new Vector3(e.x, y + OEIL, e.z);
+    } else {
+      const g = en(-1.6), e = en(-9), y = sol(g.x, g.z);
+      if (p.id !== 8) poser(forme('carpiste'), g.x, y - .03, g.z, cap);
+      const l = p.id === 8 ? 0 : -.7; o.oeil = new Vector3(e.x - dz * l, 0, e.z + dx * l); if (p.id === 8) o.oeil.set(g.x, 0, g.z); o.oeil.y = Math.max(sol(o.oeil.x, o.oeil.z), y) + OEIL + .15;
+    }
+    return o;
+  });
+  const parId = new Map(postes.map(p => [p.id, p]));
+
+  // Herbe et joncs au bord de l'eau, devant chaque poste
+  {
+    const l = [];
+    for (const p of postes) for (let i = 0; i < (tactile ? 700 : 1700); i++) {
+      const a = al() * 6.28, r = 2 + al() * 24, x = p.oeil.x + Math.cos(a) * r, z = p.oeil.z + Math.sin(a) * r, y = sol(x, z), eau = y - T.lac;
+      const face = (x - p.oeil.x) * p.dx + (z - p.oeil.z) * p.dz, cote = Math.abs(-(x - p.oeil.x) * p.dz + (z - p.oeil.z) * p.dx); if (eau < -.25 || (cote < 3.2 && face > -3) || (p.id === 7 && r < 7)) continue;
+      const jonc = eau < .7 && al() < .75; l.push([x, y - .03, z, al() * 6.28, jonc ? .8 + al() * .7 : .16 + al() * .26, jonc ? 1 : al() * .6]);
+    }
+    const g = instancier(touffe(), l.length, [['iPos', 4], ['iDim', 2]]); l.forEach((t, i) => { g.attributes.iPos.array.set(t.slice(0, 4), i * 4); g.attributes.iDim.array.set(t.slice(4), i * 2); }); g.instanceCount = l.length;
+    ajouter(g, mat({
+      vertexShader: `uniform float uT; attribute vec2 aUv,iDim; attribute vec4 iPos; varying vec3 vP; varying float vY,vJ; void main(){ float s=sin(iPos.w),c=cos(iPos.w); vec3 p=position; p.xz=mat2(c,-s,s,c)*p.xz; float loin=distance(iPos.xyz,cameraPosition);
+        p*=vec3(mix(1.,.6,iDim.y),1.,mix(1.,.6,iDim.y))*iDim.x*step(loin,140.); p.x+=sin(uT*1.4+iPos.x)*.05*aUv.y*iDim.x; vP=iPos.xyz+p; vY=aUv.y; vJ=iDim.y; gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.); }`,
+      fragmentShader: `${GLSL} varying vec3 vP; varying float vY,vJ; void main(){ if(uMiroir>.5&&vP.y<uLac) discard; vec3 c=mix(vec3(.36,.43,.17),vec3(.33,.47,.20),vJ)*(.5+.75*vY)*(.85+.3*bruit(vP.xz*.7)); gl_FragColor=vec4(voile(c,vP),1.); }`,
+    }));
+  }
+
+  // ── Emplacements, accueil, décor de l'admin ──────────────────
+  const reperes = [], versLac = (x, z) => Math.atan2(z * .15 - z, x * .6 + 40 - x);
+  const camping = [];
+  for (const [type, lettre, f] of [['campingcar', 'C', 'campingcar'], ['tente', 'T', 'tente']]) for (const [n, q] of Object.entries(EMPLACEMENTS[type])) {
+    const c = gps(...q); camping.push(poser(forme(f), c.x, sol(c.x, c.z), c.z, versLac(c.x, c.z) + (f === 'tente' ? 0 : 1.35)));
+    reperes.push({ texte: lettre + n, x: c.x, y: sol(c.x, c.z) + 4, z: c.z, camping: true });
+  }
+  for (const a of AMENITIES) {
+    const c = gps(a.lat, a.lng), y = sol(c.x, c.z);
+    if (a.id.startsWith('picnic')) poser(forme('table'), c.x, y, c.z, .5); if (a.id === 'wc') poser(forme('cabane'), c.x, y, c.z, .6);
+    reperes.push({ texte: { parking: 'P', wc: 'WC', barques: 'Barques', rampe: 'Mise à l\'eau' }[a.id] || 'Pique-nique', x: c.x, y: Math.max(y, T.lac) + 4, z: c.z, camping: true });
+  }
+  { const c = gps(...EMPLACEMENTS.barques); ['#2f6b57', '#7a4a22', '#3a5d7c'].forEach((t, i) => { let x = c.x + i * 4.2 * AXE[0], z = c.z + i * 4.2 * AXE[1], g = 0; while (sol(x, z) > T.lac - .4 && g++ < 60) { x += AXE[1] * .5; z -= AXE[0] * .5; } poser(forme('barque', t), x, T.lac + .02, z, -1.1 + i * .12); }); }
+  camping.forEach(o => { o.visible = false; });
+  // Ce que Geoffrey a placé lui-même dans l'admin (« 🌿 Décor ») et qui se voit hors de l'eau
+  (async () => {
+    const [{ lireDecor }, { lirePublic }] = await Promise.all([import('../carte-3d/decor.js?v=20261225m'), import('../carte-3d/clients.js?v=20261225d')]);
+    for (const e of lireDecor((await lirePublic('decor')).liste)) {
+      const c = gps(e.a, e.o), cap = e.r * Math.PI / 180;
+      if (e.t === 'ponton') poser(forme('pontonFlottant', e.k), c.x, T.lac, c.z, cap);
+      if (e.t === 'emerge') poser(forme('arbreMort'), c.x, sol(c.x, c.z), c.z, cap, e.k);
+    }
+    miroirPerime = true;
+  })().catch(e => console.warn('Décor du lac indisponible', e));
+
+  // ── Zones de pêche sur l'eau ─────────────────────────────────
+  function dessinerZones(choisi) {
+    const g = calqueZones.getContext('2d'); g.clearRect(0, 0, calqueZones.width, calqueZones.height);
+    const chemin = z => { g.beginPath(); z.forEach(q => g.lineTo((q.x - px0) * 2, (q.z - pz0) * 2)); g.closePath(); };
+    g.lineJoin = 'round';
+    for (const p of postes) if (p.zone && p !== choisi && !(choisi && berge)) { chemin(p.zone); g.strokeStyle = 'rgba(246,240,228,.38)'; g.lineWidth = 2; g.stroke(); }
+    if (choisi && choisi.zone && !berge) { chemin(choisi.zone); g.fillStyle = 'rgba(242,165,65,.20)'; g.fill(); g.strokeStyle = 'rgba(255,190,96,.95)'; g.lineWidth = 3; g.stroke(); }
+    texZones.needsUpdate = true;
+  }
+
+  // ── Profondeurs (chargées au premier besoin) ─────────────────
+  let relief = null;
+  const chargerProfondeurs = () => (relief ||= import('../carte-3d/relief.js?v=20261224f').then(async m => {
+    const r = await m.chargerRelief(), P = .75, c = document.createElement('canvas'); c.width = Math.round(r.LX / P); c.height = Math.round(r.LZ / P);
+    const g = c.getContext('2d'), im = g.createImageData(c.width, c.height), pr = new Float32Array(c.width * c.height);
+    for (let j = 0, k = 0; j < c.height; j++) for (let i = 0; i < c.width; i++, k++) pr[k] = -r.sol(i * P - r.LX / 2, j * P - r.LZ / 2);
+    for (let j = 0, k = 0; j < c.height; j++) for (let i = 0; i < c.width; i++, k++) {
+      const d = Math.max(0, pr[k]), n = Math.floor(d), ligne = n > 0 && ((i && Math.floor(pr[k - 1]) !== n) || (j && Math.floor(pr[k - c.width]) !== n)), t = m.couleurProf(d), a = ligne ? .55 : 1;
+      im.data.set([t[0] * 255 * a, t[1] * 255 * a, t[2] * 255 * a, 255], k * 4);
+    }
+    g.putImageData(im, 0, 0); const t = new CanvasTexture(c); t.flipY = false; t.anisotropy = 8;
+    uEau.uProfs.value = t; uEau.uCadre.value = [r.meta.u0, r.meta.v0, r.LX, r.LZ];
+    return { a: (x, z) => -r.sol(x * AXE[0] + z * AXE[1] - r.meta.u0 - r.LX / 2, -x * AXE[1] + z * AXE[0] - r.meta.v0 - r.LZ / 2) };
+  }).catch(e => { relief = null; throw e; }));
+
+  // ── Caméra ───────────────────────────────────────────────────
+  const orbite = new OrbitControls(cam, toile);
+  Object.assign(orbite, { enableDamping: true, dampingFactor: .08, minDistance: 40, maxDistance: 1150, maxPolarAngle: 1.45, minPolarAngle: .1, rotateSpeed: .55, zoomSpeed: .9, screenSpacePanning: false });
+  let berge = false, choisi = null, vol = null, miroirPerime = true, sonde = null, lacet = 0, tangage = 0, zoom = 1;
+  const regard = new Vector3();
+  const ouverture = () => (berge ? 58 / zoom : cam.aspect < .8 ? 52 : 42);
+  const ensemble = () => (cam.aspect < .8 ? { de: new Vector3(-830, 680, -315), vers: new Vector3(-85, 0, -25) } : { de: new Vector3(-262, 335, 640), vers: new Vector3(-12, 0, 40) });
+  const duCiel = p => { const r = cam.aspect < .8 ? 1.35 : 1, e = p.zone ? 48 : 40; return { de: new Vector3(p.bord.x - p.dx * 78 * r, 118 * r, p.bord.z - p.dz * 78 * r), vers: new Vector3(p.bord.x + p.dx * e, 0, p.bord.z + p.dz * e) }; };
+  const viserDepuis = p => { lacet = p.cap; tangage = -.15; zoom = 1; };
+  const direction = () => new Vector3(Math.cos(lacet) * Math.cos(tangage), Math.sin(tangage), Math.sin(lacet) * Math.cos(tangage));
+
+  function voler(de, vers, fin) {
+    const d0 = cam.position.clone(), r0 = regard.clone(), D = d0.distanceTo(de), duree = calme ? 0 : borne(.7 + D / 420, .9, 2.4), f0 = cam.fov;
+    vol = { t: 0, duree, pas(k) { cam.position.lerpVectors(d0, de, k); cam.position.y += Math.sin(k * Math.PI) * Math.min(60, D * .06); regard.lerpVectors(r0, vers, k); cam.fov = f0 + (ouverture() - f0) * k; cam.updateProjectionMatrix(); }, fin };
+    orbite.enabled = false;
+  }
+  const poserOrbite = () => { orbite.target.copy(regard); orbite.enabled = true; orbite.update(); };
+
+  // ── Interface ────────────────────────────────────────────────
+  const dire = (t, duree = 7000) => { const a = $('astuce'); a.textContent = t; a.classList.remove('fini'); clearTimeout(dire.m); dire.m = setTimeout(() => a.classList.add('fini'), duree); };
+  const boutons = new Map(), etiquettes = [];
+  const etiquette = (r, classe) => { const e = document.createElement(r.clic ? 'button' : 'span'); if (r.clic) { e.type = 'button'; e.onclick = r.clic; } e.className = classe; e.textContent = r.texte; if (r.nom) e.setAttribute('aria-label', r.nom); $('etiquettes').append(e); etiquettes.push({ ...r, e }); return e; };
+  for (const p of postes) {
+    const b = document.createElement('button'), s = document.createElement('span'), n = document.createElement('i'); b.type = 'button'; b.setAttribute('aria-pressed', 'false'); b.setAttribute('aria-label', p.nom); s.textContent = `Poste ${p.id}`; n.textContent = String(p.id); b.append(s, n); b.onclick = () => choisir(p.id, berge); $('postes').append(b);
+    boutons.set(p.id, [b, etiquette({ texte: String(p.id), nom: p.nom, x: p.bord.x - p.dx * 4, y: sol(p.bord.x, p.bord.z) + 9, z: p.bord.z - p.dz * 4, clic: () => choisir(p.id, false), poste: p }, 'rep')]);
+  }
+  reperes.forEach(r => etiquette(r, 'rep rep--petit'));
+  const bulle = etiquette({ texte: '', sonde: true, x: 0, y: 0, z: 0 }, 'rep rep--sonde'), repSonde = etiquettes.at(-1); bulle.hidden = true;
+
+  function noterAdresse() { history.replaceState(null, '', location.pathname + location.search + (choisi ? `#poste-${choisi.id}${berge ? '-berge' : ''}` : '')); }
+  function choisir(id, surBerge) {
+    const p = parId.get(id) || null; choisi = p; berge = !!(p && surBerge); sonde = null; bulle.hidden = true; $('astuce').classList.add('fini');
+    document.body.dataset.vue = berge ? 'berge' : 'ciel';
+    boutons.forEach(([b, r], k) => { b.setAttribute('aria-pressed', String(k === id)); r.setAttribute('aria-current', String(k === id)); });
+    if (p) boutons.get(id)[0].scrollIntoView({ block: 'nearest', inline: 'center', behavior: calme ? 'auto' : 'smooth' });
+    $('fiche').hidden = !p; dessinerZones(p);
+    if (p) {
+      $('fiche-nom').textContent = p.nom; const faits = $('fiche-faits'); faits.replaceChildren();
+      [`Profondeur ${p.profondeur}`, `${p.capacite} pêcheurs maximum`].forEach((t, i) => { const s = document.createElement('span'); s.textContent = t; if (i) faits.append(' · '); faits.append(s); });
+      const im = $('fiche-photo'), vue = (p.images || [])[PHOTO_DU_LIEU[p.id] ?? 0]; im.hidden = berge || !vue; if (vue) { im.src = vue; im.alt = p.nom; }
+      $('b-berge').textContent = berge ? 'Voir du ciel' : 'Voir depuis la berge';
+      const r = $('b-reserver'); r.textContent = p.id <= 6 ? 'Réserver ce poste' : `Réserver au ${TELEPHONE}`; r.href = p.id <= 6 ? `peche.html?activite=carpe-batterie&poste=${p.id}#reservation` : 'tel:+33' + TELEPHONE.replace(/\D/g, '').slice(1);
+      if (berge) { viserDepuis(p); const d = direction(); voler(p.oeil.clone(), p.oeil.clone().addScaledVector(d, 60), () => dire(tactile ? 'Glissez pour regarder autour de vous. Touchez l\'eau pour connaître la distance et la profondeur.' : 'Glissez pour regarder autour de vous. Cliquez sur l\'eau pour connaître la distance et la profondeur.')); chargerProfondeurs().catch(() => {}); } else { const c = duCiel(p); voler(c.de, c.vers, poserOrbite); }
+    } else { const c = ensemble(); voler(c.de, c.vers, poserOrbite); }
+    noterAdresse();
+  }
+  $('fiche-fermer').onclick = () => choisir(null);
+  $('b-berge').onclick = () => choisi && choisir(choisi.id, !berge);
+  const basculer = (b, etat) => { b.setAttribute('aria-pressed', String(etat)); return etat; }, actif = b => b.getAttribute('aria-pressed') === 'true';
+  $('b-prof').onclick = async e => {
+    const b = e.currentTarget, etat = basculer(b, !actif(b)); if (etat) { try { await chargerProfondeurs(); } catch { basculer(b, false); return dire('Les profondeurs ne se chargent pas pour le moment.'); } }
+    const oui = actif(b); uEau.uProf.value = oui ? 1 : 0; $('echelle').hidden = !oui; if (oui) dire(tactile ? 'Touchez l\'eau pour connaître la profondeur.' : 'Cliquez sur l\'eau pour connaître la profondeur.', 4000);
+    $('astuce').style.marginTop = oui && innerWidth < 640 ? '44px' : '';
+  };
+  $('b-camping').onclick = e => {
+    const etat = basculer(e.currentTarget, !actif(e.currentTarget)); camping.forEach(o => { o.visible = etat; }); miroirPerime = true;
+    if (etat && !choisi) { const m = cam.aspect < .8; voler(new Vector3(m ? -560 : -470, m ? 230 : 190, m ? 90 : 150), new Vector3(-310, 0, m ? -75 : -40), poserOrbite); dire('C : camping-car. T : tente.', 5000); }
+  };
+
+  // Sonder l'eau : distance depuis le bord du poste et profondeur
+  async function sonder(ex, ey) {
+    const r = toile.getBoundingClientRect(), d = new Vector3((ex - r.left) / r.width * 2 - 1, 1 - (ey - r.top) / r.height * 2, .5).unproject(cam).sub(cam.position).normalize();
+    if (d.y > -.002) return; const k = (T.lac - cam.position.y) / d.y, x = cam.position.x + d.x * k, z = cam.position.z + d.z * k; if (!surLac(x, z)) return;
+    let prof; try { prof = (await chargerProfondeurs()).a(x, z); } catch { return dire('Les profondeurs ne se chargent pas pour le moment.'); }
+    if (prof < .1) prof = T.lac - sol(x, z);
+    const m = v => v.toLocaleString('fr-FR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }), dist = choisi && Math.round(Math.hypot(x - choisi.bord.x, z - choisi.bord.z));
+    Object.assign(repSonde, { x, y: T.lac + .1, z }); bulle.textContent = choisi ? `À ${dist} m du bord : ${m(prof)} m de fond` : `${m(prof)} m de fond`; bulle.hidden = false; sonde = true;
+  }
+
+  // Regarder autour de soi depuis la berge ; un geste court sonde l'eau
+  const doigts = new Map(); let depart = null, ecartPince = 0;
+  toile.addEventListener('pointerdown', e => { doigts.set(e.pointerId, { x: e.clientX, y: e.clientY }); depart = doigts.size === 1 ? { x: e.clientX, y: e.clientY, t: performance.now() } : null; if (berge) toile.setPointerCapture(e.pointerId); $('astuce').classList.add('fini'); });
+  toile.addEventListener('pointermove', e => {
+    const d = doigts.get(e.pointerId); if (!d) return; const dx = e.clientX - d.x, dy = e.clientY - d.y; d.x = e.clientX; d.y = e.clientY; if (!berge || vol) return;
+    if (doigts.size === 2) { const [a, b] = [...doigts.values()], l = Math.hypot(a.x - b.x, a.y - b.y); if (ecartPince) zoomer(l / ecartPince); ecartPince = l; return; }
+    const k = cam.fov * Math.PI / 180 / innerHeight; lacet -= dx * k; tangage = borne(tangage + dy * k, -.9, .7);
+  });
+  for (const t of ['pointerup', 'pointercancel']) toile.addEventListener(t, e => {
+    doigts.delete(e.pointerId); ecartPince = 0;
+    if (t === 'pointerup' && depart && !vol && Math.hypot(e.clientX - depart.x, e.clientY - depart.y) < 7 && performance.now() - depart.t < 500) sonder(e.clientX, e.clientY); depart = null;
+  });
+  const zoomer = k => { zoom = borne(zoom * k, 1, 4); cam.fov = ouverture(); cam.updateProjectionMatrix(); };
+  toile.addEventListener('wheel', e => { if (berge && !vol) { e.preventDefault(); zoomer(Math.exp(-e.deltaY * .0012)); } }, { passive: false });
+  addEventListener('keydown', e => {
+    if (e.key === 'Escape' && choisi) return choisir(berge ? choisi.id : null, false);
+    if (!berge || vol || e.target.closest('button,a')) return; const k = { ArrowLeft: [-.07, 0], ArrowRight: [.07, 0], ArrowUp: [0, .05], ArrowDown: [0, -.05] }[e.key]; if (k) { lacet += k[0]; tangage = borne(tangage + k[1], -.9, .7); e.preventDefault(); }
+  });
+
+  // ── Rendu ────────────────────────────────────────────────────
+  function dimensionner() {
+    const l = innerWidth, h = innerHeight; rendu.setSize(l, h, false); cam.aspect = l / h; cam.fov = ouverture(); cam.updateProjectionMatrix();
+    const t = rendu.getDrawingBufferSize(uEau.uEcran.value), k = Math.min(.5, 900 / t.x); cible.setSize(Math.round(t.x * k), Math.round(t.y * k)); miroirPerime = true;
+  }
+  const S = new Matrix4().set(1, 0, 0, 0, 0, -1, 0, 2 * T.lac, 0, 0, 1, 0, 0, 0, 0, 1); miroir.matrixAutoUpdate = miroir.matrixWorldAutoUpdate = false;
+  const camAvant = new Matrix4(), projAvant = new Matrix4();
+  function reflet() {
+    cam.updateMatrixWorld(); if (!miroirPerime && camAvant.equals(cam.matrixWorld) && projAvant.equals(cam.projectionMatrix)) return;
+    camAvant.copy(cam.matrixWorld); projAvant.copy(cam.projectionMatrix); miroirPerime = false;
+    miroir.matrixWorld.multiplyMatrices(S, cam.matrixWorld); miroir.matrixWorldInverse.copy(miroir.matrixWorld).invert(); miroir.projectionMatrix.copy(cam.projectionMatrix); miroir.projectionMatrixInverse.copy(cam.projectionMatrixInverse);
+    U.uMiroir.value = 1; maillageLac.visible = false; rendu.setRenderTarget(cible); rendu.render(scene, miroir); rendu.setRenderTarget(null); maillageLac.visible = true; U.uMiroir.value = 0;
+  }
+  const pt = new Vector3();
+  function placerEtiquettes() {
+    const l = innerWidth, h = innerHeight, montrerCamping = actif($('b-camping'));
+    for (const r of etiquettes) {
+      if (r.sonde && !sonde) continue; const cachee = (r.poste && berge) || (r.camping && !montrerCamping); if (!r.sonde) r.e.hidden = cachee; if (cachee) continue;
+      pt.set(r.x, r.y, r.z); const d = pt.distanceTo(cam.position); pt.project(cam); const vu = pt.z < 1 && Math.abs(pt.x) < 1.1 && Math.abs(pt.y) < 1.1 && !(r.camping && d > 520);
+      r.e.style.visibility = vu ? '' : 'hidden'; if (vu) { r.e.style.transform = `translate(${((pt.x + 1) / 2 * l).toFixed(1)}px,${((1 - pt.y) / 2 * h).toFixed(1)}px) translate(-50%,calc(-100% - ${r.camping ? 10 : 16}px))`; r.e.style.zIndex = String(10000 - Math.round(d)); }
+    }
+  }
+  function image3d(dt) {
+    if (!calme) U.uT.value += dt;
+    if (vol) { vol.t += dt; const k = vol.duree ? Math.min(1, vol.t / vol.duree) : 1; vol.pas(doux(k)); cam.lookAt(regard); if (k === 1) { const f = vol.fin; vol = null; if (f) f(); } }
+    else if (berge) { cam.position.copy(choisi.oeil); regard.copy(cam.position).addScaledVector(direction(), 60); cam.lookAt(regard); }
+    else {
+      const c = orbite.target, avant = c.clone(); c.x = borne(c.x, -520, 520); c.z = borne(c.z, -280, 320); c.y = 0; cam.position.add(c.clone().sub(avant)); orbite.update();
+      cam.position.y = Math.max(cam.position.y, sol(cam.position.x, cam.position.z) + 26); cam.lookAt(c); regard.copy(c);
+    }
+    uGene.value = berge && !vol ? 4.6 : 0; cam.near = berge ? .25 : 2; cam.updateProjectionMatrix();
+    trierArbres(); reflet(); rendu.render(scene, cam); placerEtiquettes();
+  }
+  addEventListener('resize', dimensionner); dimensionner();
+  { const c = ensemble(); cam.position.copy(c.de).multiplyScalar(calme ? 1 : 1.25); regard.copy(c.vers); cam.lookAt(regard); }
+  const suivre = () => { const m = /^#poste-(\d+)(-berge)?$/.exec(location.hash), id = m && parId.has(+m[1]) ? +m[1] : null; if (id !== (choisi && choisi.id) || !!(m && m[2]) !== berge || !choisi) choisir(id, !!(m && m[2])); };
+  suivre(); addEventListener('hashchange', suivre);
+  if (!choisi) dire(tactile ? 'Touchez un numéro pour voir le poste. Glissez pour tourner autour du lac.' : 'Cliquez sur un numéro pour voir le poste. Glissez pour tourner, molette pour zoomer.', 9000);
+  if (new URLSearchParams(location.search).has('test')) window.maquette = { rendu, scene, cam, image: image3d, choisir, sonder, postes, sol, T, fin() { while (vol) image3d(.2); image3d(0); } };
+  else {
+    let avant = 0, dernier = 0, bougeait = new Matrix4();
+    const boucle = t => {
+      requestAnimationFrame(boucle); if (document.hidden) return;
+      const immobile = !vol && !doigts.size && bougeait.equals(cam.matrixWorld); if (immobile && t - dernier < 45) return;      // au repos, une vingtaine d'images par seconde suffit à l'eau
+      const dt = Math.min(.05, (t - avant) / 1000); avant = dernier = t; bougeait.copy(cam.matrixWorld); image3d(dt);
+    };
+    requestAnimationFrame(boucle);
+  }
+  $('attente').classList.add('fini'); setTimeout(() => $('attente').remove(), 900);
+}

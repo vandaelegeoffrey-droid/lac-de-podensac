@@ -82,24 +82,42 @@
     <div class="container">
       <div class="page-hero__breadcrumb"><a href="/nl/">Home</a><span>/</span><span>Kaart</span></div>
       <h1 class="page-hero__title">Kaarten van het meer</h1>
-      <p class="page-hero__subtitle">De bodem van het meer in 3D, de dieptemeting en de vrije plaatsen live.</p>
+      <p class="page-hero__subtitle">Het meer en zijn stekken in 3D, de dieptemeting en de vrije plaatsen live.</p>
       <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap;">
-        <a href="#carte-3d" class="btn btn--primary">3D-kaart</a>
+        <a href="#maquette" class="btn btn--primary">3D-maquette</a>
+        <a href="#carte-3d" class="btn btn--outline">Bodem in 3D</a>
         <a href="#bathymetrie" class="btn btn--outline">Dieptekaart</a>
         <a href="#interactive" class="btn btn--outline">Interactieve kaart</a>
       </div>
     </div>
   </section>
 
-  <!-- CARTE 3D -->
-  <section class="section carte-bloc" id="carte-3d" style="background:var(--white);">
+  <!-- MAQUETTE 3D -->
+  <section class="section carte-bloc" id="maquette" style="background:var(--white);">
     <div class="container">
       <div class="section-header text-center">
-        <h2 class="section-title">Het meer in 3D</h2>
+        <h2 class="section-title">Uw stek in 3D bekijken</h2>
+        <p class="section-subtitle">Vlieg over het meer met zijn echte bomen en oevers en neem plaats op de stek van uw keuze. Tik op het water voor de afstand en de diepte.</p>
+      </div>
+      <a href="maquette.html" class="carte3d-apercu" aria-label="De 3D-maquette van het meer openen">
+        <img src="/images/web/maquette-apercu.jpg" width="1200" height="630" alt="3D-beeld vanaf de oever van een visstek aan het Lac de Podensac, hengels naar het water gericht">
+      </a>
+      <div class="carte3d-boutons">
+        <a href="maquette.html" class="btn btn--primary">3D-maquette openen</a>
+        <a href="maquette.html#poste-6-berge" class="btn btn--secondary">Plaatsnemen op stek 6</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- CARTE 3D -->
+  <section class="section carte-bloc" id="carte-3d">
+    <div class="container">
+      <div class="section-header text-center">
+        <h2 class="section-title">De bodem van het meer in 3D</h2>
         <p class="section-subtitle">Vlieg over de bodem van het meer, of duik onder en bezoek het zoals een vis, tussen de vangsten van onze vissers.</p>
       </div>
       <a href="carte-3d.html#poisson" class="carte3d-apercu" aria-label="Het meer onder water in 3D bezoeken">
-        <img src="/images/web/carte-3d-apercu.jpg?v=3" width="1200" height="630" alt="Onderwaterbeeld van het Lac de Podensac in 3D: een schubkarper zwemt boven een ondiepte">
+        <img src="/images/web/carte-3d-apercu.jpg?v=3" loading="lazy" width="1200" height="630" alt="Onderwaterbeeld van het Lac de Podensac in 3D: een schubkarper zwemt boven een ondiepte">
       </a>
       <div class="carte3d-boutons">
         <a href="carte-3d.html#poisson" class="btn btn--primary">Onder water zwemmen</a>
@@ -110,7 +128,7 @@
   </section>
 
   <!-- CARTE BATHYMÉTRIQUE -->
-  <section class="section carte-bloc" id="bathymetrie">
+  <section class="section carte-bloc" id="bathymetrie" style="background:var(--white);">
     <div class="container">
       <div class="section-header text-center">
         <h2 class="section-title">Dieptekaart</h2>
@@ -127,7 +145,7 @@
   </dialog>
 
   <!-- CARTE INTERACTIVE : même carte que l'admin, sans aucun nom -->
-  <section class="section carte-bloc" id="interactive" style="background:var(--white);">
+  <section class="section carte-bloc" id="interactive">
     <div class="container--wide">
       <div class="section-header text-center">
         <h2 class="section-title">Interactieve kaart</h2>

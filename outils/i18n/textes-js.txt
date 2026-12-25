@@ -341,3 +341,22 @@ Bouillette
 Trop gros pour vous !
 Touchez un petit poisson pour le croquer
 Touchez une écrevisse ou une bouillette pour la manger
+Voir ce poste en 3D
+{} pêcheurs maximum
+Voir depuis la berge
+Voir du ciel
+Glissez pour regarder autour de vous. Touchez l'eau pour connaître la distance et la profondeur.
+Glissez pour regarder autour de vous. Cliquez sur l'eau pour connaître la distance et la profondeur.
+Touchez un numéro pour voir le poste. Glissez pour tourner autour du lac.
+Cliquez sur un numéro pour voir le poste. Glissez pour tourner, molette pour zoomer.
+Touchez l'eau pour connaître la profondeur.
+Cliquez sur l'eau pour connaître la profondeur.
+Les profondeurs ne se chargent pas pour le moment.
+C : camping-car. T : tente.
+À {} m du bord : {} m de fond
+{} m de fond
+Barques
+Mise à l'eau
+Pique-nique
+La maquette 3D ne peut pas s'afficher sur cet appareil.
+Voir la carte du lac
