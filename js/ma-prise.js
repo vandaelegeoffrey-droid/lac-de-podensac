@@ -20,22 +20,36 @@ let photo = null, pixels = null, masque = null, mg = null;     // photo (≤ 160
 let pg = null, etape = '', outil = 'points', vue = null, vueTout = null;       // points du contour, étape, outil, cadrage (et celui du poisson entier)
 let tour = null, trait = null, corpsTrace = false;              // poignées de la queue une fois ajustées, trait en cours, corps dessiné
 
+/** Image dessinable et sa taille. Safari lit les .heic lui-même ; ailleurs, un décodeur est chargé à la demande. */
+async function ouvrir(f) {
+  const url = URL.createObjectURL(f), im = new Image();
+  try { im.src = url; await im.decode(); return { im, l: im.naturalWidth, h: im.naturalHeight }; } catch (err) {
+    if (new TextDecoder().decode(await f.slice(4, 8).arrayBuffer()) !== 'ftyp') throw err;     // ni HEIC ni HEIF : fichier vraiment illisible
+    dire('mp-lecture', 'Photo d\'iPhone (HEIC) : conversion en cours, quelques secondes…');
+    const { heicTo } = await import('./vendor/heic-to-1.6.7.min.js'), bm = await heicTo({ blob: f, type: 'bitmap' });
+    return { im: bm, l: bm.width, h: bm.height };
+  } finally { URL.revokeObjectURL(url); }
+}
+let lecture = 0;
 $('mp-fichier').onchange = async e => {
   const f = e.target.files[0];
   if (!f) return;
-  dire('mp-erreur-photo');
+  const n = ++lecture;                                          // une autre photo choisie entre-temps prend la place
+  dire('mp-erreur-photo'); dire('mp-lecture');
   try {
-    const url = URL.createObjectURL(f), im = new Image();
-    im.src = url; await im.decode();
-    const k = Math.min(1, 1600 / Math.max(im.naturalWidth, im.naturalHeight));
-    photo = document.createElement('canvas'); photo.width = Math.round(im.naturalWidth * k); photo.height = Math.round(im.naturalHeight * k);
+    const { im, l, h } = await ouvrir(f);
+    if (n !== lecture) return;
+    const k = Math.min(1, 1600 / Math.max(l, h));
+    photo = document.createElement('canvas'); photo.width = Math.round(l * k); photo.height = Math.round(h * k);
     const g = photo.getContext('2d', { willReadFrequently: true });
-    g.imageSmoothingQuality = 'high'; g.drawImage(im, 0, 0, photo.width, photo.height); URL.revokeObjectURL(url);
+    g.imageSmoothingQuality = 'high'; g.drawImage(im, 0, 0, photo.width, photo.height); if (im.close) im.close();
     pixels = g.getImageData(0, 0, photo.width, photo.height);
   } catch {
-    photo = null;
-    return dire('mp-erreur-photo', 'Cette photo ne s\'ouvre pas. Essayez avec une photo au format JPG ou PNG.');
+    if (n !== lecture) return;
+    photo = null; dire('mp-lecture');
+    return dire('mp-erreur-photo', 'Cette photo ne s\'ouvre pas. Essayez avec une photo au format JPG, PNG ou HEIC.');
   }
+  dire('mp-lecture');
   commencer();
 };
 $('mp-espece').onchange = () => { if (pg && pg.hauts) { placerContour(); fabriquer(); } else commencer(); };
