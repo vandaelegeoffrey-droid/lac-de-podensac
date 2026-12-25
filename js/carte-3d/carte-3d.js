@@ -447,9 +447,9 @@ async function demarrer() {
   function situerZone(saut) {
     const z = limites.dans(P.x, P.z, zoneIci); if (!z || z === zoneIci) return;
     const avant = zoneIci; zoneIci = z;
-    $('m-zone-nom').textContent = z.nom; $('m-zone-plus').textContent = z.plus;
+    $('m-zone-nom').textContent = z.nom; $('m-zone-plus').textContent = z.plus; $('r-zone').textContent = z.nom; $('r-plus').textContent = z.plus;
     if (!avant || saut) return;
-    $('m-zone').classList.remove('change'); void $('m-zone').offsetWidth; $('m-zone').classList.add('change');
+    for (const e of [$('m-zone'), $('b-bord')]) { e.classList.remove('change'); void e.offsetWidth; e.classList.add('change'); }
     if (!guide && !epinglee) astucePoisson(z.entre, 3500);
   }
   function annoncerLimite() {
@@ -760,6 +760,12 @@ async function demarrer() {
       setTimeout(() => $('fondu').classList.remove('plein'), 60);
     }, 360);
   }
+  // sur téléphone, le panneau et le menu sont repliés : un seul ouvert à la fois
+  const ouvrir = (boite, bouton, oui) => { $(boite).classList.toggle('ouvert', oui); $(bouton).setAttribute('aria-expanded', oui); };
+  $('b-bord').onclick = () => { ouvrir('bord', 'b-bord', !$('bord').classList.contains('ouvert')); ouvrir('actions', 'b-menu', false); };
+  $('b-menu').onclick = () => { ouvrir('actions', 'b-menu', !$('actions').classList.contains('ouvert')); ouvrir('bord', 'b-bord', false); };
+  $('actions').addEventListener('click', e => { if (e.target.closest('button') !== $('b-menu')) ouvrir('actions', 'b-menu', false); });
+  toile.addEventListener('pointerdown', () => ouvrir('actions', 'b-menu', false));      // le plan, lui, reste ouvert pendant la nage
   $('b-carte').onclick = () => changerMode('carte');
   $('b-poisson').onclick = () => changerMode('poisson');
   $('b-visite').onclick = () => (guide ? arreterVisite() : lancerVisite(true));
@@ -990,7 +996,7 @@ async function demarrer() {
   function tableau(t) {
     if (t - dernierHud < .12) return;
     dernierHud = t;
-    $('m-prof').textContent = metres(-P.y / EXAG_POISSON);
+    $('m-prof').textContent = $('r-prof').textContent = metres(-P.y / EXAG_POISSON);
     $('m-fond').textContent = metres(-sol(P.x, P.z));
     let pr = null, dm = 60;
     postes.forEach(p => { const d = Math.hypot(p.x - P.x, p.z - P.z); if (d < dm) { dm = d; pr = p; } });
