@@ -16,6 +16,7 @@ import { NOMS, presDe, mesPrises, lireLac, lireImage, lirePublic } from './clien
 import { lireDecor, CASE_ESSAI } from './decor.js?v=20261225m';
 import { creerDecor } from './decor-3d.js?v=20261225m';
 import { creerFaune, FAUNE } from './faune.js?v=20261225m';
+import { creerLimites } from './limites.js?v=20261225n';
 import { silhouette, gabarit, remodeler } from './clone.js?v=20261225d';
 import { PRISES, GROSSIR, faits } from './prises.js?v=20261224n';
 
@@ -431,6 +432,36 @@ async function demarrer() {
   // ── Écrevisses et tortues ────────────────────────────────────
   const faune = creerFaune({ sol, mat, glsl: GLSL_BRUIT + GLSL_EAU, exag: EXAG_POISSON, lieux, circuit, visi: VISI });
   faune.vues.forEach(o => { o.visible = false; scene.add(o); sousEau.push(o); });
+  // ── Limites des postes : paroi transparente que l'on traverse ──
+  const zones = typeof ZONES_COORDS === 'undefined' ? [] : [
+    ...Object.entries(ZONES_COORDS).map(([id, trace]) => ({ id, nom: `Poste ${id}`, plus: '', ici: `Ici commence le Poste ${id}`, entre: `Vous entrez dans le Poste ${id}`, trace })),
+    { id: 'carnassier', nom: 'Zone carnassier', plus: 'Postes 7 à 10', ici: 'Ici commence la zone carnassier', entre: 'Vous entrez dans la zone carnassier', trace: ZONE_TOUTES_PECHES },
+  ].map(z => ({ ...z, pts: z.trace.map(([a, o]) => depuisGPS(a, o)) }));
+  const limites = creerLimites(zones, { sol, mat, glsl: GLSL_BRUIT + GLSL_EAU, exag: EXAG_POISSON });
+  scene.add(limites.paroi); sousEau.push(limites.paroi); limites.paroi.visible = false;
+  const panneau = document.createElement('span'); panneau.className = 'espece limite'; panneau.style.visibility = 'hidden'; $('etiquettes').append(panneau);
+  let zoneIci = null, ecranLimite = null;
+  /** Dit dans quel poste on nage, et prévient quand on passe chez le voisin. */
+  function situerZone(saut) {
+    const z = limites.dans(P.x, P.z, zoneIci); if (!z || z === zoneIci) return;
+    const avant = zoneIci; zoneIci = z;
+    $('m-zone-nom').textContent = z.nom; $('m-zone-plus').textContent = z.plus;
+    if (!avant || saut) return;
+    $('m-zone').classList.remove('change'); void $('m-zone').offsetWidth; $('m-zone').classList.add('change');
+    if (!guide && !epinglee) astucePoisson(z.entre, 3500);
+  }
+  function annoncerLimite() {
+    const l = mode === 'poisson' && !epinglee ? limites.proche(P.x, P.z) : null; ecranLimite = null;
+    if (l && l.d < 20) {
+      V1.set(l.x, borne(P.y + 1.3, sol(l.x, l.z) * EXAG_POISSON + 1, -.8), l.z).project(cam);
+      if (V1.z < 1 && Math.abs(V1.x) < .8 && Math.abs(V1.y) < .75) ecranLimite = { x: (V1.x + 1) * innerWidth / 2, y: (1 - V1.y) * innerHeight / 2 };
+    }
+    panneau.style.visibility = ecranLimite ? 'visible' : 'hidden';
+    if (!ecranLimite) return;
+    const z = l.zones[0] === zoneIci ? l.zones[1] : l.zones[0]; if (panneau.textContent !== z.ici) panneau.textContent = z.ici;
+    const demi = panneau.offsetWidth / 2 + 8; ecranLimite.x = borne(ecranLimite.x, demi, innerWidth - demi);
+    panneau.style.transform = `translate(${ecranLimite.x.toFixed(1)}px,${ecranLimite.y.toFixed(1)}px) translate(-50%,-100%)`; panneau.style.opacity = borne((20 - l.d) / 5, 0, 1);
+  }
   /** Se place à quelques mètres d'un animal, tourné vers lui. */
   function devantBete(espece) {
     const b = faune.betes.find(q => q.espece === espece), R = b.E.genre === 'tortue' ? 4 : 3.2, h = sol(b.x, b.z) * EXAG_POISSON;
@@ -665,7 +696,7 @@ async function demarrer() {
   function placer(m) {
     P.x = m.x; P.z = m.z; P.cap = m.cap || 0; P.tang = 0; P.vit = 0; P.roulis = 0;
     P.y = m.y || melange(sol(P.x, P.z), 0, .4) * EXAG_POISSON;
-    camPrete = false;
+    camPrete = false; situerZone(true);
     habitants.forEach(a => { a.ne = false; });
   }
   function lancerVisite(depuisIci) {
@@ -788,10 +819,12 @@ async function demarrer() {
   });
   function dessinerMini() {
     gm.clearRect(0, 0, nu, nv); gm.drawImage(fondMini, 0, 0);
+    limites.tracer(gm, p => [(p.x + LX / 2) / pas, (p.z + LZ / 2) / pas], zoneIci);
     if (decor) { gm.fillStyle = '#4d7a2c'; decor.objets.forEach(o => { gm.beginPath(); gm.arc((o.x + LX / 2) / pas, (o.z + LZ / 2) / pas, 5, 0, 7); gm.fill(); }); }
     gm.fillStyle = '#f6f0e4'; gm.strokeStyle = '#12302a';
     postes.forEach(p => { gm.beginPath(); gm.arc((p.x + LX / 2) / pas, (p.z + LZ / 2) / pas, 8, 0, 7); gm.fill(); gm.lineWidth = 3; gm.stroke(); });
     gm.fillStyle = '#f2a541'; prises.forEach(p => { gm.beginPath(); gm.arc((p.cx + LX / 2) / pas, (p.cz + LZ / 2) / pas, 6, 0, 7); gm.fill(); });
+    limites.numeroter(gm, p => [(p.x + LX / 2) / pas, (p.z + LZ / 2) / pas], zoneIci);
     gm.save(); gm.translate((P.x + LX / 2) / pas, (P.z + LZ / 2) / pas); gm.rotate(P.cap);
     gm.beginPath(); gm.moveTo(30, 0); gm.lineTo(-18, -18); gm.lineTo(-9, 0); gm.lineTo(-18, 18); gm.closePath();
     gm.fillStyle = '#f2a541'; gm.lineWidth = 5; gm.fill(); gm.stroke(); gm.restore();
@@ -899,7 +932,7 @@ async function demarrer() {
     const places = [], vus = Object.values(proches).sort((a, b) => a.d - b.d).filter(a => {
       V1.set(a.x, a.y + a.taille * .24 + .12, a.z).project(cam);
       a.px = (V1.x + 1) * innerWidth / 2; a.py = (1 - V1.y) * innerHeight / 2;
-      return V1.z < 1 && Math.abs(V1.x) < .92 && V1.y < .6 && V1.y > -.8 && !prises.some(p => p.ecran && Math.abs(p.ecran.h.x - a.px) < 110 && Math.abs(p.ecran.h.y - 6 - a.py) < 26) && !(decor && decor.objets.some(o => o.ecran && Math.abs(o.ecran.x - a.px) < 120 && Math.abs(o.ecran.y - a.py) < 24)) && !places.some(q => Math.abs(q.px - a.px) < 120 && Math.abs(q.py - a.py) < 20) && places.push(a);
+      return V1.z < 1 && Math.abs(V1.x) < .92 && V1.y < .6 && V1.y > -.8 && !prises.some(p => p.ecran && Math.abs(p.ecran.h.x - a.px) < 110 && Math.abs(p.ecran.h.y - 6 - a.py) < 26) && !(decor && decor.objets.some(o => o.ecran && Math.abs(o.ecran.x - a.px) < 120 && Math.abs(o.ecran.y - a.py) < 24)) && !(ecranLimite && Math.abs(ecranLimite.x - a.px) < 150 && Math.abs(ecranLimite.y - a.py) < 24) && !places.some(q => Math.abs(q.px - a.px) < 120 && Math.abs(q.py - a.py) < 20) && places.push(a);
     });
     noms.forEach((s, i) => {
       const a = vus[i];
@@ -996,11 +1029,11 @@ async function demarrer() {
       moi.visible = !oeil && !epinglee;
       poser(moi, 0, P.x, P.y, P.z, P.cap, P.tang, P.roulis, 1.7, P.phase, .55 + Math.min(.6, Math.abs(P.vit) / 14));
       moi.instanceMatrix.needsUpdate = true; moi.geometry.attributes.nage.needsUpdate = true;
-      tableau(t);
+      situerZone(); tableau(t);
     }
     cam.updateMatrixWorld();
     if (decor) decor.montrer(mode === 'poisson', P.x, P.z, VISI, U.uExag.value);
-    etiquettes(); nommer(); situerPrises(); nommerDecor();
+    etiquettes(); annoncerLimite(); nommer(); situerPrises(); nommerDecor();
     rendu.render(scene, cam);
   }
 
@@ -1051,7 +1084,7 @@ async function demarrer() {
     }
     const veut = location.hash === '#poisson' ? 'poisson' : 'carte'; if (veut !== mode) changerMode(veut); };
   addEventListener('hashchange', suivre);
-  if (new URLSearchParams(location.search).has('test')) window.lac3d = { faune, get decor() { return decor; }, devantDecor, prises, bancs, moi, allerVoir, priseSous, image, figer, lieux, habitants, vise, pas: nager, P, sol, postes, circuit, changerMode, placer, arreterVisite, cam, get guide() { return guide; } };
+  if (new URLSearchParams(location.search).has('test')) window.lac3d = { faune, limites, get decor() { return decor; }, devantDecor, prises, bancs, moi, allerVoir, priseSous, image, figer, lieux, habitants, vise, pas: nager, P, sol, postes, circuit, changerMode, placer, arreterVisite, cam, get guide() { return guide; } };
   else requestAnimationFrame(boucle);
   suivre();
   $('attente').classList.add('fini');

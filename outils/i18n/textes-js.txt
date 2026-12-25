@@ -200,6 +200,11 @@ Cassure · {}, à {} m
 Bordure · {}, à {} m
 {}, à {} m
 Au large
+Postes 7 à 10
+Ici commence le Poste {}
+Vous entrez dans le Poste {}
+Ici commence la zone carnassier
+Vous entrez dans la zone carnassier
 Un doigt pour tourner, deux pour zoomer. Touchez le fond pour lire la profondeur.
 Glissez pour tourner, molette pour zoomer. Cliquez sur le fond pour y plonger.
 Cette prise n'est pas encore en ligne : elle apparaîtra dès que le lac l'aura validée.
