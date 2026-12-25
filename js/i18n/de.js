@@ -313,5 +313,10 @@ window.LAC_TEXTES = {
 "Des Barques": "An den Booten",
 "De la Cale": "An der Slipanlage",
 "Des Iris": "An den Iris",
-"Poste {} · {}": "Platz {} · {}"
+"Poste {} · {}": "Platz {} · {}",
+"Indiquez votre prénom.": "Geben Sie Ihren Vornamen ein.",
+"Indiquez votre nom.": "Geben Sie Ihren Nachnamen ein.",
+"Indiquez un numéro de téléphone valide : nous vous appelons pour le règlement.": "Geben Sie eine gültige Telefonnummer ein: Wir rufen Sie wegen der Zahlung an.",
+"Vérifiez votre adresse e-mail.": "Prüfen Sie Ihre E-Mail-Adresse.",
+"Cochez la case sur vos données pour envoyer la demande.": "Setzen Sie das Häkchen zu Ihren Daten, um die Anfrage zu senden."
 };

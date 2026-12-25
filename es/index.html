@@ -32,7 +32,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,600;0,9..144,700;1,9..144,600;1,9..144,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/css/style.css?v=20261214k">
-  <link rel="stylesheet" href="/css/theme.css?v=20261225e">
+  <link rel="stylesheet" href="/css/theme.css?v=20261225k">
   <script src="/js/darkmode.js"></script>
   <link rel="icon" href="/favicon.ico" sizes="48x48">
   <link rel="icon" href="/images/favicon-192.png" type="image/png" sizes="192x192">
@@ -75,6 +75,7 @@
     <a href="peche.html" class="nav__link">🎣 Puestos de pesca</a>
     <a href="carte.html" class="nav__link">🗺️ Mapa</a>
     <a href="tarifs.html" class="nav__link">💶 Tarifas</a>
+    <a href="carte-cadeau.html" class="nav__link">🎁 Tarjeta regalo</a>
     <a href="galerie.html" class="nav__link">📸 Galería</a>
     <a href="contact.html" class="nav__link">📍 Contacto</a>
     <a href="reglement.html" class="nav__link">📋 Reglamento</a>
@@ -263,6 +264,19 @@
     </div>
   </section>
 
+  <!-- ===== CARTE CADEAU ===== -->
+  <section class="cadeau" id="carte-cadeau">
+    <div class="container">
+      <img src="/images/web/carte-cadeau-exemple.jpg" width="1100" height="785" loading="lazy" alt="Ejemplo de tarjeta regalo del Lac de Podensac">
+      <div>
+        <h2>Regale un día en el lago</h2>
+        <p>Pesca, barca o canoa: elija el regalo y le enviamos la tarjeta por mensaje, lista para regalar. Después, quien la recibe reserva la fecha que le convenga.</p>
+        <p class="cadeau__offre" data-offre="oui" hidden>Hasta el 31 de diciembre: -15 % en las tarjetas regalo, y 5 días de pesca en barca por 149 €.</p>
+        <a href="carte-cadeau.html" class="btn btn--primary btn--lg">Regalar una tarjeta</a>
+      </div>
+    </div>
+  </section>
+
   <!-- ===== WHY US ===== -->
   <section class="section why-us">
     <div class="container">
@@ -420,7 +434,7 @@
             <a href="barque-canoe.html" class="footer__link">Barca y canoa</a>
             <a href="camping-bord-du-lac.html" class="footer__link">Tienda, furgoneta, autocaravana</a>
             <a href="barbecue-groupes.html" class="footer__link">Barbacoa y grupos</a>
-            <a href="questions-frequentes.html" class="footer__link">Preguntas frecuentes</a><a href="youtubeurs-peche.html" class="footer__link">Visto en YouTube</a>
+            <a href="carte-cadeau.html" class="footer__link">Tarjeta regalo</a><a href="questions-frequentes.html" class="footer__link">Preguntas frecuentes</a><a href="youtubeurs-peche.html" class="footer__link">Visto en YouTube</a>
           </div>
         </div>
         <div>
@@ -499,6 +513,7 @@
   </script>
   <script src="/js/postes.js?v=20261225l"></script>
   <script src="/js/tarifs.js?v=20261224"></script>
+  <script src="/js/cartes-cadeaux.js?v=20261225a"></script>
   <script>
     // Re-render after postes loaded
     if (previewGrid) {

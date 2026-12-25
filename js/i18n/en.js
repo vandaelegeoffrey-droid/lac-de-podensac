@@ -312,5 +312,10 @@ window.LAC_TEXTES = {
 "Des Barques": "The Boats",
 "De la Cale": "The Slipway",
 "Des Iris": "The Irises",
-"Poste {} · {}": "Swim {} · {}"
+"Poste {} · {}": "Swim {} · {}",
+"Indiquez votre prénom.": "Enter your first name.",
+"Indiquez votre nom.": "Enter your last name.",
+"Indiquez un numéro de téléphone valide : nous vous appelons pour le règlement.": "Enter a valid phone number: we will call you about payment.",
+"Vérifiez votre adresse e-mail.": "Check your email address.",
+"Cochez la case sur vos données pour envoyer la demande.": "Tick the box about your data to send the request."
 };

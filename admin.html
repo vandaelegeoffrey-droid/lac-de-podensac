@@ -1249,7 +1249,7 @@
       <div class="admin-nav__right">
         <span class="admin-user" id="admin-user-email"></span>
         <button type="button" id="admin-install-btn" onclick="installAdminApp()" style="display:none;font-size:0.75rem;padding:4px 8px;border-radius:6px;border:1px solid #3d8a80;background:#3d8a80;color:#fff;cursor:pointer;white-space:nowrap;">📲 Installer l'appli</button>
-        <span id="admin-version" title="Version de l'admin chargée" style="font-size:0.68rem;opacity:0.6;white-space:nowrap;">v 2026-12-25 · 17h30</span>
+        <span id="admin-version" title="Version de l'admin chargée" style="font-size:0.68rem;opacity:0.6;white-space:nowrap;">v 2026-12-25 · 18h30</span>
         <button class="btn-logout" id="messages-btn" onclick="openMessagesModal()">✉️ Messages<span id="messages-badge" style="display:none;margin-left:5px;background:#d64541;color:#fff;border-radius:10px;padding:0 6px;font-size:0.7rem;font-weight:700;"></span></button>
         <button class="btn-logout" id="prises-btn" onclick="openPrisesModal()">🐟 Prises<span id="prises-badge" style="display:none;margin-left:5px;background:#d64541;color:#fff;border-radius:10px;padding:0 6px;font-size:0.7rem;font-weight:700;"></span></button>
         <button class="btn-logout" id="decor-btn" onclick="openDecorModal()">🌿 Décor</button>
@@ -1873,6 +1873,7 @@
   <script src="js/firebase-config.js?v=20261225"></script>
   <script src="js/postes.js?v=20261225l"></script>
   <script src="js/tarifs.js?v=20261224"></script>
+  <script src="js/cartes-cadeaux.js?v=20261225a"></script>
   <script src="js/partenaires.js?v=20261212"></script>
   <script src="js/copie-locale.js?v=20261222"></script>
   <script src="js/marees.js?v=20261224"></script>
@@ -5961,6 +5962,8 @@ match /cartesCadeaux/{carteId} {
   // Cartes cadeaux (collection Firestore "cartesCadeaux")
   // Une carte = un montant découpé en N sessions (valeur d'une session = montant / N).
   // On déduit 1 ou plusieurs sessions à l'enregistrement d'une réservation.
+  // Carte vendue en promotion : « montant » = ce qui a été payé (compté dans le CA),
+  // « valeur » = ce que la carte permet de régler. Sans promotion, pas de champ « valeur ».
   // ================================================================
   let GIFT_CARDS = [];
   let unsubGift = null;
@@ -5971,11 +5974,12 @@ match /cartesCadeaux/{carteId} {
   const giftRound = x => Math.round((Number(x) || 0) * 100) / 100;
   const giftEuro = x => giftRound(x).toLocaleString('fr-FR', { minimumFractionDigits: 0, maximumFractionDigits: 2 }) + ' €';
   function giftRemaining(c) { return Math.max(0, (c.nbSessions || 0) - (c.sessionsUtilisees || 0)); }
-  function giftValue(c) { return giftRound((c.montant || 0) / Math.max(1, c.nbSessions || 1)); }
+  function giftTotal(c) { return Number(c.valeur) || Number(c.montant) || 0; }
+  function giftValue(c) { return giftRound(giftTotal(c) / Math.max(1, c.nbSessions || 1)); }
   function giftAmountFor(c, n) {
     // La dernière session absorbe l'arrondi pour que la somme fasse exactement le montant
     const used = c.sessionsUtilisees || 0;
-    if (used + n >= c.nbSessions) return giftRound(c.montant - giftValue(c) * used);
+    if (used + n >= c.nbSessions) return giftRound(giftTotal(c) - giftValue(c) * used);
     return giftRound(giftValue(c) * n);
   }
 
@@ -6050,6 +6054,36 @@ match /cartesCadeaux/{carteId} {
     if (withGift) { giftPanelClientId = null; openGiftPanel(key); }
   }
 
+  // ── Demande de carte cadeau reçue du site (fenêtre Messages) ──
+  let giftDemande = null;
+  async function preparerCarte(btn, messageId) {
+    const m = MESSAGES.find(x => x.id === messageId);
+    if (!m || !m.carte) return;
+    // Prix recalculé ici, à la date de la demande : celui du message vient du navigateur du client
+    const quand = m.createdAt && m.createdAt.toMillis ? m.createdAt.toMillis() : Date.now();
+    const calc = CartesCadeaux.calculer(m.carte.id, m.carte.quantite, quand);
+    if (!calc) { toast('Carte inconnue : créez-la à la main depuis 👤 Clients', 'error'); return; }
+    const info = { prenom: m.prenom, nom: m.nom, tel: normalizeClientTel(m.tel) ? m.tel : '', email: m.email };
+    btn.disabled = true;
+    const ok = await upsertClientFromReservation(info, null);
+    const clientId = clientKeyOf(info);
+    // La fiche qui vient d'être créée revient par l'écoute des clients, une ou deux secondes après
+    for (let i = 0; ok && i < 40 && !CLIENTS.some(c => c.id === clientId); i++) await new Promise(r => setTimeout(r, 200));
+    btn.disabled = false;
+    if (!ok) return;
+    if (!CLIENTS.some(c => c.id === clientId)) { toast('Fiche client pas encore chargée, réessayez dans un instant', 'error'); return; }
+    giftDemande = {
+      messageId, clientId, nom: calc.nom, quantite: calc.quantite, montant: calc.prix, valeur: calc.valeur, sessions: calc.sessions, prestation: calc.prestation,
+      ecart: Math.abs((Number(m.carte.prix) || 0) - calc.prix) > 0.005 ? Number(m.carte.prix) || 0 : 0,
+      deLaPartDe: String(m.carte.deLaPartDe || ''), pour: String(m.carte.pour || ''), validite: CartesCadeaux.validite(quand),
+    };
+    closeMessagesModal();
+    openClientsModal();
+    document.getElementById('gift-image-box').style.display = 'none';
+    giftPanelClientId = null;
+    openGiftPanel(clientId);
+  }
+
   function openGiftPanel(clientId) {
     giftPanelClientId = giftPanelClientId === clientId ? null : clientId;
     renderGiftPanel();
@@ -6062,6 +6096,8 @@ match /cartesCadeaux/{carteId} {
     const c = CLIENTS.find(x => x.id === giftPanelClientId);
     if (!c) { box.style.display = 'none'; box.innerHTML = ''; return; }
     const cards = giftCardsOfClient(c);
+    // Demande reçue du site (fenêtre Messages) : la nouvelle carte est préremplie
+    const dem = giftDemande && giftDemande.clientId === c.id ? giftDemande : null;
     box.style.display = 'block';
     box.innerHTML = `
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
@@ -6077,8 +6113,8 @@ match /cartesCadeaux/{carteId} {
         }).join('');
         return `<div style="border:1px solid ${rest ? '#cfe6e3' : '#eee'};background:${rest ? '#f6fbfa' : '#fafafa'};border-radius:10px;padding:10px 12px;margin-bottom:8px;font-size:0.84rem;${rest ? '' : 'opacity:0.65;'}">
           <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;">
-            <span><strong style="font-family:monospace;letter-spacing:0.04em;">${pEsc(g.code)}</strong> · ${giftEuro(g.montant)} en ${g.nbSessions} session${g.nbSessions > 1 ? 's' : ''} (${giftEuro(giftValue(g))} / session)</span>
-            <span style="font-weight:700;color:${rest ? '#1e8a4a' : '#999'};">${rest ? `${rest} session${rest > 1 ? 's' : ''} restante${rest > 1 ? 's' : ''} · ${giftEuro(g.montant - (g.montantUtilise || 0))}` : 'Épuisée'}</span>
+            <span><strong style="font-family:monospace;letter-spacing:0.04em;">${pEsc(g.code)}</strong> · ${giftEuro(giftTotal(g))}${giftTotal(g) !== Number(g.montant) ? ` (payée ${giftEuro(g.montant)})` : ''} en ${g.nbSessions} session${g.nbSessions > 1 ? 's' : ''} (${giftEuro(giftValue(g))} / session)</span>
+            <span style="font-weight:700;color:${rest ? '#1e8a4a' : '#999'};">${rest ? `${rest} session${rest > 1 ? 's' : ''} restante${rest > 1 ? 's' : ''} · ${giftEuro(giftTotal(g) - (g.montantUtilise || 0))}` : 'Épuisée'}</span>
           </div>
           ${g.note ? `<div style="color:#888;font-size:0.78rem;margin-top:2px;">${pEsc(g.note)}</div>` : ''}
           ${uses ? `<ul style="margin:6px 0 0 18px;padding:0;color:#555;font-size:0.78rem;">${uses}</ul>` : ''}
@@ -6088,24 +6124,28 @@ match /cartesCadeaux/{carteId} {
       }).join('') : '<div style="color:#888;font-size:0.82rem;margin-bottom:8px;">Aucune carte pour ce client.</div>'}
       <div style="border-top:1px solid #e6eeee;padding-top:10px;margin-top:6px;">
         <div style="font-size:0.85rem;font-weight:700;margin-bottom:6px;">Nouvelle carte cadeau</div>
+        ${dem ? `<div style="background:#fff7e6;border:1px solid #f2d59b;border-radius:8px;padding:8px 12px;margin-bottom:10px;font-size:0.82rem;color:#5c4409;">🎁 Demande du site : <strong>${dem.quantite} × ${pEsc(dem.nom)}</strong>, à encaisser <strong>${giftEuro(dem.montant)}</strong>. Vérifiez, puis créez la carte une fois le paiement reçu.${dem.ecart ? `<br><strong>Le client a vu ${giftEuro(dem.ecart)} sur le site</strong> : le tarif a changé depuis, ou la demande a été modifiée.` : ''}</div>` : ''}
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;align-items:end;">
-          <label style="font-size:0.78rem;color:#555;">Montant (€)
-            <input id="gift-montant" type="number" min="1" step="0.01" placeholder="Ex. 120" oninput="giftPreview()" style="width:100%;padding:8px 10px;border:1px solid #ddd;border-radius:8px;font-size:0.88rem;margin-top:3px;">
+          <label style="font-size:0.78rem;color:#555;">Montant payé (€)
+            <input id="gift-montant" type="number" min="1" step="0.01" placeholder="Ex. 120" value="${dem ? dem.montant : ''}" oninput="giftPreview()" style="width:100%;padding:8px 10px;border:1px solid #ddd;border-radius:8px;font-size:0.88rem;margin-top:3px;">
+          </label>
+          <label style="font-size:0.78rem;color:#555;">Valeur sans remise (si promotion)
+            <input id="gift-valeur" type="number" min="1" step="0.01" placeholder="Ex. 250" value="${dem && dem.valeur > dem.montant ? dem.valeur : ''}" oninput="giftPreview()" style="width:100%;padding:8px 10px;border:1px solid #ddd;border-radius:8px;font-size:0.88rem;margin-top:3px;">
           </label>
           <label style="font-size:0.78rem;color:#555;">Nombre de sessions
-            <input id="gift-sessions" type="number" min="1" step="1" value="1" oninput="giftPreview()" style="width:100%;padding:8px 10px;border:1px solid #ddd;border-radius:8px;font-size:0.88rem;margin-top:3px;">
+            <input id="gift-sessions" type="number" min="1" step="1" value="${dem ? dem.sessions : 1}" oninput="giftPreview()" style="width:100%;padding:8px 10px;border:1px solid #ddd;border-radius:8px;font-size:0.88rem;margin-top:3px;">
           </label>
           <label style="font-size:0.78rem;color:#555;">Prestation (sur la carte)
-            <input id="gift-prestation" type="text" value="jour de pêche" placeholder="jour de pêche, sortie bateau…" style="width:100%;padding:8px 10px;border:1px solid #ddd;border-radius:8px;font-size:0.88rem;margin-top:3px;">
+            <input id="gift-prestation" type="text" value="${pEsc(dem ? dem.prestation : 'jour de pêche')}" placeholder="jour de pêche, sortie bateau…" style="width:100%;padding:8px 10px;border:1px solid #ddd;border-radius:8px;font-size:0.88rem;margin-top:3px;">
           </label>
           <label style="font-size:0.78rem;color:#555;">De la part de
-            <input id="gift-de" type="text" value="${pEsc(`${c.prenom || ''} ${(c.nom || '').toUpperCase()}`.trim())}" style="width:100%;padding:8px 10px;border:1px solid #ddd;border-radius:8px;font-size:0.88rem;margin-top:3px;">
+            <input id="gift-de" type="text" value="${pEsc((dem && dem.deLaPartDe) || `${c.prenom || ''} ${(c.nom || '').toUpperCase()}`.trim())}" style="width:100%;padding:8px 10px;border:1px solid #ddd;border-radius:8px;font-size:0.88rem;margin-top:3px;">
           </label>
           <label style="font-size:0.78rem;color:#555;">Pour (facultatif)
-            <input id="gift-pour" type="text" placeholder="Bénéficiaire" style="width:100%;padding:8px 10px;border:1px solid #ddd;border-radius:8px;font-size:0.88rem;margin-top:3px;">
+            <input id="gift-pour" type="text" placeholder="Bénéficiaire" value="${pEsc(dem ? dem.pour : '')}" style="width:100%;padding:8px 10px;border:1px solid #ddd;border-radius:8px;font-size:0.88rem;margin-top:3px;">
           </label>
           <label style="font-size:0.78rem;color:#555;">Valable jusqu'au
-            <input id="gift-validite" type="date" value="${new Date().getFullYear() + 1}-12-31" style="width:100%;padding:8px 10px;border:1px solid #ddd;border-radius:8px;font-size:0.88rem;margin-top:3px;">
+            <input id="gift-validite" type="date" value="${dem ? dem.validite : CartesCadeaux.validite()}" style="width:100%;padding:8px 10px;border:1px solid #ddd;border-radius:8px;font-size:0.88rem;margin-top:3px;">
           </label>
           <label style="font-size:0.78rem;color:#555;">Note interne (facultatif)
             <input id="gift-note" type="text" placeholder="Paiement, remarque…" style="width:100%;padding:8px 10px;border:1px solid #ddd;border-radius:8px;font-size:0.88rem;margin-top:3px;">
@@ -6117,7 +6157,7 @@ match /cartesCadeaux/{carteId} {
   }
 
   function giftPreview() {
-    const m = parseFloat(document.getElementById('gift-montant').value) || 0;
+    const m = Math.max(parseFloat(document.getElementById('gift-montant').value) || 0, parseFloat(document.getElementById('gift-valeur').value) || 0);
     const n = Math.max(1, parseInt(document.getElementById('gift-sessions').value) || 1);
     document.getElementById('gift-preview').textContent = m > 0 ? `Soit ${giftEuro(m / n)} par session` : '';
   }
@@ -6134,6 +6174,9 @@ match /cartesCadeaux/{carteId} {
     const validite = document.getElementById('gift-validite').value || '';
     if (!(montant > 0)) { toast('Indiquez le montant de la carte', 'error'); return; }
     if (nbSessions < 1) { toast('Au moins une session', 'error'); return; }
+    const valeur = giftRound(parseFloat(document.getElementById('gift-valeur').value));
+    if (valeur && valeur < montant) { toast('La valeur sans remise doit être supérieure au montant payé', 'error'); return; }
+    const dem = giftDemande && giftDemande.clientId === c.id ? giftDemande : null;
     const code = giftCode();
     try {
       const card = {
@@ -6141,8 +6184,14 @@ match /cartesCadeaux/{carteId} {
         clientNom: `${c.prenom || ''} ${(c.nom || '').toUpperCase()}`.trim(),
         montant, nbSessions, sessionsUtilisees: 0, montantUtilise: 0, utilisations: [],
         note, prestation, deLaPartDe, pour, validite,
+        ...(valeur > montant ? { valeur } : {}),
       };
       await db.collection('cartesCadeaux').add({ ...card, createdAt: firebase.firestore.FieldValue.serverTimestamp() });
+      if (dem) {
+        giftDemande = null;
+        db.collection('messages').doc(dem.messageId).update({ lu: true, carteCode: code }).catch(e => console.warn('[Cartes cadeaux] demande', e));
+        renderGiftPanel();
+      }
       showGiftImage(card);
       toast(`Carte ${code} créée : ${giftEuro(montant)} en ${nbSessions} session${nbSessions > 1 ? 's' : ''}`);
     } catch (err) {
@@ -6153,71 +6202,14 @@ match /cartesCadeaux/{carteId} {
   }
 
 
-  // ── Image de la carte cadeau (fond exporté de Canva + textes) ──
-  const GIFT_BG_SRC = 'images/carte-cadeau-fond.jpg';
-  let giftBgPromise = null;
-  function giftLoadBg() {
-    if (!giftBgPromise) giftBgPromise = new Promise((res, rej) => {
-      const img = new Image();
-      img.onload = () => res(img);
-      img.onerror = () => { giftBgPromise = null; rej(new Error('fond de carte introuvable')); };
-      img.src = GIFT_BG_SRC;
-    });
-    return giftBgPromise;
-  }
-
-  function giftFitText(ctx, text, maxW, size, style) {
-    let s = size;
-    do { ctx.font = `${style || ''} ${s}px Georgia, "Times New Roman", serif`; s -= 1; }
-    while (ctx.measureText(text).width > maxW && s > 14);
-  }
-
-  function giftDateFr(iso) {
-    if (!iso) return '';
-    const [y, m, d] = iso.split('-');
-    return `${d}.${m}.${y}`;
-  }
-
-  async function giftRenderCanvas(g) {
-    const bg = await giftLoadBg();
-    const cv = document.createElement('canvas');
-    cv.width = bg.naturalWidth; cv.height = bg.naturalHeight;   // 1588 × 1134 (Canva ×2)
-    const k = cv.width / 1588;
-    const ctx = cv.getContext('2d');
-    ctx.drawImage(bg, 0, 0);
-    ctx.fillStyle = '#000';
-    ctx.textBaseline = 'middle';
-    const n = g.nbSessions || 1;
-    const presta = g.prestation || 'session';
-    const ligne1 = `Un bon pour : ${n > 1 ? n + ' × ' : '1 '}${presta}`;
-    const ligne2 = `De la part de : ${g.deLaPartDe || ''}`;
-    const ligne3 = `Valable jusqu’au : ${giftDateFr(g.validite)}`;
-    // Champs blancs du modèle (coordonnées du fond, à l'échelle)
-    [[ligne1, 198, 613], [ligne2, 206, 684], [ligne3, 206, 759]].forEach(([t, x, y]) => {
-      giftFitText(ctx, t, 690 * k, 31 * k);
-      ctx.textAlign = 'left';
-      ctx.fillText(t, (x + 16) * k, (y + 3) * k);
-    });
-    if (g.pour) {
-      ctx.fillStyle = '#fff';
-      giftFitText(ctx, `Pour : ${g.pour}`, 700 * k, 34 * k, 'italic');
-      ctx.fillText(`Pour : ${g.pour}`, 214 * k, 845 * k);
-      ctx.fillStyle = '#000';
-    }
-    // Numéro du bon sous la phrase d'accueil
-    ctx.textAlign = 'center';
-    ctx.font = `italic ${30 * k}px Georgia, "Times New Roman", serif`;
-    ctx.fillText(`bon numéro : ${g.code}`, 1171 * k, 300 * k);
-    return cv;
-  }
-
+  // ── Image de la carte cadeau : dessinée par js/cartes-cadeaux.js (même image que l'aperçu du site) ──
   async function showGiftImage(g) {
     const box = document.getElementById('gift-image-box');
     if (!g || !box) return;
     box.style.display = 'block';
     box.innerHTML = '<div style="color:#888;font-size:0.85rem;">Création de l’image…</div>';
     try {
-      const cv = await giftRenderCanvas(g);
+      const cv = await CartesCadeaux.dessiner(g);
       const url = cv.toDataURL('image/jpeg', 0.92);
       const file = `carte-cadeau-${g.code}.jpg`;
       box.innerHTML = `
@@ -6343,10 +6335,10 @@ match /cartesCadeaux/{carteId} {
         const dejaN = Math.max(0, (g.sessionsUtilisees || 0) - (back ? back.sessions || 0 : 0));
         const dejaM = Math.max(0, giftRound((g.montantUtilise || 0) - (back ? back.montant || 0 : 0)));
         const resteN = Math.max(0, (g.nbSessions || 0) - dejaN - s.sessions);
-        const resteM = Math.max(0, giftRound((g.montant || 0) - dejaM - s.montant));
+        const resteM = Math.max(0, giftRound(giftTotal(g) - dejaM - s.montant));
         const pl = n => n > 1 ? 's' : '';
         det.innerHTML = `<b>🎁 Carte ${pEsc(g.code || '')}</b>${g.clientNom ? ' · ' + pEsc(g.clientNom) : ''}<br>`
-          + `Solde d'origine : <b>${giftEuro(g.montant)}</b> = ${g.nbSessions} session${pl(g.nbSessions)} de ${giftEuro(giftValue(g))}<br>`
+          + `Solde d'origine : <b>${giftEuro(giftTotal(g))}</b> = ${g.nbSessions} session${pl(g.nbSessions)} de ${giftEuro(giftValue(g))}<br>`
           + `Déjà utilisé : <b>${dejaN} session${pl(dejaN)}</b> (${giftEuro(dejaM)})<br>`
           + `Cette réservation : <b>${s.sessions} session${pl(s.sessions)}</b> (− ${giftEuro(s.montant)})<br>`
           + `Restera ensuite : <b>${resteN} session${pl(resteN)}</b> (${giftEuro(resteM)})`;
@@ -7113,7 +7105,7 @@ match /cartesCadeaux/{carteId} {
     <div style="background:#fff;border-radius:16px;padding:22px;max-width:760px;width:96%;box-shadow:0 8px 40px rgba(0,0,0,0.18);position:relative;max-height:92vh;overflow-y:auto;">
       <button onclick="closeMessagesModal()" aria-label="Fermer" style="position:absolute;top:12px;right:14px;border:none;background:none;font-size:1.5rem;cursor:pointer;color:#666;">×</button>
       <h3 style="margin:0 0 4px;font-size:1.15rem;">✉️ Messages du site</h3>
-      <p style="font-size:0.83rem;color:#666;margin:0 0 14px;">Messages envoyés depuis la page Contact du site public.</p>
+      <p style="font-size:0.83rem;color:#666;margin:0 0 14px;">Messages de la page Contact et demandes de cartes cadeaux du site.</p>
       <div id="messages-list"></div>
     </div>
   </div>
@@ -7188,7 +7180,9 @@ match /cartesCadeaux/{carteId} {
         <div style="font-size:0.8rem;color:#3d8a80;font-weight:600;margin:2px 0 6px;">${mEsc(m.sujet)}</div>
         ${langueClient(m)}
         <div style="white-space:pre-wrap;font-size:0.88rem;color:#222;">${mEsc(m.message)}</div>
+        ${m.carteCode ? `<div style="margin-top:8px;font-size:0.84rem;font-weight:700;color:#1e8a4a;">✓ Carte ${mEsc(m.carteCode)} créée</div>` : ''}
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;font-size:0.8rem;">
+          ${m.carte && !m.carteCode ? `<button type="button" onclick="preparerCarte(this, '${mEsc(m.id)}')" style="padding:5px 10px;border:none;border-radius:8px;background:#1a4e8a;color:#fff;font-weight:700;cursor:pointer;">🎁 Préparer la carte</button>` : ''}
           ${m.email ? `<a href="mailto:${mEsc(m.email)}?subject=${encodeURIComponent('Re : ' + (m.sujet || 'votre message'))}" style="padding:5px 10px;border-radius:8px;background:#3d8a80;color:#fff;text-decoration:none;">✉️ ${mEsc(m.email)}</a>` : ''}
           ${tel ? `<a href="tel:${mEsc(tel)}" style="padding:5px 10px;border-radius:8px;background:#2e7d32;color:#fff;text-decoration:none;">📞 ${mEsc(m.tel)}</a>` : ''}
           <button type="button" onclick="toggleMessageLu('${mEsc(m.id)}', ${m.lu ? 'false' : 'true'})" style="padding:5px 10px;border:1px solid #3d8a80;border-radius:8px;background:#fff;color:#3d8a80;cursor:pointer;">${m.lu ? 'Marquer non lu' : '✓ Marquer lu'}</button>

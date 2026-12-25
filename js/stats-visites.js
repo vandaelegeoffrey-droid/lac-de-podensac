@@ -18,6 +18,7 @@ const LANG_LABELS = { fr: '🇫🇷 Français', en: '🇬🇧 Anglais', es: '�
 const ACTION_LABELS = {
   reservation_envoyee: '✅ Demande de réservation envoyée', debut_booking_form: '📝 Formulaire de réservation commencé',
   message_contact_envoye: '✉️ Message de contact envoyé', debut_contact_form: '📝 Formulaire de contact commencé',
+  demande_carte_cadeau: '🎁 Demande de carte cadeau envoyée', debut_carte_cadeau: '📝 Formulaire de carte cadeau commencé',
   clic_telephone: '📞 Clic sur le téléphone', clic_email: '📧 Clic sur l\'e-mail', clic_whatsapp: '💬 Clic WhatsApp',
   clic_itineraire: '🗺️ Clic itinéraire / carte', clic_reseaux_sociaux: '📱 Clic vers les réseaux sociaux',
 };
