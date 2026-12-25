@@ -257,6 +257,7 @@ window.LAC_TEXTES = {
 "Cistude d'Europe": "Europäische Sumpfschildkröte",
 "Ablette": "Ukelei",
 "Brème": "Brachse",
+"Anguille": "Aal",
 "Carpe commune": "Schuppenkarpfen",
 "Carpe miroir": "Spiegelkarpfen",
 "Carpe linéaire": "Zeilkarpfen",

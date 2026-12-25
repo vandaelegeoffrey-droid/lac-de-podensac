@@ -256,6 +256,7 @@ window.LAC_TEXTES = {
 "Cistude d'Europe": "European pond turtle",
 "Ablette": "Bleak",
 "Brème": "Bream",
+"Anguille": "Eel",
 "Carpe commune": "Common carp",
 "Carpe miroir": "Mirror carp",
 "Carpe linéaire": "Linear mirror carp",
