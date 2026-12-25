@@ -64,7 +64,7 @@ yy, xx = np.mgrid[0:N, 0:N] + .5 - DEMI
 lac = plan_deau(mnt < 1.15, 0, 0) | ni.binary_erosion(profondeur(xx, yy) > .3, iterations=11)     # le laser devine mal le milieu de l'eau : le relevé des fonds complète
 lac = ni.binary_fill_holes(cv2.morphologyEx(lac.astype('u1'), cv2.MORPH_CLOSE, np.ones((9, 9))) > 0) & ~(mnt > 2.6)
 garonne = plan_deau(mnt < .12, 100, -300)
-lac = plan_deau(lac, 0, 0)
+lac = plan_deau(lac, 0, 0) & ~((mnt > 1.15) & (ni.distance_transform_edt(lac) < 9))      # le bord exact du relevé : l'arrondi des masques ne doit pas ronger la berge
 print('lac : %.1f ha' % (lac.sum() / 1e4), 'garonne : %.1f ha' % (garonne.sum() / 1e4))
 
 # ── Terrain : mailles de 2,5 m près du lac, 10 m au loin ───────────
@@ -75,8 +75,8 @@ doux = ni.gaussian_filter(mnt, .8)
 H = lire(doux, gx, gz)
 dg = lire(garonne.astype('f4'), gx, gz)
 # de part et d'autre du bord, une pente douce régulière : la ligne d'eau reste nette malgré la maille
-rive = lire(ni.gaussian_filter(ni.distance_transform_edt(lac) - ni.distance_transform_edt(~lac), 1.5).astype('f4'), gx, gz)      # mètres depuis le bord, positif dans l'eau
-part = np.clip(-rive / 5, 0, 1)
+rive = lire(ni.gaussian_filter(ni.distance_transform_edt(lac) - ni.distance_transform_edt(~lac), 1).astype('f4'), gx, gz)      # mètres depuis le bord, positif dans l'eau
+part = np.clip(-rive / 2, 0, 1)
 H = np.where(rive > 0, NIVEAU_LAC - np.maximum(profondeur(gx, gz) * np.clip(rive / 9, 0, 1), np.minimum(.12 * rive, .6)),
              NIVEAU_LAC - .12 * rive * (1 - part) + np.maximum(H - NIVEAU_LAC, .15) * part)
 H = np.where(dg > .5, np.minimum(H, NIVEAU_GARONNE - 1), H)
