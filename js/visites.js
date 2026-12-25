@@ -45,7 +45,7 @@
   }
 
   // ── Page vue ──
-  var path = location.pathname.replace(/\/+$/, '/');
+  var path = location.pathname.replace(/\/+$/, '/').replace(/^\/(en|es|de|nl)(?=\/)/, '');   // versions traduites : comptées avec la page française
   var page = path === '/' || /\/index\.html$/.test(path) || path === '/lac-de-podensac/' || path === '/lac-de-podensac' ? 'accueil'
     : key(path.split('/').pop().replace(/\.html$/, ''));
   if (document.title && /introuvable|404/i.test(document.title)) page = 'page_404';

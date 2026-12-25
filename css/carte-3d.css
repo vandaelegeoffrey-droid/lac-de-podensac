@@ -112,7 +112,7 @@ body[data-mode="poisson"] #scene { cursor:pointer; }
   .mesures span { font-size:.72rem; }
   .actions { right:10px; }
   .liste { left:10px; right:10px; width:auto; max-height:calc(100% - 120px); }
-  .actions button { padding:0 13px; font-size:.86rem; }
+  .actions button { padding:4px 13px; font-size:.86rem; line-height:1.15; max-width:122px; }
 }
 @media (max-height:480px) {
   .bord, .actions { top:calc(66px + env(safe-area-inset-top)); }

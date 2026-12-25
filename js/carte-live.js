@@ -67,7 +67,7 @@
       let ds = date, k = 0; do { ds = plusUn(ds); k++; } while (k < 180 && r.etat(ds) === 'pris');
       if (k < 180) { const b = noeud('button', 'live__date', `Prochaine date libre : ${enClair(ds)}`); b.type = 'button'; b.onclick = () => changer(ds); d.append(b); }
     } else if (r.lien) { const a = noeud('a', 'btn btn--primary', 'Réserver'); a.href = r.lien; d.append(a); }
-    else { const a = noeud('a', 'btn btn--primary', 'Réserver au 06 72 51 47 14'); a.href = 'tel:0672514714'; d.append(noeud('p', '', 'Ce poste se réserve sur demande.'), a); }
+    else { const a = noeud('a', 'btn btn--primary', 'Réserver au 06 72 51 47 14'); a.href = 'tel:+33672514714'; d.append(noeud('p', '', 'Ce poste se réserve sur demande.'), a); }
     if (defiler) d.scrollIntoView({ behavior: 'smooth', block: 'center' });
   }
 

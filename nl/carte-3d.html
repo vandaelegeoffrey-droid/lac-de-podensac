@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<!-- Page fabriquée par outils/i18n/construire.py à partir de carte-3d.html : ne pas modifier ici. -->
+<html lang="nl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>3D-kaart van de bodem van het Lac de Podensac, onderwatertour</title>
+  <meta name="description" content="Verken de bodem van het Lac de Podensac (Gironde) in 3D op basis van de dieptemeting: putten, ondieptes, diepte voor elke visstek en een onderwatertour als spiegelkarper, waarin u de vissoorten van het meer tegenkomt.">
+  <link rel="canonical" href="https://lacdepodensac.fr/nl/carte-3d.html">
+  <!-- langues -->
+  <link rel="alternate" hreflang="fr" href="https://lacdepodensac.fr/carte-3d.html">
+  <link rel="alternate" hreflang="en" href="https://lacdepodensac.fr/en/carte-3d.html">
+  <link rel="alternate" hreflang="es" href="https://lacdepodensac.fr/es/carte-3d.html">
+  <link rel="alternate" hreflang="de" href="https://lacdepodensac.fr/de/carte-3d.html">
+  <link rel="alternate" hreflang="nl" href="https://lacdepodensac.fr/nl/carte-3d.html">
+  <link rel="alternate" hreflang="x-default" href="https://lacdepodensac.fr/carte-3d.html">
+  <!-- /langues -->
+  <script src="/js/i18n/nl.js?v=20261225"></script>
+  <script src="/js/langue.js?v=20261225"></script>
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Pêche au lac de Podensac">
+  <meta property="og:locale" content="nl_NL">
+  <meta property="og:title" content="3D-kaart van de bodem van het Lac de Podensac">
+  <meta property="og:description" content="Vlieg over het reliëf van het meer, duik daarna onder en bezoek het zoals een vis.">
+  <meta property="og:url" content="https://lacdepodensac.fr/nl/carte-3d.html">
+  <meta property="og:image" content="https://lacdepodensac.fr/images/web/carte-3d-apercu.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="theme-color" content="#12302a">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="icon" href="/favicon.ico" sizes="48x48">
+  <link rel="icon" href="/images/favicon-192.png" type="image/png" sizes="192x192">
+  <link rel="apple-touch-icon" href="/images/apple-touch-icon.png">
+  <link rel="stylesheet" href="/css/carte-3d.css?v=20261225l">
+</head>
+<body data-mode="carte">
+  <canvas id="scene" aria-label="Reliëf van de bodem van het meer in 3D"></canvas>
+  <div id="etiquettes"></div>
+  <div id="fondu"></div>
+
+  <header class="haut">
+    <a class="retour" href="carte.html" aria-label="Terug naar de kaarten van het meer">←</a>
+    <h1>De bodem van het meer</h1>
+    <div class="bascule" role="group" aria-label="Weergave">
+      <button type="button" id="b-carte" aria-pressed="true">3D-kaart</button>
+      <button type="button" id="b-poisson" aria-pressed="false">Onder water</button>
+    </div>
+  </header>
+
+  <!-- Vue du dessus -->
+  <section class="panneau reglages vue-carte" aria-label="Kaartinstellingen">
+    <div class="legende">
+      <span>0 m</span><canvas id="legende" width="170" height="10"></canvas><span>8,5 m</span>
+    </div>
+    <label class="curseur">Reliëf versterkt <output id="exag-val">×5</output>
+      <input type="range" id="exag" min="1" max="10" step="1" value="5">
+    </label>
+    <div class="cases">
+      <label><input type="checkbox" id="c-eau" checked> Water</label>
+      <label><input type="checkbox" id="c-lignes" checked> Lijnen om de 50 cm</label>
+    </div>
+  </section>
+  <p class="astuce vue-carte" id="astuce-carte"></p>
+  <div id="survol" class="bulle vue-carte" hidden></div>
+
+  <!-- Fiche d'un point ou d'un poste -->
+  <section class="panneau fiche vue-carte" id="fiche" hidden aria-live="polite">
+    <button type="button" class="fermer" id="fiche-fermer" aria-label="Sluiten">✕</button>
+    <h2 id="fiche-titre"></h2>
+    <p id="fiche-texte"></p>
+    <button type="button" class="action" id="fiche-plonger">Hier duiken</button>
+  </section>
+
+  <!-- Sous l'eau -->
+  <section class="panneau bord vue-poisson" aria-label="Positie van de vis">
+    <div class="mesures">
+      <div><strong id="m-prof">0,0 m</strong><span>Uw diepte</span></div>
+      <div><strong id="m-fond">0,0 m</strong><span>Bodem hier</span></div>
+    </div>
+    <canvas id="mini" aria-label="Kaart van het meer: tik op een plek om erheen te gaan"></canvas>
+    <p id="m-lieu"></p>
+  </section>
+  <div class="actions vue-poisson">
+    <button type="button" id="b-prises" aria-expanded="false" aria-controls="liste">Vangsten in het meer</button>
+    <button type="button" id="b-visite" aria-pressed="false">Rondleiding</button>
+    <button type="button" id="b-oeil" aria-pressed="false">Vissenoog</button>
+  </div>
+  <!-- Fiche d'une vraie prise (survol, clic ou toucher) -->
+  <section class="panneau prise vue-poisson" id="prise" hidden aria-live="polite">
+    <button type="button" class="fermer" id="prise-fermer" aria-label="Sluiten">✕</button>
+    <img id="prise-photo" alt="" width="640" height="300">
+    <h2 id="prise-nom"></h2>
+    <p class="resume" id="prise-resume"></p>
+    <dl id="prise-faits"></dl>
+    <p class="mot" id="prise-mot" hidden></p>
+    <p class="source" id="prise-source"></p>
+    <div class="boutons">
+      <button type="button" class="action plus" id="prise-plus" aria-expanded="false">Details bekijken</button>
+      <button type="button" class="action" id="prise-suivante">Volgende vangst</button>
+    </div>
+  </section>
+  <!-- Toutes les prises, à retrouver par nom -->
+  <section class="panneau liste vue-poisson" id="liste" hidden aria-label="Vangsten in het meer">
+    <button type="button" class="fermer" id="liste-fermer" aria-label="Lijst sluiten">✕</button>
+    <h2>Vangsten in het meer</h2>
+    <input type="search" id="liste-cherche" placeholder="Uw naam, een soort…" aria-label="Een vangst zoeken" autocomplete="off">
+    <div id="liste-corps"></div>
+    <p id="liste-vide" hidden>Geen vangst met die naam.</p>
+    <a class="action" href="ma-prise.html">Mijn vangst toevoegen</a>
+  </section>
+  <div id="fleches" class="vue-poisson" role="group" aria-label="Zwemrichting sturen">
+    <button type="button" data-dir="0,1" aria-label="Omhoog"><svg viewBox="0 0 24 24"><path d="M5 15l7-7 7 7"/></svg></button>
+    <button type="button" data-dir="-1,0" aria-label="Naar links draaien"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <button type="button" data-dir="1,0" aria-label="Naar rechts draaien"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+    <button type="button" data-dir="0,-1" aria-label="Omlaag"><svg viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></button>
+  </div>
+  <button type="button" id="b-turbo" class="vue-poisson">Snel</button>
+  <p class="astuce vue-poisson" id="astuce-poisson"></p>
+
+  <p class="note">Dieptes op de dag van de meting, het waterpeil varieert per seizoen. Oevers, planten en positie van de vissen: decor.</p>
+
+  <div id="attente"><p>Het meer wordt geladen…</p></div>
+  <noscript><p class="secours">Voor deze kaart is JavaScript nodig. <a href="/images/bathymetrie-lac.jpg">Dieptekaart als afbeelding bekijken</a></p></noscript>
+
+  <script src="/js/postes.js?v=20261225l"></script>
+  <script type="module" src="/js/carte-3d/carte-3d.js?v=20261225l"></script>
+  <script src="/js/visites.js?v=20261225l" defer></script>
+</body>
+</html>

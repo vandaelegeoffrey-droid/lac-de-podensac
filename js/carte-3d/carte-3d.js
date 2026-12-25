@@ -42,7 +42,7 @@ demarrer().catch(err => {
   const p = $('attente').firstElementChild;
   p.textContent = 'La carte 3D ne peut pas s\'afficher sur cet appareil. ';
   const a = document.createElement('a');
-  a.href = 'images/bathymetrie-lac.jpg';
+  a.href = '/images/bathymetrie-lac.jpg';
   a.textContent = 'Voir le relevé en image';
   p.append(a);
 });
@@ -572,7 +572,7 @@ async function demarrer() {
     c.hidden = !p; c.classList.toggle('epinglee', !!p && p === epinglee);
     if (!p) return;
     $('prise-nom').textContent = p.nom;
-    const im = $('prise-photo'), src = p.client ? p.photo : `images/web/prises/${p.id}.jpg`;
+    const im = $('prise-photo'), src = p.client ? p.photo : `/images/web/prises/${p.id}.jpg`;
     im.hidden = !src;
     if (src && im.getAttribute('src') !== src) { im.src = src; im.alt = p.nom + ' pris au lac de Podensac'; }
     if (!src && !p.photoDemandee) {      // photo d'un client : lue seulement quand on ouvre sa fiche

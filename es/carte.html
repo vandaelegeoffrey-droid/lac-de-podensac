@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<!-- Page fabriquée par outils/i18n/construire.py à partir de carte.html : ne pas modifier ici. -->
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mapas del Lac de Podensac: 3D, profundidades y puestos de pesca</title>
+  <meta name="description" content="Los tres mapas del Lac de Podensac (Gironda): el fondo en 3D con visita bajo el agua, el mapa batimétrico de profundidades y el mapa interactivo de puestos y parcelas libres.">
+  <link rel="canonical" href="https://lacdepodensac.fr/es/carte.html">
+  <!-- langues -->
+  <link rel="alternate" hreflang="fr" href="https://lacdepodensac.fr/carte.html">
+  <link rel="alternate" hreflang="en" href="https://lacdepodensac.fr/en/carte.html">
+  <link rel="alternate" hreflang="es" href="https://lacdepodensac.fr/es/carte.html">
+  <link rel="alternate" hreflang="de" href="https://lacdepodensac.fr/de/carte.html">
+  <link rel="alternate" hreflang="nl" href="https://lacdepodensac.fr/nl/carte.html">
+  <link rel="alternate" hreflang="x-default" href="https://lacdepodensac.fr/carte.html">
+  <!-- /langues -->
+  <script src="/js/i18n/es.js?v=20261225"></script>
+  <script src="/js/langue.js?v=20261225"></script>
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Pêche au lac de Podensac">
+  <meta property="og:locale" content="es_ES">
+  <meta property="og:title" content="Mapas del Lac de Podensac: 3D, profundidades y puestos de pesca">
+  <meta property="og:description" content="Los tres mapas del Lac de Podensac (Gironda): el fondo en 3D con visita bajo el agua, el mapa batimétrico de profundidades y el mapa interactivo de puestos y parcelas libres.">
+  <meta property="og:url" content="https://lacdepodensac.fr/es/carte.html">
+  <meta property="og:image" content="https://lacdepodensac.fr/images/web/carte-3d-apercu.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="theme-color" content="#12302a">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,600;0,9..144,700;1,9..144,600;1,9..144,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/style.css?v=20261214k">
+  <link rel="stylesheet" href="/css/theme.css?v=20261225d">
+  <script src="/js/darkmode.js"></script>
+  <link rel="icon" href="/favicon.ico" sizes="48x48">
+  <link rel="icon" href="/images/favicon-192.png" type="image/png" sizes="192x192">
+  <link rel="apple-touch-icon" href="/images/apple-touch-icon.png">
+  <script type="application/ld+json">
+  {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Inicio", "item": "https://lacdepodensac.fr/es/"}, {"@type": "ListItem", "position": 2, "name": "Mapa", "item": "https://lacdepodensac.fr/es/carte.html"}]}
+  </script>
+  <link rel="stylesheet" href="/css/carte-live.css?v=20261225">
+</head>
+<body>
+
+  <!-- NAV -->
+  <nav class="nav" id="navbar">
+    <div class="nav__inner">
+      <a href="/es/" class="nav__logo">
+        <div class="nav__logo-icon"><img src="/images/Logo lac de podensac.png" alt="Logotipo de Pesca en el Lac de Podensac"></div>
+        <div class="nav__logo-text"><strong>Pesca en el Lac de Podensac</strong><span>Pesca y ocio</span></div>
+      </a>
+      <div class="nav__menu">
+        <a href="peche.html" class="nav__link">Puestos de pesca</a>
+        <a href="carte.html" class="nav__link active">Mapa</a>
+        <a href="tarifs.html" class="nav__link">Tarifas</a>
+        <a href="galerie.html" class="nav__link">Galería</a>
+        <a href="contact.html" class="nav__link">Contacto</a>
+        <a href="reglement.html" class="nav__link">Reglamento</a>
+        <button class="dark-toggle" aria-label="Modo oscuro">🌙</button>
+        <a href="peche.html#reservation" class="btn btn--primary btn--sm nav__cta">Reservar</a>
+      </div>
+      <button class="nav__hamburger" id="hamburger"><span></span><span></span><span></span></button>
+    </div>
+  </nav>
+  <div class="nav__mobile" id="mobile-menu">
+    <a href="peche.html" class="nav__link">🎣 Puestos de pesca</a>
+    <a href="carte.html" class="nav__link">🗺️ Mapa</a>
+    <a href="tarifs.html" class="nav__link">💶 Tarifas</a>
+    <a href="galerie.html" class="nav__link">📸 Galería</a>
+    <a href="contact.html" class="nav__link">📍 Contacto</a>
+    <a href="reglement.html" class="nav__link">📋 Reglamento</a>
+    <div style="display:flex;gap:10px;align-items:center;padding:4px 0;">
+      <button class="dark-toggle" aria-label="Modo oscuro">🌙</button>
+      <a href="peche.html#reservation" class="btn btn--primary" style="flex:1;justify-content:center;margin-top:0;">Reservar</a>
+    </div>
+  </div>
+
+  <!-- PAGE HERO -->
+  <section class="page-hero">
+    <div class="container">
+      <div class="page-hero__breadcrumb"><a href="/es/">Inicio</a><span>/</span><span>Mapa</span></div>
+      <h1 class="page-hero__title">Mapas del lago</h1>
+      <p class="page-hero__subtitle">El fondo del lago en 3D, las profundidades y los sitios libres en directo.</p>
+      <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap;">
+        <a href="#carte-3d" class="btn btn--primary">Mapa 3D</a>
+        <a href="#bathymetrie" class="btn btn--outline">Mapa batimétrico</a>
+        <a href="#interactive" class="btn btn--outline">Mapa interactivo</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- CARTE 3D -->
+  <section class="section carte-bloc" id="carte-3d" style="background:var(--white);">
+    <div class="container">
+      <div class="section-header text-center">
+        <h2 class="section-title">El lago en 3D</h2>
+        <p class="section-subtitle">Sobrevuele el relieve del fondo, o sumérjase y visite el lago como un pez, al encuentro de las capturas de nuestros pescadores.</p>
+      </div>
+      <a href="carte-3d.html#poisson" class="carte3d-apercu" aria-label="Visitar el lago bajo el agua, en 3D">
+        <img src="/images/web/carte-3d-apercu.jpg?v=3" width="1200" height="630" alt="Vista subacuática del Lac de Podensac en 3D: una carpa común nada sobre una zona alta">
+      </a>
+      <div class="carte3d-boutons">
+        <a href="carte-3d.html#poisson" class="btn btn--primary">Nadar bajo el agua</a>
+        <a href="carte-3d.html" class="btn btn--secondary">Abrir el mapa 3D</a>
+        <a href="ma-prise.html" class="btn btn--secondary">Añadir mi captura</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- CARTE BATHYMÉTRIQUE -->
+  <section class="section carte-bloc" id="bathymetrie">
+    <div class="container">
+      <div class="section-header text-center">
+        <h2 class="section-title">Mapa batimétrico</h2>
+        <p class="section-subtitle">Las profundidades el día de la medición: el nivel del lago varía según la temporada. Toque el mapa para ampliarlo.</p>
+      </div>
+      <a href="/images/bathymetrie-lac.jpg" class="carte-releve" id="releve" aria-label="Ampliar el mapa batimétrico">
+        <img src="/images/web/bathymetrie-lac.jpg" loading="lazy" width="974" height="1100" alt="Mapa batimétrico del Lac de Podensac, con las profundidades en colores">
+      </a>
+    </div>
+  </section>
+  <dialog class="releve-plein" id="releve-plein" aria-label="Mapa batimétrico en grande">
+    <button type="button" aria-label="Cerrar">✕</button>
+    <div><img alt="Mapa batimétrico del Lac de Podensac en grande"></div>
+  </dialog>
+
+  <!-- CARTE INTERACTIVE : même carte que l'admin, sans aucun nom -->
+  <section class="section carte-bloc" id="interactive" style="background:var(--white);">
+    <div class="container--wide">
+      <div class="section-header text-center">
+        <h2 class="section-title">Mapa interactivo</h2>
+        <p class="section-subtitle">Lo que está libre u ocupado en el lago, en directo. Elija una fecha y toque un marcador para reservar.</p>
+      </div>
+      <div class="live" id="live">
+        <div class="live__outils">
+          <label>Fecha <input type="date" id="live-date"></label>
+          <button type="button" data-zoom="tout">Todo el lago</button>
+          <button type="button" data-zoom="accueil">Zona de recepción</button>
+          <p id="live-resume" aria-live="polite"></p>
+        </div>
+        <div class="live__scene">
+          <div id="live-carte" class="live__carte"><p>Cargando el mapa…</p></div>
+          <div id="live-detail" class="live__detail" hidden aria-live="polite"></div>
+        </div>
+        <ul class="live__legende">
+          <li><i class="est-libre"></i>Libre</li><li><i class="est-attente"></i>En espera o parcialmente ocupado</li><li><i class="est-pris"></i>Ocupado</li>
+          <li>1 a 10: puestos de pesca</li><li><svg class="live-legende-pecheur" viewBox="0 0 24 18" aria-hidden="true"><path d="M1 11h20q-2 6-6 6H6q-4 0-5-6z" fill="#7a4a22"/><circle cx="9" cy="4" r="2.6" fill="#f2a541"/><path d="M6 11V8q3-3 6 0v3zM12 8l10-7" fill="#f2a541" stroke="#f2a541"/></svg>Un pescador en la zona de depredadores</li><li>C: autocaravana</li><li>T: tienda</li>
+        </ul>
+        <div id="live-liste" class="live__liste"></div>
+        <noscript><p>Este mapa necesita JavaScript. <a href="peche.html">Ver los puestos de pesca</a></p></noscript>
+      </div>
+    </div>
+  </section>
+
+  <script>
+    // Relevé en grand : on peut le faire défiler et zoomer ; sans JavaScript, le lien ouvre l'image.
+    (function () {
+      var d = document.getElementById('releve-plein'), lien = document.getElementById('releve'), im = d.querySelector('img');
+      if (!d.showModal) return;
+      lien.addEventListener('click', function (e) { e.preventDefault(); if (!im.src) im.src = lien.href; d.showModal(); });
+      d.addEventListener('click', function (e) { if (e.target !== im) d.close(); });
+      im.addEventListener('click', function (e) {     // agrandit autour du point touché
+        var r = im.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height, c = im.parentNode;
+        if (im.classList.toggle('zoom')) { c.scrollLeft = x * im.offsetWidth - c.clientWidth / 2; c.scrollTop = y * im.offsetHeight - c.clientHeight / 2; }
+      });
+    })();
+  </script>
+
+  <footer class="footer">
+    <div class="container">
+      <div class="footer__grid">
+        <div class="footer__brand">
+          <div class="nav__logo" style="margin-bottom:16px;"><div class="nav__logo-icon"><img src="/images/Logo lac de podensac.png" alt="Logotipo de Pesca en el Lac de Podensac"></div><div class="nav__logo-text"><strong>Pesca en el Lac de Podensac</strong><span>Pesca y ocio</span></div></div>
+          <p class="footer__tagline">Pesca, relax y experiencias únicas a 30 km al sur de Burdeos.</p>
+          <div class="footer__social"><a href="https://www.facebook.com/profile.php?id=61556716980611" target="_blank" rel="noopener" class="footer__social-link" aria-label="Facebook">📘</a><a href="https://www.instagram.com/peche.au.lac.de.podensac/" target="_blank" rel="noopener" class="footer__social-link" aria-label="Instagram">📸</a><a href="https://www.tiktok.com/@lacdepodensac" target="_blank" rel="noopener" class="footer__social-link" aria-label="TikTok">🎵</a></div>
+        </div>
+        <div><div class="footer__col-title">Navegación</div><div class="footer__links"><a href="/es/" class="footer__link">Inicio</a><a href="peche.html" class="footer__link">Puestos de pesca</a><a href="carte.html" class="footer__link">Mapa</a><a href="tarifs.html" class="footer__link">Tarifas</a><a href="galerie.html" class="footer__link">Galería</a><a href="contact.html" class="footer__link">Contacto</a><a href="reglement.html" class="footer__link">Reglamento</a></div></div>
+        <div><div class="footer__col-title">Actividades</div><div class="footer__links"><a href="peche-carpe.html" class="footer__link">Pesca de la carpa</a><a href="peche-carnassier.html" class="footer__link">Pesca de depredadores</a><a href="peche-black-bass.html" class="footer__link">Black bass</a><a href="peche-brochet.html" class="footer__link">Lucio</a><a href="peche-sandre.html" class="footer__link">Lucioperca</a><a href="peche-silure.html" class="footer__link">Siluro</a><a href="peche-perche.html" class="footer__link">Perca</a><a href="peche-esturgeon.html" class="footer__link">Esturión</a><a href="peche-au-coup.html" class="footer__link">Pesca al coup</a><a href="barque-canoe.html" class="footer__link">Barca y canoa</a><a href="camping-bord-du-lac.html" class="footer__link">Tienda, furgoneta, autocaravana</a><a href="barbecue-groupes.html" class="footer__link">Barbacoa y grupos</a><a href="questions-frequentes.html" class="footer__link">Preguntas frecuentes</a><a href="youtubeurs-peche.html" class="footer__link">Visto en YouTube</a></div></div>
+        <div><div class="footer__col-title">Contacto</div><div class="footer__contact-item"><span class="footer__contact-icon">📍</span><span>33720 Podensac, Gironde</span></div><div class="footer__contact-item"><span class="footer__contact-icon">📞</span><a href="tel:+33672514714" style="color:inherit;">+33 6 72 51 47 14</a></div><div class="footer__contact-item"><span class="footer__contact-icon">✉️</span><span>contact@escalesflottantes.fr</span></div></div>
+      </div>
+      <div class="footer__bottom"><span>© 2026 Lac de Podensac. Todos los derechos reservados.</span><div style="display:flex;gap:20px;align-items:center;"><a href="mentions-legales.html">Aviso legal</a><a href="confidentialite.html">Privacidad</a><a href="/admin.html" style="opacity:0.35;font-size:0.78rem;" title="Administración">🔒</a></div></div>
+    </div>
+  </footer>
+
+  <div class="toast-container" id="toast-container"></div>
+
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+  <script src="/js/firebase-config.js?v=20261225"></script>
+  <script src="/js/postes.js?v=20261225l"></script>
+  <script src="/js/carte.js?v=20261225"></script>
+  <script src="/js/carte-live.js?v=20261225l"></script>
+  <script src="/js/main.js?v=20261212"></script>
+  <script src="/js/visites.js?v=20261225l" defer></script>
+  <script src="/js/social.js?v=20261212"></script>
+</body>
+</html>
