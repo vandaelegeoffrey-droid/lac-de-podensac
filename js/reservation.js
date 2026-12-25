@@ -16,6 +16,12 @@ const ACTIVITY_SECTIONS = {
   'emplacement-camping': { emplacement:true, materiel:true },
 };
 
+// Texte français de l'option choisie : sur les pages traduites, js/langue.js garde l'original dans data-fr
+function texteFr(select) {
+  const o = select?.options[select.selectedIndex];
+  return o ? (o.dataset.fr || o.text) : '';
+}
+
 const ACTIVITY_LABELS = {
   'carnassier-bord':     'Pêche au carnassier du bord',
   'carnassier-barque':   'Pêche au carnassier en barque équipée',
@@ -308,7 +314,7 @@ document.addEventListener('DOMContentLoaded', function () {
     const { type: fType, duree } = parseFormule(rawFormule);
     const posteRaw  = cfg.poste ? (el('f-poste')?.value || '') : '';
     const posteId   = parseInt(posteRaw) || null;
-    const zoneLabel = (cfg.poste && !posteId) ? (el('f-poste')?.options[el('f-poste').selectedIndex]?.text || '') : null;
+    const zoneLabel = (cfg.poste && !posteId) ? texteFr(el('f-poste')) : null;
     const nb       = parseInt(el('f-nb')?.value || 1);
     const date     = el('f-date-debut')?.value;
     const nbAccomp = cfg.optionsPeche ? parseInt(el('f-accompagnant')?.value || 0) : 0;
@@ -677,6 +683,8 @@ document.addEventListener('DOMContentLoaded', function () {
       const cfg     = ACTIVITY_SECTIONS[activity] || {};
       const message = el('f-message')?.value?.trim() || '';
       let booking = { status:'pending', prenom, nom, email, tel, activity, activityLabel: ACTIVITY_LABELS[activity], message };
+      const langue = document.documentElement.lang;
+      if (langue && langue !== 'fr') booking.langue = langue;   // langue du client, affichée dans l'admin
       let total = 0;
       let toastMsg = '';
 
@@ -776,7 +784,7 @@ document.addEventListener('DOMContentLoaded', function () {
             showToast(`Ce poste est déjà réservé le ${dejaPris.map(formatDateFR).join(', ')}. Choisissez une autre date ou un autre poste.`, 'error', '⚠️');
             return;
           }
-          const zoneLabel = posteId ? null : el('f-poste')?.options[el('f-poste').selectedIndex]?.text || posteRaw;
+          const zoneLabel = posteId ? null : (texteFr(el('f-poste')) || posteRaw);
           const nb        = parseInt(el('f-nb')?.value || 1);
           const nbAccomp  = parseInt(el('f-accompagnant')?.value || 0);
           const has4canne = el('f-4canne')?.checked || false;

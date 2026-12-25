@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<!-- Page fabriquée par outils/i18n/construire.py à partir de carte-3d.html : ne pas modifier ici. -->
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Mapa 3D del fondo del Lac de Podensac, visita bajo el agua</title>
+  <meta name="description" content="Explore en 3D el fondo del Lac de Podensac (Gironda) a partir de su batimetría: fosas, zonas altas, profundidad frente a cada puesto y visita bajo el agua en la piel de una carpa espejo, al encuentro de las especies del lago.">
+  <link rel="canonical" href="https://lacdepodensac.fr/es/carte-3d.html">
+  <!-- langues -->
+  <link rel="alternate" hreflang="fr" href="https://lacdepodensac.fr/carte-3d.html">
+  <link rel="alternate" hreflang="en" href="https://lacdepodensac.fr/en/carte-3d.html">
+  <link rel="alternate" hreflang="es" href="https://lacdepodensac.fr/es/carte-3d.html">
+  <link rel="alternate" hreflang="de" href="https://lacdepodensac.fr/de/carte-3d.html">
+  <link rel="alternate" hreflang="nl" href="https://lacdepodensac.fr/nl/carte-3d.html">
+  <link rel="alternate" hreflang="x-default" href="https://lacdepodensac.fr/carte-3d.html">
+  <!-- /langues -->
+  <script src="/js/i18n/es.js?v=20261225"></script>
+  <script src="/js/langue.js?v=20261225"></script>
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Pêche au lac de Podensac">
+  <meta property="og:locale" content="es_ES">
+  <meta property="og:title" content="Mapa 3D del fondo del Lac de Podensac">
+  <meta property="og:description" content="Sobrevuele el relieve del lago y luego sumérjase y visítelo como un pez.">
+  <meta property="og:url" content="https://lacdepodensac.fr/es/carte-3d.html">
+  <meta property="og:image" content="https://lacdepodensac.fr/images/web/carte-3d-apercu.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="theme-color" content="#12302a">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="icon" href="/favicon.ico" sizes="48x48">
+  <link rel="icon" href="/images/favicon-192.png" type="image/png" sizes="192x192">
+  <link rel="apple-touch-icon" href="/images/apple-touch-icon.png">
+  <link rel="stylesheet" href="/css/carte-3d.css?v=20261225l">
+</head>
+<body data-mode="carte">
+  <canvas id="scene" aria-label="Relieve del fondo del lago en 3D"></canvas>
+  <div id="etiquettes"></div>
+  <div id="fondu"></div>
+
+  <header class="haut">
+    <a class="retour" href="carte.html" aria-label="Volver a los mapas del lago">←</a>
+    <h1>El fondo del lago</h1>
+    <div class="bascule" role="group" aria-label="Modo de visita">
+      <button type="button" id="b-carte" aria-pressed="true">Mapa 3D</button>
+      <button type="button" id="b-poisson" aria-pressed="false">Bajo el agua</button>
+    </div>
+  </header>
+
+  <!-- Vue du dessus -->
+  <section class="panneau reglages vue-carte" aria-label="Ajustes del mapa">
+    <div class="legende">
+      <span>0 m</span><canvas id="legende" width="170" height="10"></canvas><span>8,5 m</span>
+    </div>
+    <label class="curseur">Relieve acentuado <output id="exag-val">×5</output>
+      <input type="range" id="exag" min="1" max="10" step="1" value="5">
+    </label>
+    <div class="cases">
+      <label><input type="checkbox" id="c-eau" checked> Agua</label>
+      <label><input type="checkbox" id="c-lignes" checked> Líneas cada 50 cm</label>
+    </div>
+  </section>
+  <p class="astuce vue-carte" id="astuce-carte"></p>
+  <div id="survol" class="bulle vue-carte" hidden></div>
+
+  <!-- Fiche d'un point ou d'un poste -->
+  <section class="panneau fiche vue-carte" id="fiche" hidden aria-live="polite">
+    <button type="button" class="fermer" id="fiche-fermer" aria-label="Cerrar">✕</button>
+    <h2 id="fiche-titre"></h2>
+    <p id="fiche-texte"></p>
+    <button type="button" class="action" id="fiche-plonger">Sumergirse aquí</button>
+  </section>
+
+  <!-- Sous l'eau -->
+  <section class="panneau bord vue-poisson" aria-label="Posición del pez">
+    <div class="mesures">
+      <div><strong id="m-prof">0,0 m</strong><span>Su profundidad</span></div>
+      <div><strong id="m-fond">0,0 m</strong><span>Fondo del lago aquí</span></div>
+    </div>
+    <canvas id="mini" aria-label="Plano del lago: toque un lugar para ir allí"></canvas>
+    <p id="m-lieu"></p>
+  </section>
+  <div class="actions vue-poisson">
+    <button type="button" id="b-prises" aria-expanded="false" aria-controls="liste">Capturas del lago</button>
+    <button type="button" id="b-visite" aria-pressed="false">Visita guiada</button>
+    <button type="button" id="b-oeil" aria-pressed="false">Ojo de pez</button>
+  </div>
+  <!-- Fiche d'une vraie prise (survol, clic ou toucher) -->
+  <section class="panneau prise vue-poisson" id="prise" hidden aria-live="polite">
+    <button type="button" class="fermer" id="prise-fermer" aria-label="Cerrar">✕</button>
+    <img id="prise-photo" alt="" width="640" height="300">
+    <h2 id="prise-nom"></h2>
+    <p class="resume" id="prise-resume"></p>
+    <dl id="prise-faits"></dl>
+    <p class="mot" id="prise-mot" hidden></p>
+    <p class="source" id="prise-source"></p>
+    <div class="boutons">
+      <button type="button" class="action plus" id="prise-plus" aria-expanded="false">Ver la ficha</button>
+      <button type="button" class="action" id="prise-suivante">Siguiente captura</button>
+    </div>
+  </section>
+  <!-- Toutes les prises, à retrouver par nom -->
+  <section class="panneau liste vue-poisson" id="liste" hidden aria-label="Capturas del lago">
+    <button type="button" class="fermer" id="liste-fermer" aria-label="Cerrar la lista">✕</button>
+    <h2>Capturas del lago</h2>
+    <input type="search" id="liste-cherche" placeholder="Su nombre, una especie…" aria-label="Buscar una captura" autocomplete="off">
+    <div id="liste-corps"></div>
+    <p id="liste-vide" hidden>Ninguna captura con ese nombre.</p>
+    <a class="action" href="ma-prise.html">Añadir mi captura</a>
+  </section>
+  <div id="fleches" class="vue-poisson" role="group" aria-label="Dirigir el nado">
+    <button type="button" data-dir="0,1" aria-label="Subir"><svg viewBox="0 0 24 24"><path d="M5 15l7-7 7 7"/></svg></button>
+    <button type="button" data-dir="-1,0" aria-label="Girar a la izquierda"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <button type="button" data-dir="1,0" aria-label="Girar a la derecha"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+    <button type="button" data-dir="0,-1" aria-label="Bajar"><svg viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></button>
+  </div>
+  <button type="button" id="b-turbo" class="vue-poisson">Rápido</button>
+  <p class="astuce vue-poisson" id="astuce-poisson"></p>
+
+  <p class="note">Profundidades del día de la medición; el nivel varía según la temporada. Orillas, vegetación y posición de los peces: decorado.</p>
+
+  <div id="attente"><p>Cargando el lago…</p></div>
+  <noscript><p class="secours">Este mapa necesita JavaScript. <a href="/images/bathymetrie-lac.jpg">Ver la batimetría en imagen</a></p></noscript>
+
+  <script src="/js/postes.js?v=20261225l"></script>
+  <script type="module" src="/js/carte-3d/carte-3d.js?v=20261225l"></script>
+  <script src="/js/visites.js?v=20261225l" defer></script>
+</body>
+</html>

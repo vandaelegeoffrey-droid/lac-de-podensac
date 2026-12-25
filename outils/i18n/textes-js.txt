@@ -1,0 +1,301 @@
+# Textes écrits par les scripts du site public (js/*.js, js/carte-3d/*.js). Un texte par ligne, {} = partie variable.
+Premier poste de la rive nord du lac, idéal pour 1 à 2 pêcheurs. À la belle saison, on y accède en véhicule directement depuis le parking principal ; en hiver, il ne se rejoint qu'en barque : nous vous prêtons gratuitement une grande barque avec moteur et batterie, que vous gardez pour pêcher pendant tout le séjour. Avec son fond graveleux, ses encombres et sa berge d'en face à seulement 70 m, c'est un poste très favorable à la carpe : les poissons aiment s'y tenir, au plus près des arbres immergés. Attention : sur ce poste, un bas de ligne renforcé est indispensable.
+Deuxième poste de la rive nord du lac, idéal pour 1 à 2 pêcheurs. À la belle saison, on y accède en véhicule directement depuis le parking principal ; en hiver, il ne se rejoint qu'en barque : nous vous prêtons gratuitement une grande barque avec moteur et batterie, que vous gardez pour pêcher pendant tout le séjour. Avec son fond graveleux, ses encombres et sa berge d'en face à seulement 100 m, c'est un poste très favorable à la carpe : les poissons aiment s'y tenir, au plus près des arbres immergés. C'est d'ailleurs sur ce poste que l'enduro 2026 a été remporté ! Attention : sur ce poste, un bas de ligne renforcé est indispensable.
+Un poste idéal pour 2 pêcheurs. À la belle saison, on y accède en véhicule directement depuis le parking principal ; en hiver, il ne se rejoint qu'en barque : nous vous prêtons gratuitement une grande barque avec moteur et batterie, que vous gardez pour pêcher pendant tout le séjour. Sur son fond graveleux, il offre de beaux hauts-fonds, très intéressants à pêcher, qui tiennent le poisson.
+Un poste idéal pour 2 pêcheurs. À la belle saison, on y accède en véhicule directement depuis le parking principal ; en hiver, il ne se rejoint qu'en barque : nous vous prêtons gratuitement une grande barque avec moteur et batterie, que vous gardez pour pêcher pendant tout le séjour. Un poste intéressant et assez productif, grâce à ses hauts-fonds qui sont de véritables zones d'alimentation pour les carpes.
+Un poste pour 1 à 2 pêcheurs. À la belle saison, on y accède en véhicule directement depuis le parking principal ; en hiver, il ne se rejoint qu'en barque : nous vous prêtons gratuitement une grande barque avec moteur et batterie, que vous gardez pour pêcher pendant tout le séjour. Installé sur un haut-fond qui attire les poissons, c'est un poste productif. Seul bémol : il est en pente et offre peu de surface sur la berge, ce qui le rend moins agréable à vivre. Des travaux sont prévus courant 2027 pour améliorer ce point.
+Le plus grand poste du lac, pour 2 à 3 pêcheurs, et l'un des plus agréables à vivre : de larges espaces pour installer le campement et une pente douce vers l'eau, que les pêcheurs ont surnommée « la plage ». À la belle saison, on y accède en véhicule directement depuis le parking principal ; en hiver, il ne se rejoint qu'en barque : nous vous prêtons gratuitement une grande barque avec moteur et batterie, que vous gardez pour pêcher pendant tout le séjour. Côté pêche, il offre beaucoup de pleine eau, mais aussi des bordures : celle d'en face est lointaine, mais elle est productive.
+Poste 7 — Ponton Bois
+Un poste avec son ponton en bois de 22 m² : une plateforme stable et confortable qui surplombe l'eau, avec une vue imprenable sur le lac. Il laisse en revanche peu de place pour le campement. Accès direct depuis le parking central, toute l'année. Attention : ce poste se trouve dans la zone carnassier, il n'est donc généralement louable que pendant l'hiver.
+Ponton bois 22 m²
+Ponton bois 22m² — Accès voiture possible
+Poste 8 — Des Barques
+Un poste installé sur un ponton flottant, tout près de l'aire des barques. Il n'est accessible que pour la pêche à la ligne, ou exceptionnellement en hiver, selon les conditions climatiques.
+Ponton flottant
+Proche de l'aire barques
+Poste 9 — De la Cale
+Un poste accessible en véhicule toute l'année. Situé dans la zone carnassier du lac, il n'est généralement louable pour la carpe qu'en hiver. C'est un poste très intéressant, avec des hauts-fonds et une berge productive : c'est d'ailleurs ici que l'enduro 2025 a été remporté !
+Table de pique-nique
+Accès voiture possible toute l'année
+Poste 10 — Des Iris
+Un poste qui doit son nom à ses magnifiques iris en fleurs au printemps. Accessible en voiture à proximité, c'est un poste pratique en hiver. À la belle saison, il n'est généralement pas réservable, car il se situe dans la zone carnassiers.
+Zone de pêche à la nuitée — {} ha
+Zone de pêche à la nuitée — {} ha — 2 à 3 pêcheurs
+Poste {}
+Poste #{}
+Poste #{} · {} ha ·
+Poste #{} ·
+Graveleux / Vaseux
+Chargement…
+✓ Disponible
+● Complet
+Disponible
+Bientôt
+Complet
+🚧 Bientôt
+● Fermé
+📞 Sur demande
+Dispo le {}
+/ jour
+Mode clair
+Mode sombre
+Aucun poste pour cette espèce.
+Voir le détail du {}
+{} · {} pêcheur max
+{} · {} pêcheurs max
+{} · {} pêcheur max · {} ha
+{} · {} pêcheurs max · {} ha
+{} — photo {}
+Photo précédente
+Photo suivante
+📞 Ce poste se réserve uniquement sur demande, principalement en hiver.
+📋 {}
+✓ {}
+Le poste
+Poissons :
+Profondeur :
+Fond :
+Capacité :
+Équipements
+Tarifs par pêcheur
+Demi-journée
+Journée
+24 heures
+📅 Réserver ce poste
+📞 Réserver sur demande · 06 72 51 47 14
+🚧 Ouverture prochaine
+● Poste fermé pour le moment
+abonnés {}
+👍 Suivre la page
+❤️ S'abonner
+🎵 Suivre
+Zone carnassier
+Pêche au carnassier du bord
+Pêche au carnassier en barque équipée
+Pêche au carnassier — embarcation personnelle
+Pêche à la carpe en batterie
+Pêche au coup
+Pêche au feeder
+Pêche du carnassier au posé
+Location de canoé
+Location de barque sans pêche
+Location emplacement barbecue
+Location tente / Van / Camping-car
+#{} — {}
+#{} {}
+Postes 7 à 10 : sur demande au 06 72 51 47 14
+Zone de pêche *
+Poste de pêche *
+{} nuit
+{} nuits
+{} nuit (départ {})
+{} nuits (départ {})
+{} unité
+{} unités
+{} nuits × {} × {} € = {} €
+Journée (12h)
+☀️ Journée (10h – 18h)
+🌤️ Après-midi (14h – 18h)
+{} · {} € × {} pêcheurs
+{} · {} € × {} pêcheurs (tarif groupe)
+{} pêcheur
+{} pêcheurs
+{} €/pers.
++{} € / pers.
++{} € / pers. / nuit
+Non disponible
++{} € ({} × {} €/nuit)
+{} €/pêcheur
+{} €/pêcheur · tarif groupe
+{} article · +{} €
+{} articles · +{} €
+{} € ({}j × {} €/j)
+{} € ({}j)
+{} €/j
+Déjà réservé
+En attente de confirmation
+Veuillez sélectionner un type d'activité.
+Veuillez remplir tous les champs de contact.
+Veuillez choisir une date.
+Veuillez choisir un créneau (journée ou après-midi).
+Veuillez choisir une date d'arrivée.
+Veuillez choisir une date de départ valide.
+Veuillez choisir une formule et une date.
+Veuillez choisir un poste de pêche.
+Ce poste est déjà réservé le {}. Choisissez une autre date ou un autre poste.
+🔥 Réservation enregistrée ! Emplacement BBQ — {}, {} pers. — {} €. Nous vous recontactons rapidement pour confirmer.
+⛺ Réservation enregistrée ! {} — {}, {}, {} pers. — {} €. Nous vous recontactons rapidement pour confirmer.
+🎣 Réservation enregistrée ! {} — {} €. Nous vous recontactons rapidement pour confirmer.
+✓ Réservation enregistrée ! {} — {} — {} €. Nous vous recontactons rapidement pour confirmer.
+Envoi en cours…
+Erreur de connexion. Veuillez réessayer ou nous appeler.
+✓ Message envoyé ! Merci {}, nous vous répondons rapidement.
+L'envoi direct a échoué : votre application mail va s'ouvrir avec votre message, il suffit de l'envoyer.
+Postes de pêche
+Camping-cars
+Tentes
+Sur l'eau
+Camping-car {}
+Tente {}
+Canoës
+{} canoës au total
+Profondeur {}
+Les pêcheurs se partagent toute la zone
+{} en barque
+{} en float tube ou embarcation personnelle
+{} du bord
+{} en barque, {}
+{} en float tube ou embarcation personnelle, {}
+Un pêcheur en barque
+Un pêcheur en float tube ou embarcation personnelle
+Un pêcheur du bord
+Libre
+Occupé
+Encore de la place
+Demande en attente
+À vérifier
+Libre le {}
+Occupé le {}
+Complet le {}
+Encore de la place le {}
+Demande en attente le {}
+À vérifier le {}
+{} pêcheur le {}
+{} pêcheurs le {}
+Fermer
+Prochaine date libre : {}
+Réserver
+Réserver au 06 72 51 47 14
+Ce poste se réserve sur demande.
+{} sur {} postes libres · {} sur {} places camping-car · {} sur {} places tente
+{} sur {} postes libres
+{} : {}
+La carte ne peut pas s'afficher pour le moment. La liste ci-dessous reste à jour.
+La carte 3D ne peut pas s'afficher sur cet appareil.
+Voir le relevé en image
+{} de fond
+Une des zones les plus profondes du lac.
+Profondeur à cet endroit, d'après le relevé.
+Profondeur annoncée sur ce poste : {} à {} m.
+Visible par vous seul, en attendant la validation par le lac.
+Clone 3D fabriqué à partir de la photo du pêcheur.
+Modélisé d'après cette photo, prise au lac.
+Réduire
+Voir la fiche
+Prises du lac
+En attente de validation
+En attente de validation · {}
+Photographiée au lac
+À vous de nager !
+Appuyez à gauche, à droite, en haut ou en bas pour nager par là
+Cliquez à gauche, à droite, en haut ou en bas (ou flèches du clavier) pour nager par là, Maj pour accélérer
+Visite guidée en cours. {}
+Haut-fond
+Fosse
+Cassure
+Bordure
+Haut-fond · {}, à {} m
+Fosse · {}, à {} m
+Cassure · {}, à {} m
+Bordure · {}, à {} m
+{}, à {} m
+Au large
+Un doigt pour tourner, deux pour zoomer. Touchez le fond pour lire la profondeur.
+Glissez pour tourner, molette pour zoomer. Cliquez sur le fond pour y plonger.
+Cette prise n'est pas encore en ligne : elle apparaîtra dès que le lac l'aura validée.
+Taille
+Poids
+Pris avec
+Date
+Lieu
+Pêcheur
+Un pêcheur
+Près du poste {}
+Près de {}
+Cette photo ne s'ouvre pas. Essayez avec une photo au format JPG ou PNG.
+Choisissez aussi l'espèce : elle donne la forme du clone.
+Touchez le bout du nez du poisson.
+Touchez maintenant l'endroit où le corps finit et où la nageoire de la queue commence.
+Glissez les points pour que la ligne suive le dos et le ventre. Passez ensuite aux « Points de la queue ».
+Votre photo avec le contour du poisson : faites glisser les points
+Glissez les points pour que la ligne suive le dos et le ventre.
+Glissez les points pour suivre la nageoire de la queue. Touchez la ligne entre deux points pour en ajouter un.
+Faites le tour du poisson d'un seul trait, sans les nageoires du dos et du ventre. Vous pouvez inclure la queue.
+Faites le tour de la nageoire de la queue d'un seul trait. Vous pourrez ensuite l'affiner.
+Passez sur les doigts : la peau voisine les remplace.
+Le trait est trop court. {}
+Queue enregistrée. Affinez-la avec les points.
+Contour enregistré. Affinez-le avec « Points du corps » et « Points de la queue ».
+L'aperçu 3D ne marche pas sur cet appareil, mais vous pouvez envoyer votre prise.
+Le plan du lac ne se charge pas. Choisissez un poste dans la liste.
+{}, environ {} m de fond.
+Indiquez votre nom ou un surnom.
+Indiquez la date de la prise.
+Le poids doit être un nombre de kilos, par exemple 12,5.
+La longueur doit être un nombre de centimètres, par exemple 82.
+Indiquez au moins le poids ou la longueur : ils donnent la taille du clone.
+Le poids et la longueur ne vont pas ensemble. Vérifiez les kilos et les centimètres.
+Montrez sur le plan où vous l'avez pêché.
+Cochez l'accord de publication pour envoyer votre prise.
+L'envoi n'a pas marché. Votre poisson est gardé sur cet appareil : vous pouvez déjà le voir dans « Vos prises », en haut de la page. Réessayez dans un moment.
+L'envoi n'a pas marché. Réessayez dans un moment.
+Vous pouvez déjà le retrouver dans le lac depuis cet appareil. Les autres visiteurs le verront dès que nous aurons validé votre prise.
+Il apparaîtra dans le lac dès que nous aurons validé votre prise.
+Voir nager : {}
+{} du {}
+Retirer de cet appareil
+Pas encore envoyée
+Carpe commune
+Carpe miroir
+Carpe linéaire
+Carpe miroir linéaire
+Carpe koï
+Amour blanc
+Perche
+Black-bass
+Brochet
+Sandre
+Silure
+Esturgeon
+Esturgeon baeri
+Esturgeon noir
+Carpe commune de {}
+Carpe miroir de {}
+Carpe linéaire de {}
+Carpe miroir linéaire de {}
+Carpe koï de {}
+Amour blanc de {}
+Perche de {}
+Black-bass de {}
+Brochet de {}
+Sandre de {}
+Silure de {}
+Esturgeon de {}
+Esturgeon baeri de {}
+Esturgeon noir de {}
+Janvier {}
+Février {}
+Mars {}
+Avril {}
+Mai {}
+Juin {}
+Juillet {}
+Août {}
+Septembre {}
+Octobre {}
+Novembre {}
+Décembre {}
+Lun
+Mar
+Mer
+Jeu
+Ven
+Sam
+Dim
+Journée (10h – 18h)
+Après-midi (14h – 18h)
+Ponton Bois
+Des Barques
+De la Cale
+Des Iris
+Poste {} · {}

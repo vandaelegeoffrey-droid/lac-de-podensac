@@ -6,6 +6,15 @@
   <title>Contact et accès — Lac de Podensac, Rue des Fontaines, 33720 Podensac</title>
   <meta name="description" content="Lac de Podensac, Rue des Fontaines, 33720 Podensac (Gironde) : ouvert tous les jours de 8h à 21h, 06 72 51 47 14. Itinéraire depuis Bordeaux et Langon, formulaire de contact.">
   <link rel="canonical" href="https://lacdepodensac.fr/contact.html">
+  <!-- langues -->
+  <link rel="alternate" hreflang="fr" href="https://lacdepodensac.fr/contact.html">
+  <link rel="alternate" hreflang="en" href="https://lacdepodensac.fr/en/contact.html">
+  <link rel="alternate" hreflang="es" href="https://lacdepodensac.fr/es/contact.html">
+  <link rel="alternate" hreflang="de" href="https://lacdepodensac.fr/de/contact.html">
+  <link rel="alternate" hreflang="nl" href="https://lacdepodensac.fr/nl/contact.html">
+  <link rel="alternate" hreflang="x-default" href="https://lacdepodensac.fr/contact.html">
+  <!-- /langues -->
+  <script src="/js/langue.js?v=20261225"></script>
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Pêche au lac de Podensac">
   <meta property="og:locale" content="fr_FR">
@@ -232,7 +241,7 @@
   <div class="toast-container" id="toast-container"></div>
 
   <script src="js/main.js?v=20261212"></script>
-  <script src="js/visites.js?v=20261218" defer></script>
+  <script src="js/visites.js?v=20261225l" defer></script>
   <script src="js/social.js?v=20261212"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
@@ -246,9 +255,11 @@
       const sujetEl = document.getElementById('c-sujet');
       const data = {
         prenom: v('c-prenom'), nom: v('c-nom'), email: v('c-email'), tel: v('c-tel'),
-        sujet: sujetEl.options[sujetEl.selectedIndex]?.text || v('c-sujet'),
+        sujet: sujetEl.value,
         message: v('c-message'), lu: false, page: 'contact',
       };
+      const langue = document.documentElement.lang;
+      if (langue !== 'fr') data.langue = langue;   // langue du visiteur, affichée dans l'admin
       const btn = this.querySelector('[type="submit"]');
       const orig = btn.innerHTML;
       btn.disabled = true; btn.innerHTML = 'Envoi en cours…';

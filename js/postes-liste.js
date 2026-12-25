@@ -128,7 +128,7 @@ document.addEventListener('DOMContentLoaded', function () {
         ${canBook
           ? `<button onclick="selectPosteAndBook(${p.id});closeModal();" class="btn btn--success btn--lg" style="flex:1;justify-content:center;">📅 Réserver ce poste</button>`
           : p.sur_demande && p.disponible
-          ? `<a href="tel:0672514714" class="btn btn--success btn--lg" style="flex:1;justify-content:center;">📞 Réserver sur demande · 06 72 51 47 14</a>`
+          ? `<a href="tel:+33672514714" class="btn btn--success btn--lg" style="flex:1;justify-content:center;">📞 Réserver sur demande · 06 72 51 47 14</a>`
           : `<button class="btn btn--lg" style="flex:1;justify-content:center;background:#6c7a89;color:#fff;cursor:not-allowed;" disabled>${p.coming_soon ? '🚧 Ouverture prochaine' : '● Poste fermé pour le moment'}</button>`}
       </div>`;
     overlay.classList.add('open');
