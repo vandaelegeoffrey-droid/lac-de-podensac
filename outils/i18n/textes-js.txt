@@ -245,6 +245,10 @@ Voir nager : {}
 {} du {}
 Retirer de cet appareil
 Pas encore envoyée
+Écrevisse de Louisiane
+Écrevisse américaine
+Tortue de Floride
+Cistude d'Europe
 Carpe commune
 Carpe miroir
 Carpe linéaire

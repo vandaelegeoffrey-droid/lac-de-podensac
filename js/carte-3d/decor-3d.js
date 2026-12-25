@@ -4,15 +4,15 @@
 // (× exag) sous l'eau, x et z en mètres.
 // ================================================================
 import { BufferGeometry, BufferAttribute, Mesh, InstancedMesh, DoubleSide, Matrix4, Quaternion, Euler, Vector3 } from './three-r188.min.js?v=20261224e';
-import { TYPES } from './decor.js?v=20261225d';
+import { TYPES } from './decor.js?v=20261225m';
 
 /** Tirage répétable : un élément garde la même allure d'une visite à l'autre. */
-function hasard(id) {
+export function hasard(id) {
   let s = 2166136261; for (const c of id) s = Math.imul(s ^ c.charCodeAt(0), 16777619);
   return () => { s = Math.imul(s ^ (s >>> 15), 2246822519); s = Math.imul(s ^ (s >>> 13), 3266489917); return ((s ^= s >>> 16) >>> 0) / 4294967296; };
 }
 /** Assemble des morceaux de surface : position, normale et une donnée `d` (usage selon la matière). */
-function maille() {
+export function maille() {
   const p = [], n = [], d = [], ix = [];
   return {
     get nb() { return p.length / 3; },
@@ -29,7 +29,7 @@ function maille() {
   };
 }
 /** Tube de rayon variable le long d'une suite de points : tronc, branche ou racine. */
-function tube(m, pts, rayons, cotes) {
+export function tube(m, pts, rayons, cotes) {
   const T = new Vector3(), A = new Vector3(), B = new Vector3(); let long = 0;
   pts.forEach((q, i) => {
     T.copy(pts[Math.min(i + 1, pts.length - 1)]).sub(pts[Math.max(i - 1, 0)]).normalize();
@@ -216,6 +216,30 @@ function plante() {
   }
   return m.finir();
 }
+/** Feuille ondulée, de `L` sur `l`, attachée en (x, y, z) et tournée vers `a` ; `d(t)` : hauteur le long de la feuille, `h` : donnée de houle, `onde` : ondulation du bord. */
+function limbe(m, x, y, z, a, L, l, d, h, onde) {
+  const c = Math.cos(a), s = Math.sin(a), N = 5;
+  for (let i = 0; i <= N; i++) {
+    const t = i / N, w = l * Math.pow(Math.sin(Math.PI * Math.min(.97, .06 + t * .92)), .7);
+    for (const j of [-1, 0, 1]) { const u = t * L, v = j * w, k = m.point(x + c * u - s * v, y + d(t) + (j ? onde * Math.sin(t * 17 + j * 2) : -onde * .5), z + s * u + c * v, 0, 1, 0, h, Math.abs(j)); if (i && j > -1) m.face(k - 4, k - 3, k - 1, k - 1, k - 3, k); }
+  }
+}
+/** Potamot de hauteur 1 : longues tiges et grandes feuilles ondulées, alternées. */
+function potamot() {
+  const m = maille(), NF = 15;
+  for (let s = 0; s < 3; s++) {
+    const g = s * 2.1, h = 1 - s * .13, ax = t => Math.cos(g) * (s ? .07 + t * .2 : t * .05), az = t => Math.sin(g) * (s ? .07 + t * .2 : t * .05);
+    for (let e = 0; e <= 6; e++) { const t = e / 6, k = m.nb; for (const c of [-1, 1]) m.point(ax(t) + c * .006, t * h, az(t), 0, 0, 1, t * h, -1); if (e) m.face(k - 2, k - 1, k, k, k - 1, k + 1); }
+    for (let f = 0; f < NF; f++) { const t = .1 + .9 * Math.pow((f + 1) / NF, .85), y = t * h; limbe(m, ax(t), y, az(t), g + f * 2.75, .36 - .1 * t, .046, q => .014 * q - .026 * q * q, y, .0016); }
+  }
+  return m.finir();
+}
+/** Feuilles ovales du potamot, étalées en surface (y = 1). */
+function rosette() {
+  const m = maille();
+  for (let i = 0; i < 5; i++) { const g = i * 1.35, r = .05 + i * .035; limbe(m, Math.cos(g) * r, 1, Math.sin(g) * r, g + .3, .27 - i * .015, .062, () => 0, 1, 0); }
+  return m.finir();
+}
 /** Nénuphar : feuille ronde fendue en y = 1, tige jusqu'au fond en y = 0. */
 function nenuphar() {
   const m = maille(), N = 16, c = m.point(0, 1, 0, 0, 1, 0, 1, 0);
@@ -263,6 +287,10 @@ export function creerDecor(liste, { sol, depuisGPS, mat, glsl, exag, tactile, ax
         float a=${corps.houle}; w.x+=sin(uT*.8+o.x*.5+y*2.2)*a; w.z+=cos(uT*.65+o.z*.45+y*2.)*a*.8; vP=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }`,
     fragmentShader: TETE.replace('varying vec2 vD;', 'varying vec2 vD; varying float vR;') + corps.couleur + FIN });
   const algue = VERDURE({ houle: 'y*y*.45', couleur: 'vec3 c=mix(vec3(.08,.17,.05),mix(vec3(.30,.55,.16),vec3(.48,.56,.20),vR),vD.x*.75+vD.y*.25);' });
+  // potamot : feuilles translucides vert bronze, nervure claire ; la houle est la même pour la tige et ses feuilles en surface
+  const HOULE_POTAMOT = 'y*(1.-y)*1.3+y*.06';
+  const potamotM = VERDURE({ houle: HOULE_POTAMOT, couleur: 'vec3 c=vD.y<-.5 ? vec3(.40,.36,.16) : mix(vec3(.46,.55,.20),mix(vec3(.24,.42,.12),vec3(.42,.38,.14),vR*.8),smoothstep(.05,.3,vD.y))*(.55+.6*vD.x);' });
+  const rosetteM = VERDURE({ houle: HOULE_POTAMOT, couleur: 'vec3 c=mix(vec3(.60,.62,.26),mix(vec3(.30,.44,.13),vec3(.45,.36,.15),vR),smoothstep(.05,.3,vD.y))*1.05;' });
   // vues de dessous, les feuilles laissent passer un peu de jour
   const feuille = VERDURE({ houle: '(1.-y)*y*.5', couleur: `vec3 c=vD.y>1.5 ? vec3(.36,.30,.14) : mix(vec3(.30,.46,.13),vec3(.46,.34,.15),vR*vR)*(uSous>.5 ? .62+.5*(1.-vD.y) : 1.1); c*=1.-.25*step(vD.y,1.5)*smoothstep(.35,.5,abs(fract(atan(vP.z,vP.x)*4.)-.5));` });
 
@@ -288,7 +316,18 @@ export function creerDecor(liste, { sol, depuisGPS, mat, glsl, exag, tactile, ax
     else if (e.t === 'voiture') { const m = poser(cache.voiture ||= voiture(), tole, fond - .12, k, k * 1.35, k); m.rotation.z = Math.max(-.35, Math.min(.35, Math.atan2(sol(x + Math.cos(cap), z - Math.sin(cap)) * exag - fond, 1))); m.rotation.x = .06; o.hauteur = k * .45; }
     else if (e.t === 'ponton') { poser(ponton(k), pontonM, 0, 1, 1, 1); o.hauteur = -fond; o.flotte = true; }
     else if (e.t === 'barque') { poser(cache.barque ||= barque(), bois, fond - .1, k, k * 1.4, k).rotation.x = .28; o.hauteur = k * .25; }
-    else {
+    else if (e.t === 'potamot') {
+      const n = Math.round(Math.min(tactile ? 90 : 170, 6 + k * k * 1.3)), m = new InstancedMesh(cache.potamot ||= potamot(), potamotM, n), f = new InstancedMesh(cache.rosette ||= rosette(), rosetteM, n);
+      let c = 0, cf = 0;
+      for (let i = 0; i < n * 3 && c < n; i++) {
+        const g = al() * 6.2832, r = Math.sqrt(al()) * k / 2 * (.8 + .2 * Math.sin(g * 3 + k)), px = x + Math.cos(g) * r, pz = z + Math.sin(g) * r, p = -sol(px, pz) * exag;
+        if (p < .8) continue;
+        const l = 1.3 + al() * .8, libre = (2 + al() * 2.6) * exag * (1.1 - r / k * .8), y = Math.min(p - .07 - al() * .05, libre), touche = libre > y;
+        M.compose(V.set(px, -p, pz), Q.setFromEuler(E.set(0, al() * 6.28, 0, 'XYZ')), S.set(l, y, l)); m.setMatrixAt(c++, M); if (touche) f.setMatrixAt(cf++, M);      // les tiges qui atteignent la surface y étalent leurs feuilles
+        o.hauteur = Math.max(o.hauteur, y);
+      }
+      m.count = c; f.count = cf; m.frustumCulled = f.frustumCulled = false; o.vues.push(m, f);
+    } else {
       const nen = e.t === 'nenuphars', n = Math.round(Math.min(nen ? 90 : tactile ? 170 : 320, 8 + k * k * (nen ? .8 : 2.6))), m = new InstancedMesh(cache[e.t] ||= nen ? nenuphar() : plante(), nen ? feuille : algue, n);
       let c = 0;
       for (let i = 0; i < n * 3 && c < n; i++) {

@@ -11,6 +11,7 @@ export const TYPES = {
   couche: { nom: 'Arbre couché', aide: 'Arbre tombé, posé sur le fond', signe: '🪵', min: 2, max: 15, k: 7, mesure: 'Longueur', tourne: true },
   souche: { nom: 'Souche', aide: 'Pied d\'arbre et ses racines', signe: '🟤', min: .5, max: 3, k: 1.4, mesure: 'Largeur', solide: .3 },
   algues: { nom: 'Algues', aide: 'Un herbier, plus ou moins étendu', signe: '🌿', min: 2, max: 25, k: 8, mesure: 'Largeur' },
+  potamot: { nom: 'Potamot', aide: 'Longues tiges à grandes feuilles, jusqu\'à la surface si l\'eau est peu profonde', signe: '🍃', min: 2, max: 25, k: 6, mesure: 'Largeur' },
   nenuphars: { nom: 'Nénuphars', aide: 'Feuilles en surface et leurs tiges', signe: '🍀', min: 2, max: 25, k: 7, mesure: 'Largeur' },
   rochers: { nom: 'Pierres', aide: 'Un tas de pierres ou de rochers', signe: '🪨', min: 1, max: 10, k: 3, mesure: 'Largeur', solide: .4, tourne: true },
   ponton: { nom: 'Ponton flottant', aide: 'Flotteurs carrés, bords en aluminium, dessus crème', signe: '🟫', min: 2, max: 20, k: 5, mesure: 'Longueur', tourne: true },
