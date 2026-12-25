@@ -254,6 +254,8 @@ window.LAC_TEXTES = {
 "Écrevisse américaine": "American crayfish",
 "Tortue de Floride": "Red-eared slider",
 "Cistude d'Europe": "European pond turtle",
+"Ablette": "Bleak",
+"Brème": "Bream",
 "Carpe commune": "Common carp",
 "Carpe miroir": "Mirror carp",
 "Carpe linéaire": "Linear mirror carp",

@@ -255,6 +255,8 @@ window.LAC_TEXTES = {
 "Écrevisse américaine": "Amerikaanse rivierkreeft",
 "Tortue de Floride": "Roodwangschildpad",
 "Cistude d'Europe": "Europese moerasschildpad",
+"Ablette": "Alver",
+"Brème": "Brasem",
 "Carpe commune": "Schubkarper",
 "Carpe miroir": "Spiegelkarper",
 "Carpe linéaire": "Rijenkarper",

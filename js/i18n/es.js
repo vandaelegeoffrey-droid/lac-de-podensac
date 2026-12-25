@@ -252,6 +252,8 @@ window.LAC_TEXTES = {
 "Écrevisse américaine": "Cangrejo americano",
 "Tortue de Floride": "Tortuga de Florida",
 "Cistude d'Europe": "Galápago europeo",
+"Ablette": "Alburno",
+"Brème": "Brema",
 "Carpe commune": "Carpa común",
 "Carpe miroir": "Carpa espejo",
 "Carpe linéaire": "Carpa lineal",
