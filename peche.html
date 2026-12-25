@@ -30,6 +30,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,600;0,9..144,700;1,9..144,600;1,9..144,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/style.css?v=20261214k">
   <link rel="stylesheet" href="css/theme.css?v=20261225e">
+  <link rel="stylesheet" href="css/carte-live.css?v=20261225">
   <script src="js/darkmode.js"></script>
   <link rel="icon" href="/favicon.ico" sizes="48x48">
   <link rel="icon" href="/images/favicon-192.png" type="image/png" sizes="192x192">
@@ -173,14 +174,25 @@
       <div class="section-header">
         <span class="section-label">Carte interactive</span>
         <h2 class="section-title">Choisissez votre poste sur la carte</h2>
-        <p class="section-subtitle">Cliquez sur un marqueur pour voir les détails du poste et réserver.</p>
+        <p class="section-subtitle">Ce qui est libre ou occupé sur le lac, en direct. Choisissez une date, puis touchez un repère pour réserver.</p>
       </div>
-      <div style="border-radius:16px;overflow:hidden;box-shadow:0 4px 24px rgba(0,0,0,0.12);width:100%;height:600px;">
-        <iframe
-          src="https://www.google.com/maps/d/embed?mid=1r3OL1EYuXfQo_lqhEpL0cTk55c8MHxk&ll=44.65477184078906%2C-0.3529545679559276&z=16"
-          width="100%" height="100%" style="border:0;display:block;"
-          allowfullscreen loading="lazy" referrerpolicy="no-referrer-when-downgrade">
-        </iframe>
+      <div class="live" id="live">
+        <div class="live__outils">
+          <label>Date <input type="date" id="live-date"></label>
+          <button type="button" data-zoom="tout">Tout le lac</button>
+          <button type="button" data-zoom="accueil">Zone accueil</button>
+          <p id="live-resume" aria-live="polite"></p>
+        </div>
+        <div class="live__scene">
+          <div id="live-carte" class="live__carte"><p>Chargement de la carte…</p></div>
+          <div id="live-detail" class="live__detail" hidden aria-live="polite"></div>
+        </div>
+        <ul class="live__legende">
+          <li><i class="est-libre"></i>Libre</li><li><i class="est-attente"></i>En attente ou en partie pris</li><li><i class="est-pris"></i>Occupé</li>
+          <li>1 à 10 : postes de pêche</li><li><svg class="live-legende-pecheur" viewBox="0 0 24 18" aria-hidden="true"><path d="M1 11h20q-2 6-6 6H6q-4 0-5-6z" fill="#7a4a22"/><circle cx="9" cy="4" r="2.6" fill="#f2a541"/><path d="M6 11V8q3-3 6 0v3zM12 8l10-7" fill="#f2a541" stroke="#f2a541"/></svg>Un pêcheur sur la zone carnassier</li><li>C : camping-car</li><li>T : tente</li>
+        </ul>
+        <div id="live-liste" class="live__liste"></div>
+        <noscript><p>Cette carte a besoin de JavaScript. <a href="peche.html">Voir les postes de pêche</a></p></noscript>
       </div>
     </div>
   </section>
@@ -1083,6 +1095,8 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
   <script src="js/firebase-config.js?v=20261225"></script>
   <script src="js/postes.js?v=20261225l"></script>
+  <script src="js/zones.js?v=20261225"></script>
+  <script src="js/carte-live.js?v=20261225l"></script>
   <script src="js/tarifs.js?v=20261224"></script>
   <script src="js/main.js?v=20261212"></script>
   <script src="js/visites.js?v=20261225l" defer></script>
