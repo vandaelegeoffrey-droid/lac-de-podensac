@@ -29,7 +29,7 @@
   <link rel="icon" href="/favicon.ico" sizes="48x48">
   <link rel="icon" href="/images/favicon-192.png" type="image/png" sizes="192x192">
   <link rel="apple-touch-icon" href="images/apple-touch-icon.png">
-  <link rel="stylesheet" href="css/carte-3d.css?v=20261225n">
+  <link rel="stylesheet" href="css/carte-3d.css?v=20261225s">
 </head>
 <body data-mode="carte">
   <canvas id="scene" aria-label="Relief du fond du lac en 3D"></canvas>
@@ -70,7 +70,8 @@
   </section>
 
   <!-- Sous l'eau -->
-  <section class="panneau bord vue-poisson" aria-label="Position du poisson">
+  <section class="panneau bord vue-poisson" id="bord" aria-label="Position du poisson">
+    <button type="button" id="b-bord" aria-expanded="false" aria-controls="bord"><strong id="r-zone"></strong><span id="r-prof"></span><small id="r-plus"></small><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg></button>
     <div class="mesures">
       <div><strong id="m-prof">0,0 m</strong><span>Votre profondeur</span></div>
       <div><strong id="m-fond">0,0 m</strong><span>Fond du lac ici</span></div>
@@ -78,8 +79,10 @@
     <p id="m-zone"><span>Vous êtes ici :</span> <strong id="m-zone-nom"></strong> <small id="m-zone-plus"></small></p>
     <canvas id="mini" aria-label="Plan du lac : touchez un endroit pour vous y rendre"></canvas>
     <p id="m-lieu"></p>
+    <p class="precision">Profondeurs au jour du relevé, le niveau varie selon la saison. Berges, végétation et place des animaux : décor.</p>
   </section>
-  <div class="actions vue-poisson">
+  <div class="actions vue-poisson" id="actions">
+    <button type="button" id="b-menu" aria-expanded="false" aria-controls="actions">Menu</button>
     <button type="button" id="b-prises" aria-expanded="false" aria-controls="liste">Prises du lac</button>
     <button type="button" id="b-visite" aria-pressed="false">Visite guidée</button>
     <button type="button" id="b-oeil" aria-pressed="false">Œil du poisson</button>
@@ -123,7 +126,7 @@
 
   <script src="js/postes.js?v=20261225l"></script>
   <script src="js/zones.js?v=20261225"></script>
-  <script type="module" src="js/carte-3d/carte-3d.js?v=20261225r"></script>
+  <script type="module" src="js/carte-3d/carte-3d.js?v=20261225s"></script>
   <script src="js/visites.js?v=20261225l" defer></script>
 </body>
 </html>
