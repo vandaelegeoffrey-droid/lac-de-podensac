@@ -362,5 +362,6 @@ window.LAC_TEXTES = {
 "Voir la carte du lac": "See the lake map",
 "Voir de près": "See up close",
 "Chalet, grand abri, toilettes et douche, ponton des barques": "Chalet, large shelter, toilets and shower, boat pontoon",
-"L'accueil": "Reception"
+"L'accueil": "Reception",
+"Au brasero de l'accueil": "At the reception brazier"
 };

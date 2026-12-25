@@ -363,5 +363,6 @@ window.LAC_TEXTES = {
 "Voir la carte du lac": "De kaart van het meer bekijken",
 "Voir de près": "Van dichtbij bekijken",
 "Chalet, grand abri, toilettes et douche, ponton des barques": "Chalet, grote overkapping, toiletten en douche, bootsteiger",
-"L'accueil": "Receptie"
+"L'accueil": "Receptie",
+"Au brasero de l'accueil": "Bij de vuurschaal van de receptie"
 };
