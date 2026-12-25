@@ -98,10 +98,11 @@ export function creerBancs({ sol, mat, glsl, exag, lieux, circuit, visi, tactile
         const fond = sol(b.cx, b.cz) * exag, but = E.surface ? Math.max(fond * .6, -1.5 - .8 * Math.sin(b.t * .17)) : fond + (E.haut ? Math.max(1.5, -fond * E.haut) : 1.5) + .4 * Math.sin(b.t * .23); b.cy = neuf ? but : b.cy + (but - b.cy) * Math.min(1, dt * .6);
         const m = vues[b.espece], a = m.geometry.attributes.nage.array; let pres = 1e9;
         b.poissons.forEach(p => {
+          if (p.mange) { if (!neuf) return; p.mange = p.vise = false; }      // avalé par le visiteur : il revient quand le banc a été perdu de vue
           const u = p.a + Math.sin(b.t * .5 + p.ph) * .3, w = p.b + Math.sin(b.t * .63 + p.ph * 2.) * .25;
           let tx = b.cx + c * u - s * w, tz = b.cz + s * u + c * w, ty = b.cy + p.h + Math.sin(b.t * .8 + p.ph * 3) * .12, vite = 1.5;
           const ex = p.x - P.x, ez = p.z - P.z, ey = p.y - P.y, d = Math.hypot(ex, ez, ey);
-          if (!neuf && d < 3.2) { const f = (3.2 - d) * 1.5 / (d || 1); tx += ex * f; tz += ez * f; ty += ey * f * .5; vite = 3.2; }      // le banc s'ouvre au passage de la carpe
+          if (!neuf && d < 3.2 && !p.vise) { const f = (3.2 - d) * 1.5 / (d || 1); tx += ex * f; tz += ez * f; ty += ey * f * .5; vite = 3.2; }      // le banc s'ouvre au passage de la carpe
           const k = neuf ? 1 : Math.min(1, dt * vite), ax = p.x, ay = p.y, az = p.z;
           p.x += (tx - p.x) * k; p.z += (tz - p.z) * k; p.y += (ty - p.y) * k; p.y = Math.max(sol(p.x, p.z) * exag + p.taille * .25, Math.min(p.y, -.25));
           const dx = p.x - ax, dz = p.z - az, av = Math.hypot(dx, dz) / Math.max(dt, .001);

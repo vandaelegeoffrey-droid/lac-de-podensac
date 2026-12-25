@@ -180,13 +180,16 @@ export function creerPeche({ sol, mat, glsl, exag, postes, circuit, tactile }) {
 
   const poser = (m, x, y, z, cap, tang = 0, roulis = 0, k = 1) => { if (m.count >= m.instanceMatrix.count) return; E.set(roulis, -cap, tang); m.setMatrixAt(m.count++, M.compose(O.set(x, y, z), Q.setFromEuler(E), S.set(k, k, k))); };
   const COULEURS = [[.48, .25, .11], [.58, .36, .16], [.70, .20, .10], [.78, .62, .28]];
-  const billeEn = (x, y, z, r, c) => { const i = v.billes.count; if (i >= NB || r <= 0) return; v.billes.setMatrixAt(i, M.makeScale(r, r, r).setPosition(x, y, z)); v.billes.geometry.attributes.ton.array.set(COULEURS[c], i * 3); v.billes.count++; };
+  // bouillettes : `cle` identifie chacune d'elles, pour que le visiteur puisse les manger
+  const auSol = Array.from({ length: NB }, () => ({ x: 0, y: 0, z: 0, cle: 0 })), mangees = new Set(); let nSol = 0;
+  const oublier = scene => mangees.forEach(c => { if (Math.floor(c / 100) === scene) mangees.delete(c); });
+  const billeEn = (x, y, z, r, c, cle) => { const i = v.billes.count; if (i >= NB || r <= 0 || mangees.has(cle)) return; if (cle !== undefined && r > .015 && y < -.3) { const b = auSol[nSol++]; b.x = x; b.y = y; b.z = z; b.cle = cle; } v.billes.setMatrixAt(i, M.makeScale(r, r, r).setPosition(x, y, z)); v.billes.geometry.attributes.ton.array.set(COULEURS[c], i * 3); v.billes.count++; };
   const nuage = (x, y, z, r, a, sorte) => { const i = v.nuages.count; if (i >= NN || a < .01) return; v.nuages.setMatrixAt(i, M.makeScale(r, r, r).setPosition(x, y, z)); const e = v.nuages.geometry.attributes.etat.array; e[i * 2] = a; e[i * 2 + 1] = sorte; v.nuages.count++; };
   const VASE = 0, BULLE = 1, FARINE = 2;
   const vase = (x, y, z, q, k = 1) => { if (q > 0 && q < 5) for (let i = 0; i < 5; i++) { const g = i * 1.26 + x, d = k * .55 * (1 - Math.exp(-q * 1.6)); nuage(x + Math.cos(g) * d, y + .1 + d * .5, z + Math.sin(g) * d, k * (.18 + .32 * (1 - Math.exp(-q))), .5 * doux(0, .15, q) * (1 - doux(1, 5, q)), VASE); } };
   const plouf = (x, z, q, k, g0) => { if (q > 0 && q < 1.6) for (let i = 0; i < 4; i++) { const g = g0 + i * 1.7; nuage(x + Math.cos(g) * k * (.1 + q * .12), -.1 - k * (.2 + i * .16) * Math.sin(Math.min(1.57, q * 2.2)) + q * .1, z + Math.sin(g) * k * (.1 + q * .12), k * (.05 + .02 * (i % 3)), .85 * (1 - doux(.7, 1.6, q)), BULLE); } };
   /** Chute d'une bille depuis la surface : `q` secondes après l'entrée dans l'eau. */
-  const couler = (x, z, q, vit, r, c, fin, T0) => { const f = h(x, z) + r, y = Math.max(f, -q * vit); billeEn(x + Math.sin(q * 3 + r * 90) * .05 * (y > f ? 1 : 0), y, z, r * (1 - doux(fin, fin + 3, T0)), c); };
+  const couler = (x, z, q, vit, r, c, fin, T0, cle) => { const f = h(x, z) + r, y = Math.max(f, -q * vit); billeEn(x + Math.sin(q * 3 + r * 90) * .05 * (y > f ? 1 : 0), y, z, r * (1 - doux(fin, fin + 3, T0)), c, cle); };
 
   function scene_barque(b, i) {
     const t = b.t, T = DUREE.barque, cap = b.cap + Math.sin(t * .23) * .03, y = Math.sin(t * 1.1) * .025, c = Math.cos(cap), s = Math.sin(cap), monde = (p, o) => o.set(b.x + p.x * c - p.z * s, y + p.y, b.z + p.x * s + p.z * c);
@@ -201,7 +204,7 @@ export function creerPeche({ sol, mat, glsl, exag, postes, circuit, tactile }) {
         const [a1, a2, a3, a4] = tirage[(j * 7 + e) % 90]; monde({ x: .5 + (a1 - .5) * 2.8, y: 0, z: 3.4 + (a2 - .35) * 2 }, L);
         const vol = .65 + a3 * .2, r = .05 + a4 * .022;
         if (q < vol) { const w = q / vol; billeEn(A.x + (L.x - A.x) * w, A.y * (1 - w) + 2.6 * w * (1 - w), A.z + (L.z - A.z) * w, r, e % 4); }
-        else { couler(L.x, L.z, q - vol, 1.35 + a3 * .6, r, e % 4, T - 7 + a1 * 3, t); if (e % 2 === 0) plouf(L.x, L.z, q - vol, .8, a1 * 6); }
+        else { couler(L.x, L.z, q - vol, 1.35 + a3 * .6, r, e % 4, T - 7 + a1 * 3, t, i * 100 + j * 7 + e); if (e % 2 === 0) plouf(L.x, L.z, q - vol, .8, a1 * 6); }
       }
       const q2 = q - .8, y2 = -q2 * .7; monde({ x: .5, y: 0, z: 3.5 }, L); if (q2 > 0 && q2 < 7 && y2 > h(L.x, L.z)) nuage(L.x, y2, L.z, .5 + q2 * .16, .3 * doux(0, .8, q2) * (1 - doux(3, 7, q2)), FARINE);      // la farine qui descend en nuage
     }
@@ -222,7 +225,7 @@ export function creerPeche({ sol, mat, glsl, exag, postes, circuit, tactile }) {
     // les trappes s'ouvrent : bouillettes, farine et montage tombent ensemble
     const q = t - larg;
     if (q > 0) {
-      for (let e = 0; e < (tactile ? 34 : 54); e++) { const [a1, a2, a3, a4] = tirage[e], g = a1 * 6.28, r = Math.sqrt(a2) * (.25 + .5 * borne(q * .4, 0, 1)); couler(b.x + Math.cos(g) * r - c * .3, b.z + Math.sin(g) * r - s * .3, q - a3 * 1.4, a3 * 1.4 > q ? 0 : 1.3 + a4 * .7, a3 * 1.4 > q ? 0 : .036 + a4 * .034, e % 4, T - 8 + a2 * 3, t); }
+      for (let e = 0; e < (tactile ? 34 : 54); e++) { const [a1, a2, a3, a4] = tirage[e], g = a1 * 6.28, r = Math.sqrt(a2) * (.25 + .5 * borne(q * .4, 0, 1)); couler(b.x + Math.cos(g) * r - c * .3, b.z + Math.sin(g) * r - s * .3, q - a3 * 1.4, a3 * 1.4 > q ? 0 : 1.3 + a4 * .7, a3 * 1.4 > q ? 0 : .036 + a4 * .034, e % 4, T - 8 + a2 * 3, t, i * 100 + e); }
       for (let e = 0; e < 6; e++) { const w = q - e * .35, yy = -w * (.75 + e * .05); if (w > 0 && w < 9 && yy > h(b.x, b.z) - .2) nuage(b.x - c * .3 + Math.sin(e * 3) * .3, yy, b.z - s * .3 + Math.cos(e * 5) * .3, .35 + w * .17, .28 * doux(0, .5, w) * (1 - doux(4, 9, w)), FARINE); }
       plouf(b.x, b.z, q - .1, 1.8, 0); plouf(b.x - c * .4, b.z - s * .4, q - .6, 1.5, 2);
     }
@@ -243,21 +246,27 @@ export function creerPeche({ sol, mat, glsl, exag, postes, circuit, tactile }) {
   return {
     vues: [...Object.values(v), fixes.vue, mobiles.vue], betes, scenes,
     animer(dt, P, gene) {
-      for (const k in v) v[k].count = 0;
+      for (const k in v) v[k].count = 0; nSol = 0;
       scenes.forEach((b, i) => {
         const d = Math.min(Math.hypot(b.x - P.x, b.z - P.z), betes[i].d + 5), pres = d < PORTEE, B1 = betes[i];
-        if (pres && !b.pres) b.t = DEBUT[b.type]; if (!pres && b.pres) mobiles.cacher(i); b.pres = pres; B1.ne = pres;
+        if (pres && !b.pres) b.t = DEBUT[b.type]; if (!pres && b.pres) { mobiles.cacher(i); oublier(i); } b.pres = pres; B1.ne = pres;
         if (!pres) { B1.d = Math.hypot(b.x - P.x, b.z - P.z); return; }
-        b.t = (b.t + dt) % DUREE[b.type]; Object.assign(B1, (b.type === 'barque' ? scene_barque : scene_amorceur)(b, i)); B1.d = Math.hypot(B1.x - P.x, B1.z - P.z);
+        b.t += dt; if (b.t >= DUREE[b.type]) { b.t %= DUREE[b.type]; oublier(i); } Object.assign(B1, (b.type === 'barque' ? scene_barque : scene_amorceur)(b, i)); B1.d = Math.hypot(B1.x - P.x, B1.z - P.z);
       });
       reposes.forEach((r, i) => {
-        const b = betes[nS + i]; b.d = Math.hypot(r.x - P.x, r.z - P.z); b.ne = b.d < 30 && !(gene && gene(r.x, r.z)); if (!b.ne) return;
+        const b = betes[nS + i]; b.d = Math.hypot(r.x - P.x, r.z - P.z); b.ne = b.d < 30 && !(gene && gene(r.x, r.z)); if (!b.ne) { if (b.d > 40) oublier(nS + i); return; }
         poser(r.flotte ? v.flotte : v.pose, r.x, r.y, r.z, r.cap, r.tang);
-        for (let e = 0; e < 11; e++) { const [a1, a2, a3, a4] = tirage[(e + i * 7) % 90], g = a1 * 6.28, d = .5 + a2 * 1.3, x = r.x + Math.cos(g) * d, z = r.z + Math.sin(g) * d, q = .045 + a4 * .02; billeEn(x, h(x, z) + q * .8, z, q, a3 * 4 | 0); }
+        for (let e = 0; e < 11; e++) { const [a1, a2, a3, a4] = tirage[(e + i * 7) % 90], g = a1 * 6.28, d = .5 + a2 * 1.3, x = r.x + Math.cos(g) * d, z = r.z + Math.sin(g) * d, q = .045 + a4 * .02; billeEn(x, h(x, z) + q * .8, z, q, a3 * 4 | 0, (nS + i) * 100 + e); }
       });
       for (const k in v) v[k].instanceMatrix.needsUpdate = true;
       v.billes.geometry.attributes.ton.needsUpdate = v.nuages.geometry.attributes.etat.needsUpdate = true;
     },
+    /** Bouillettes visibles sous l'eau, qui coulent ou sont posées. */
+    auSol: () => auSol.slice(0, nSol).map(b => ({ ...b })),
+    /** Met à jour la position d'une bouillette visée ; faux si elle a disparu. */
+    existe(b) { for (let i = 0; i < nSol; i++) if (auSol[i].cle === b.cle) { b.x = auSol[i].x; b.y = auSol[i].y; b.z = auSol[i].z; return true; } return false; },
+    /** Aspire la bouillette `b` et ses voisines ; renvoie leur nombre. */
+    aspirer(b, rayon) { let n = 0; for (let i = 0; i < nSol; i++) { const q = auSol[i]; if (q.cle === b.cle || Math.hypot(q.x - b.x, q.y - b.y, q.z - b.z) < rayon) { mangees.add(q.cle); n++; } } return n; },
     /** Où se placer pour bien voir une scène ; elle reprend au début. */
     devant(espece) {
       const b = betes.filter(q => q.espece === espece).sort((p, q) => sol(p.x, p.z) - sol(q.x, q.z))[0]; if (!b) return null;      // là où l'eau est profonde, sans herbiers devant

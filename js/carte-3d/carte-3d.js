@@ -15,11 +15,12 @@ import { chargerRelief, couleurProf } from './relief.js?v=20261224f';
 import { NOMS, presDe, mesPrises, lireLac, lireImage, lirePublic } from './clients.js?v=20261225d';
 import { lireDecor, CASE_ESSAI } from './decor.js?v=20261225m';
 import { creerDecor } from './decor-3d.js?v=20261225m';
-import { creerFaune, FAUNE } from './faune.js?v=20261225q';
-import { creerBancs, BANCS } from './bancs.js?v=20261225r';
+import { creerFaune, FAUNE } from './faune.js?v=20261225x';
+import { creerBancs, BANCS } from './bancs.js?v=20261225x';
 import { creerTapis } from './tapis.js?v=20261225t';
-import { creerPeche, PECHE } from './peche.js?v=20261225v';
-import { creerSurface, SURFACE } from './surface.js?v=20261225v';
+import { creerPeche, PECHE } from './peche.js?v=20261225x';
+import { creerSurface, SURFACE } from './surface.js?v=20261225x';
+import { creerRepas, CARNASSIERS } from './repas.js?v=20261225x';
 import { creerLimites } from './limites.js?v=20261225n';
 import { silhouette, gabarit, remodeler } from './clone.js?v=20261225d';
 import { PRISES, GROSSIR, faits } from './prises.js?v=20261224n';
@@ -624,7 +625,7 @@ async function demarrer() {
     });
     const vue = sous && souris && !epinglee ? priseSous(souris.x, souris.y) : null;
     if (vue !== survolee) { survolee = vue; if (!epinglee) montrerPrise(vue, souris); }
-    toile.style.cursor = vue ? 'help' : '';
+    toile.style.cursor = vue ? 'help' : sous && souris && !epinglee && repas.proieSous(souris.x, souris.y) ? 'pointer' : '';
   }
   function priseSous(x, y, marge = 0) {
     let best = null;
@@ -717,7 +718,7 @@ async function demarrer() {
   function changerPoisson(espece) {
     monEspece = espece; try { localStorage.setItem(CASE_POISSON, espece); } catch { /* stockage refusé */ }
     const avant = moi; moi = incarner(); moi.visible = avant.visible;
-    sousEau[sousEau.indexOf(avant)] = moi; scene.remove(avant); scene.add(moi); avant.geometry.dispose(); avant.material.dispose(); camPrete = false;
+    repas.attaquer(null); sousEau[sousEau.indexOf(avant)] = moi; scene.remove(avant); scene.add(moi); avant.geometry.dispose(); avant.material.dispose(); camPrete = false;
   }
   function ouvrirChoix(oui) {
     $('choix').hidden = !oui; $('b-choix').setAttribute('aria-expanded', oui);
@@ -739,7 +740,7 @@ async function demarrer() {
     P.x = m.x; P.z = m.z; P.cap = m.cap || 0; P.tang = 0; P.vit = 0; P.roulis = 0;
     P.y = m.y || melange(sol(P.x, P.z), 0, .4) * EXAG_POISSON;
     camPrete = false; situerZone(true);
-    habitants.forEach(a => { a.ne = false; });
+    habitants.forEach(a => { a.ne = a.mange = a.vise = false; }); repas.attaquer(null);
   }
   function lancerVisite(depuisIci) {
     epingler(null);
@@ -756,6 +757,19 @@ async function demarrer() {
     if (!guide) return;
     guide = null; $('b-visite').setAttribute('aria-pressed', 'false');
     astucePoisson('À vous de nager !', 2500);
+  }
+  // Se nourrir : toucher une proie proche
+  let repasFaits = 0, conseille = null;
+  const repas = creerRepas({ mat, cam, habitants, menuFretin, faune, peche, moi: () => ({ espece: monEspece, taille: maTaille() }), mange(nom, n) {
+    repasFaits += n;
+    const bouts = ['Miam !', nom, n > 1 ? `× ${n}` : '', `Repas : ${repasFaits}`].filter(Boolean).map(t => { const s = document.createElement('span'); s.textContent = t; return s; });
+    astucePoisson('', 2600); $('astuce-poisson').replaceChildren(...bouts.flatMap((s, i, l) => (i ? [i === l.length - 1 ? ' · ' : ' ', s] : [s])));
+  } });
+  repas.vue.visible = false; scene.add(repas.vue);
+  /** Au premier passage près d'une proie, dit comment la manger. */
+  function conseiller() {
+    if (conseille === monEspece || guide || epinglee || !$('astuce-poisson').classList.contains('finie') || !repas.proche(P)) return;
+    conseille = monEspece; astucePoisson(CARNASSIERS.includes(monEspece) ? 'Touchez un petit poisson pour le croquer' : 'Touchez une écrevisse ou une bouillette pour la manger', 4500);
   }
   let minuterie;
   function astucePoisson(texte, duree) {
@@ -839,6 +853,9 @@ async function demarrer() {
     if (p) return epingler(p);
     if (epinglee) epingler(null);
     if (!$('liste').hidden) ouvrirListe(false);
+    const proie = repas.proieSous(e.clientX, e.clientY, e.pointerType === 'touch' ? 12 : 0);
+    if (proie) { arreterVisite(); return repas.attaquer(proie); }
+    if (repas.trop(e.clientX, e.clientY)) astucePoisson('Trop gros pour vous !', 1800);
     toile.setPointerCapture(e.pointerId); arreterVisite(); versPointeur(e); vise.tenu = e.pointerId; vise.debut = performance.now();
   });
   toile.addEventListener('pointermove', e => { if (vise.tenu === e.pointerId) versPointeur(e); souris = e.pointerType === 'touch' || vise.tenu !== null ? null : { x: e.clientX, y: e.clientY }; });
@@ -904,11 +921,14 @@ async function demarrer() {
       const h = k('ArrowRight') - k('ArrowLeft'), v = k('ArrowUp') - k('ArrowDown');
       vire = borne(h + k('KeyD') - k('KeyA') + (appuie ? vise.x : 0), -1, 1);
       const monte = borne(v + (appuie ? vise.y : 0), -1, 1);
-      P.cap += vire * dt * 1.45 * Math.min(1.15, ALLURES[monEspece][0]);
-      P.tang += (monte * .8 - P.tang) * Math.min(1, dt * (monte ? 3 : 1.6));
-      const av = appuie || h || v ? 1 : k('KeyW') - k('KeyS') * .5;
-      const [allure, pointe] = ALLURES[monEspece], but = turbo ? 16 * pointe : av * 6.5 * allure;
-      P.vit += (but - P.vit) * Math.min(1, dt * 2.6 * pointe);
+      if (repas.enChasse) vire = repas.chasser(P, dt, ALLURES[monEspece][1]);
+      else {
+        P.cap += vire * dt * 1.45 * Math.min(1.15, ALLURES[monEspece][0]);
+        P.tang += (monte * .8 - P.tang) * Math.min(1, dt * (monte ? 3 : 1.6));
+        const av = appuie || h || v ? 1 : k('KeyW') - k('KeyS') * .5;
+        const [allure, pointe] = ALLURES[monEspece], but = turbo ? 16 * pointe : av * 6.5 * allure;
+        P.vit += (but - P.vit) * Math.min(1, dt * 2.6 * pointe);
+      }
       const ct = Math.cos(P.tang), dx = Math.cos(P.cap) * ct * P.vit * dt, dz = Math.sin(P.cap) * ct * P.vit * dt;
       const libre = (x, z) => sol(x, z) < -LIMITE;
       if (libre(P.x + dx, P.z + dz)) { P.x += dx; P.z += dz; }        // sinon, glisse le long de la berge
@@ -934,16 +954,17 @@ async function demarrer() {
     for (const e in bancs) bancs[e].count = 0;
     habitants.forEach(a => {
       const l = a.lieu;
-      if (l && Math.hypot(l.x - P.x, l.z - P.z) > VISI + 26) { a.ne = false; return; }
+      if (l && Math.hypot(l.x - P.x, l.z - P.z) > VISI + 26) { a.ne = a.mange = a.vise = false; return; }
+      if (a.mange && l) return;      // avalé : sa place reste vide jusqu'au prochain passage
       let d = Math.hypot(a.x - P.x, a.z - P.z);
       if (!a.ne || (!l && d > VISI + 14)) {
-        const premier = !a.ne;
+        const premier = !a.ne && !a.mange;
         a.ne = false;
         for (let e = 0; e < 8 && !a.ne; e++) {   // les habitants naissent chez eux, les carpes de passage dans la brume
           const g = l ? Math.random() * 6.3 : P.cap + (Math.random() - .5) * (premier ? 5 : 2.4);
           const r = l ? Math.sqrt(Math.random()) * a.r : premier ? 9 + Math.random() * 36 : VISI - 4 + Math.random() * 14;
           const x = (l || P).x + Math.cos(g) * r, z = (l || P).z + Math.sin(g) * r;
-          if (sol(x, z) < -1.5) { a.x = x; a.z = z; a.y = Math.min(sol(x, z) * EXAG_POISSON + a.alt, -.6); a.ne = true; }
+          if (sol(x, z) < -1.5) { a.x = x; a.z = z; a.y = Math.min(sol(x, z) * EXAG_POISSON + a.alt, -.6); a.ne = true; a.mange = a.vise = false; }
         }
         if (!a.ne) return;
         d = Math.hypot(a.x - P.x, a.z - P.z);
@@ -954,7 +975,7 @@ async function demarrer() {
         if (loin > .7) a.cap += ecartAngle(a.cap, Math.atan2(l.z - a.z, l.x - a.x)) * dt * borne(loin - .4, 0, 1.4);
       }
       if (epinglee && Math.hypot(a.x - epinglee.x, a.z - epinglee.z) < 3.2) a.cap += ecartAngle(a.cap, Math.atan2(a.z - epinglee.z, a.x - epinglee.x)) * dt * 3;
-      const peur = d < 2.6;
+      const peur = d < 2.6 && !a.vise;
       if (peur) a.cap += ecartAngle(a.cap, Math.atan2(a.z - P.z, a.x - P.x)) * dt * 2.5;
       const v = peur ? 4 : a.E.vit * (.75 + .35 * Math.sin(a.phase * .11 + a.taille * 9)); a.vit += (v - a.vit) * dt * 2;
       const nx = a.x + Math.cos(a.cap) * a.vit * dt, nz = a.z + Math.sin(a.cap) * a.vit * dt;
@@ -1073,11 +1094,11 @@ async function demarrer() {
     U.uT.value = t;
     if (mode === 'carte') orbite.update(dt);
     else {
-      nager(dt); tapis.animer(P); animerAutres(dt); { const gene = epinglee && ((x, z) => Math.hypot(x - epinglee.x, z - epinglee.z) < 4.5); faune.animer(dt, P, gene); menuFretin.animer(dt, P, gene); peche.animer(dt, P, gene); surface.animer(dt, P); } animerPrises(dt); cameraPoisson(dt);
+      nager(dt); tapis.animer(P); animerAutres(dt); { const gene = epinglee && ((x, z) => Math.hypot(x - epinglee.x, z - epinglee.z) < 4.5); faune.animer(dt, P, gene); menuFretin.animer(dt, P, gene); peche.animer(dt, P, gene); surface.animer(dt, P); } animerPrises(dt); repas.animer(dt); cameraPoisson(dt);
       moi.visible = !oeil && !epinglee;
       poser(moi, 0, P.x, P.y, P.z, P.cap, P.tang, P.roulis, maTaille(), P.phase, (.55 + Math.min(.6, Math.abs(P.vit) / 14)) * (ALLURES[monEspece][0] < .9 ? .6 : 1));   // les longs poissons ondulent moins
       moi.instanceMatrix.needsUpdate = true; moi.geometry.attributes.nage.needsUpdate = true;
-      situerZone(); tableau(t);
+      situerZone(); tableau(t); conseiller();
     }
     cam.updateMatrixWorld();
     if (decor) decor.montrer(mode === 'poisson', P.x, P.z, VISI, U.uExag.value);
@@ -1134,7 +1155,7 @@ async function demarrer() {
     }
     const veut = location.hash === '#poisson' ? 'poisson' : 'carte'; if (veut !== mode) changerMode(veut); };
   addEventListener('hashchange', suivre);
-  if (new URLSearchParams(location.search).has('test')) window.lac3d = { surface, peche, tapis, faune, menuFretin, limites, get decor() { return decor; }, devantDecor, prises, bancs, get moi() { return moi; }, changerPoisson, allerVoir, priseSous, image, figer, lieux, habitants, vise, pas: nager, P, sol, postes, circuit, changerMode, placer, arreterVisite, cam, get guide() { return guide; } };
+  if (new URLSearchParams(location.search).has('test')) window.lac3d = { surface, peche, tapis, faune, menuFretin, limites, get decor() { return decor; }, devantDecor, prises, bancs, repas, get moi() { return moi; }, changerPoisson, allerVoir, priseSous, image, figer, lieux, habitants, vise, pas: nager, P, sol, postes, circuit, changerMode, placer, arreterVisite, cam, get guide() { return guide; } };
   else requestAnimationFrame(boucle);
   suivre();
   $('attente').classList.add('fini');

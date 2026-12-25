@@ -7,7 +7,7 @@
 // ================================================================
 import { BufferAttribute, BufferGeometry, InstancedBufferAttribute, InstancedMesh, Matrix4, Quaternion, Euler, Vector3 } from './three-r188.min.js?v=20261224e';
 import { maille, hasard } from './decor-3d.js?v=20261225m';
-import { V, MAT, TEINTES, borne, doux, tour, boule, membre, pecheur, scelleBarque, SOLIDE, FOND_SOLIDE, NUAGE_V, NUAGE_F } from './peche.js?v=20261225v';
+import { V, MAT, TEINTES, borne, doux, tour, boule, membre, pecheur, scelleBarque, SOLIDE, FOND_SOLIDE, NUAGE_V, NUAGE_F } from './peche.js?v=20261225x';
 
 export const SURFACE = { canard: { nom: 'Canard colvert' }, martin: { nom: 'Martin-pêcheur' }, floattube: { nom: 'Pêcheur en float tube' }, barque: { nom: 'Barque' } };
 const CYCLE_MARTIN = 15;
