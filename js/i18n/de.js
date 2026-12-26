@@ -364,5 +364,19 @@ window.LAC_TEXTES = {
 "Voir de près": "Aus der Nähe ansehen",
 "Chalet, grand abri, toilettes et douche, ponton des barques": "Chalet, großer Unterstand, Toiletten und Dusche, Bootssteg",
 "L'accueil": "Empfang",
-"Au brasero de l'accueil": "An der Feuerschale beim Empfang"
+"Au brasero de l'accueil": "An der Feuerschale beim Empfang",
+"Préparation du matériel…": "Das Angelgerät wird vorbereitet…",
+"Le jeu ne se charge pas pour le moment.": "Das Spiel lässt sich gerade nicht laden.",
+"Suzanne prend sa canne à coup…": "Suzanne holt ihre Stipprute…",
+"Et hop, le bouchon à l'eau !": "Und schwupp, die Pose ist im Wasser!",
+"Surveillez le bouchon…": "Behalten Sie die Pose im Auge…",
+"Une petite touche… pas encore !": "Nur ein Zupfer… noch nicht!",
+"Ça mord, ferrez !": "Biss! Jetzt anschlagen!",
+"Trop tôt ! Attendez que le bouchon coule.": "Zu früh! Warten Sie, bis die Pose abtaucht.",
+"Trop tard, le poisson est reparti.": "Zu spät, der Fisch ist weg.",
+"Bravo, il est au bout !": "Bravo, er hängt!",
+"Une vraie prise de cette zone": "Ein echter Fang aus diesem Bereich",
+"Une vraie prise du lac": "Ein echter Fang aus dem See",
+"Premier poisson !": "Erster Fisch!",
+"{} poissons attrapés": "{} Fische gefangen"
 };

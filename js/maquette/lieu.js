@@ -4,7 +4,7 @@
 // passerelle et ponton des barques, sanitaires, et ce qui se voit sur chaque poste.
 // 1 unité = 1 mètre. Les formes sont posées par js/maquette/maquette.js.
 // ================================================================
-import { maille, hasard, teinte } from './formes.js?v=20261225i';
+import { maille, hasard, teinte } from './formes.js?v=20261226a';
 
 const PIN = teinte('#c98a4b'), PIN2 = teinte('#b67a40'), CLAIR = teinte('#d8b06a'), BRUN = teinte('#6b4632'), GRIS_BOIS = teinte('#a08f78'), NOIR = teinte('#25272a'), TOLE = teinte('#7f8785'), TOLE_VERTE = teinte('#54705c'),
   BLANC = teinte('#eceae3'), ECORCE = teinte('#978b7b'), ECORCE2 = teinte('#7b6e5f'), COUPE = teinte('#c9ab7c'), LIERRE = teinte('#3f5a2a'), VITRE = teinte('#5b6d72'), ACIER = teinte('#8b9194');

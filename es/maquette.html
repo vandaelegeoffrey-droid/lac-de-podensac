@@ -33,7 +33,7 @@
   <link rel="icon" href="/favicon.ico" sizes="48x48">
   <link rel="icon" href="/images/favicon-192.png" type="image/png" sizes="192x192">
   <link rel="apple-touch-icon" href="/images/apple-touch-icon.png">
-  <link rel="stylesheet" href="/css/maquette.css?v=20261225e">
+  <link rel="stylesheet" href="/css/maquette.css?v=20261226a">
 </head>
 <body data-vue="ciel">
   <canvas id="scene" aria-label="Maqueta del lago en 3D"></canvas>
@@ -58,8 +58,30 @@
     <p id="fiche-faits"></p>
     <p class="mention">Vista ilustrativa, sin valor contractual.</p>
     <div class="boutons">
+      <button type="button" class="action jouer" id="b-pecher">🎣 Pescar aquí</button>
       <button type="button" class="action" id="b-berge">Ver desde la orilla</button>
       <a class="action plein" id="b-reserver" href="peche.html#reservation">Reservar este puesto</a>
+    </div>
+  </section>
+
+  <section class="jeu" id="jeu" hidden aria-label="Juego de pesca con flotador">
+    <p id="jeu-texte" aria-live="assertive"></p>
+    <div class="boutons">
+      <button type="button" class="action plein" id="b-ferrer" hidden>¡Clavar!</button>
+      <button type="button" class="action" id="b-arreter">Parar</button>
+    </div>
+  </section>
+  <section class="prise" id="prise" hidden aria-label="Su captura">
+    <img id="prise-photo" alt="">
+    <div class="prise-texte">
+      <p class="prise-compte" id="prise-compte"></p>
+      <h2 id="prise-nom"></h2>
+      <p id="prise-ou"></p>
+      <dl id="prise-faits"></dl>
+      <div class="boutons">
+        <button type="button" class="action plein" id="b-relancer">Volver a lanzar</button>
+        <button type="button" class="action" id="b-finir">Parar</button>
+      </div>
     </div>
   </section>
 
@@ -71,7 +93,7 @@
 
   <script src="/js/postes.js?v=20261225l"></script>
   <script src="/js/zones.js?v=20261225"></script>
-  <script type="module" src="/js/maquette/maquette.js?v=20261225i"></script>
+  <script type="module" src="/js/maquette/maquette.js?v=20261226a"></script>
   <script src="/js/visites.js?v=20261225l" defer></script>
 </body>
 </html>

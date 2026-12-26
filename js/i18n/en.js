@@ -363,5 +363,19 @@ window.LAC_TEXTES = {
 "Voir de près": "See up close",
 "Chalet, grand abri, toilettes et douche, ponton des barques": "Chalet, large shelter, toilets and shower, boat pontoon",
 "L'accueil": "Reception",
-"Au brasero de l'accueil": "At the reception brazier"
+"Au brasero de l'accueil": "At the reception brazier",
+"Préparation du matériel…": "Getting the tackle ready…",
+"Le jeu ne se charge pas pour le moment.": "The game cannot be loaded right now.",
+"Suzanne prend sa canne à coup…": "Suzanne is getting her pole…",
+"Et hop, le bouchon à l'eau !": "And in goes the float!",
+"Surveillez le bouchon…": "Watch the float…",
+"Une petite touche… pas encore !": "Just a nibble… not yet!",
+"Ça mord, ferrez !": "Fish on, strike!",
+"Trop tôt ! Attendez que le bouchon coule.": "Too soon! Wait for the float to go under.",
+"Trop tard, le poisson est reparti.": "Too late, the fish got away.",
+"Bravo, il est au bout !": "Well done, it's hooked!",
+"Une vraie prise de cette zone": "A real catch from this area",
+"Une vraie prise du lac": "A real catch from the lake",
+"Premier poisson !": "First fish!",
+"{} poissons attrapés": "{} fish caught"
 };
