@@ -369,7 +369,7 @@ async function demarrer() {
   camping.forEach(o => { o.visible = false; });
   // Ce que Geoffrey a placé lui-même dans l'admin (« 🌿 Décor ») et qui se voit hors de l'eau
   (async () => {
-    const [{ lireDecor }, { lirePublic }] = await Promise.all([import('../carte-3d/decor.js?v=20261225m'), import('../carte-3d/clients.js?v=20261226x')]);
+    const [{ lireDecor }, { lirePublic }] = await Promise.all([import('../carte-3d/decor.js?v=20261225m'), import('../carte-3d/clients.js?v=20261226y')]);
     for (const e of lireDecor((await lirePublic('decor')).liste)) {
       const c = gps(e.a, e.o), cap = e.r * Math.PI / 180;
       if (e.t === 'ponton') poser(forme('pontonFlottant', e.k), c.x, T.lac, c.z, cap).userData.ponton = { L: e.k, cap };
@@ -461,7 +461,7 @@ async function demarrer() {
   async function pecher(id) {
     if (!choisi || choisi.id !== id || !berge) choisir(id, true); const p = choisi; dire('Préparation du matériel…', 20000);
     try {
-      jeu = await (chargeJeu ||= import('./peche.js?v=20261226x').then(m => m.creerJeu({ scene, mat, GLSL, T, sol, postes, calme, zoneCarnassier: ZONE_TOUTES_PECHES.map(q => gps(...q)), versMaquette: (x, z) => ({ x: x * AXE[0] - z * AXE[1], z: x * AXE[1] + z * AXE[0] }), quitter: () => choisir(choisi.id, true) })));
+      jeu = await (chargeJeu ||= import('./peche.js?v=20261226y').then(m => m.creerJeu({ scene, mat, GLSL, T, sol, postes, calme, zoneCarnassier: ZONE_TOUTES_PECHES.map(q => gps(...q)), versMaquette: (x, z) => ({ x: x * AXE[0] - z * AXE[1], z: x * AXE[1] + z * AXE[0] }), quitter: () => choisir(choisi.id, true) })));
     } catch (e) { chargeJeu = null; console.error(e); return dire('La simulation ne se charge pas pour le moment.'); }
     if (choisi !== p || !berge) return;
     enJeu = true; zoom = 1; sonde = null; bulle.hidden = true; $('astuce').classList.add('fini'); $('fiche').hidden = true; document.body.dataset.vue = 'peche'; jeu.demarrer(p);
