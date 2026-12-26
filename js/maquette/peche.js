@@ -24,8 +24,10 @@ const ENTIERES = { 1: 'especes/esturgeon-nuit', 2: 'especes/brochet-float-tube',
 const AUTRES = [['koi', 'galerie/carpe-koi-orange'], ['silure', 'galerie/silure'], ['miroir', 'galerie/carpe-miroir-automne'], ['miroir', 'galerie/carpe-miroir-soleil'], ['bass', 'especes/black-bass-ete'], ['bass', 'especes/black-bass-printemps'], ['brochet', 'especes/brochet-bateau'], ['perche', 'especes/perche-ete'], ['noir', 'especes/esturgeon-epuisette']];
 const contient = (pts, x, z) => pts.reduce((c, a, i) => { const b = pts[(i + 1) % pts.length]; return (a.z > z) !== (b.z > z) && x < (b.x - a.x) * (z - a.z) / (b.z - a.z) + a.x ? !c : c; }, false);
 
-/** Longueur dans le jeu (en mètres, grossie exprès : Geoffrey trouvait les poissons trop petits) quand la taille de la prise n'est pas connue. */
-const TAILLES = { koi: 1.6, brochet: 1.85, sandre: 1.6, perche: 1.15, bass: 1.35, silure: 2.4, baeri: 2.05, noir: 2.05 };
+/** Les poissons sont tous grossis du même facteur : une perche reste petite à côté d'une carpe ou d'un silure (demande de Geoffrey). */
+const GROSSI = 1.6;
+/** Taille courante de l'espèce (en cm) quand celle de la prise n'est pas connue. */
+const TAILLES = { commune: 88, miroir: 85, lineaire: 85, koi: 75, brochet: 72, sandre: 70, perche: 25, bass: 50, silure: 165, baeri: 110, noir: 110 };
 
 /** Les postes 7 à 10 partagent la zone carnassier. */
 const memeZone = (a, b) => a === b || (a > 6 && b > 6);
@@ -71,7 +73,7 @@ export function creerJeu({ scene, mat, GLSL, T, sol, postes, zoneCarnassier, ver
     const source = fabriquerPrise(forme), g = new BufferGeometry();      // la visite sous l'eau a sa propre copie de three : on recopie la forme dans la nôtre
     for (const [nom, a] of Object.entries(source.attributes)) g.setAttribute(nom, new BufferAttribute(a.array, a.itemSize)); g.setIndex(new BufferAttribute(source.index.array, 1));
     const o = new Mesh(g, mat({ defines: reglages(p.espece), uniforms: { uRobe: { value: robe }, uGain: { value: (forme.gain || 1) * 1.3 }, uNage: { value: nage }, uVise: { value: 0 }, uCamProf: { value: 0 } }, vertexShader: SOMMET_PRISE, fragmentShader: couleurPrise(GLSL_BRUIT + HORS_DE_L_EAU, 1000) }));
-    const cm = p.fiche.e ? longueur(p.fiche) : 0, L = cm ? borne(.80 + cm / 100 * .97, 1.1, 2.4) : TAILLES[p.espece] || 1.2; o.scale.set(L, L, L * (f.g || f.s ? gabarit(f).large : 1)); g.computeBoundingBox(); const m = g.boundingBox; o.userData.long = L; o.userData.haut = m.max.y * L; o.userData.epais = m.max.z * o.scale.z; o.frustumCulled = false; o.visible = false; plateau.add(o); return o;
+    const L = (longueur(p.fiche) || TAILLES[p.espece] || 70) / 100 * GROSSI; o.scale.set(L, L, L * (f.g || f.s ? gabarit(f).large : 1)); g.computeBoundingBox(); const m = g.boundingBox; o.userData.long = L; o.userData.haut = m.max.y * L; o.userData.bas = -m.min.y * L; o.userData.epais = m.max.z * o.scale.z; o.frustumCulled = false; o.visible = false; plateau.add(o); return o;
   }
   const jeter = o => { if (!o) return; plateau.remove(o); o.geometry.dispose(); o.material.uniforms.uRobe.value.dispose(); o.material.dispose(); };
 
@@ -152,8 +154,8 @@ export function creerJeu({ scene, mat, GLSL, T, sol, postes, zoneCarnassier, ver
   function cadrerPrise(P, f, c, y) {
     const W = innerWidth, H = innerHeight, focale = H / 2 / Math.tan((P ? 54 : 48) * PI / 360), long = poisson ? poisson.userData.long : 1;      // mêmes ouvertures que maquette.js
     const fiche = $('prise'), large = P ? W : fiche.offsetWidth ? fiche.offsetLeft : W - min(440, W * .44) - max(16, W * .05), haut = P ? H - 44 - (fiche.offsetHeight || H * .48) : H - 36, dessus = P ? 56 : 48;
-    const D = max(1.5, (P ? .98 : 1.13) * long * focale / large + .3, 1.18 * focale / max(120, haut - dessus)), [a, b] = P ? [-.92, .39] : [-.88, .48], x0 = f, bas = T.lac + y + .02;
-    let h = T.lac + y + .6 + .16 * D; for (let s = .2; s <= 1; s += .1) { const m = enMaquette(x0 + a * D * s, c + b * D * s); h = max(h, bas + (sol(m.x, m.z) + .06 - bas) / s); }      // la berge ne doit pas cacher le poisson
+    const D = max(1.5, (P ? .98 : 1.13) * long * focale / large + .2 + long * .12, 1.18 * focale / max(120, haut - dessus)), [a, b] = P ? [-.92, .39] : [-.88, .48], x0 = f, bas = T.lac + y + .02;
+    let h = T.lac + y + .6 + .16 * D; for (const l of [-.42 * long, 0, .42 * long]) for (let s = .2; s < 1.01; s += .1) { const e = l * (1 - s), m = enMaquette(x0 + a * D * s - b * e, c + b * D * s + a * e); h = max(h, bas + (sol(m.x, m.z) + .06 - bas) / s); }      // la berge ne doit pas cacher le poisson
     const m = enMaquette(x0 + a * D, c + b * D), n = enMaquette(x0, c); h = max(h, sol(m.x, m.z) + .7); voulu.set(m.x, h, m.z);
     vue.lacetVoulu = Math.atan2(n.z - m.z, n.x - m.x) - Math.atan((large * (P ? .5 : .545) - W / 2) / focale); vue.tangageVoulu = Math.atan2(T.lac + y + .54 - h, D) + Math.atan(((haut + dessus) / 2 - H / 2) / focale);
   }
@@ -214,10 +216,12 @@ export function creerJeu({ scene, mat, GLSL, T, sol, postes, zoneCarnassier, ver
     // poisson : il jaillit, vole vers elle, puis elle le présente
     let accroche = flot;
     if (poisson && (etat === 'sortie' || etat === 'photo')) {
-      const l = poisson.userData.long, k = doux(t / 1.0); elle.corps.localToWorld(v.set(max(.20 + l * .035, .13 + (poisson.userData.epais || 0)), min(.17, .37 - (poisson.userData.haut || 0)), 0));      // assez en avant pour ne pas la traverser, assez bas pour voir son visage
+      const l = poisson.userData.long, k = doux(t / 1.0); elle.corps.localToWorld(v.set(max(.20 + l * .035, .13 + (poisson.userData.epais || 0)), max(min(.17, .37 - (poisson.userData.haut || 0)), (poisson.userData.bas || 0) - .37), 0));      // assez en avant pour ne pas la traverser, assez bas pour voir son visage
       plateau.worldToLocal(v);
       if (!fete) { const x = mele(F[0] + .3, v.x + .25, k), y = mele(-.25, v.y, k) + sin(k * PI) * .95, z = mele(F[1], v.z, k); poisson.position.set(x, y, z); poisson.rotation.set(0, PI, 0); poisson.rotation.z = -1.35 + .35 * sin(t * 22) + k * 1.2; accroche = w.set(x - l * .1, y + l * .42 * (1 - k), z); }
-      else { poisson.position.copy(v); poisson.rotation.set(0, lacet + PI / 2, sin(secousse * 9) * .05 * (etat === 'sortie' ? 1 : .4)); poisson.rotation.y = lacet - PI / 2; }
+      else {
+        let y = v.y; for (const q of [-.4, -.2, 0, .2, .4]) y = max(y, terre(v.x + sin(lacet) * q * l, v.z + cos(lacet) * q * l) + (poisson.userData.bas || 0) * (1 - 1.5 * Math.abs(q)) + .02);  // un très long poisson ne s'enfonce pas dans la berge
+        v.y = min(y, v.y + .3); poisson.position.copy(v); poisson.rotation.set(0, lacet + PI / 2, sin(secousse * 9) * .05 * (etat === 'sortie' ? 1 : .4)); poisson.rotation.y = lacet - PI / 2; }
     } else if (poisson) poisson.visible = false;
     fil.visible = !fete; if (!fete) {
       const y0 = accroche === flot ? flot.y + (dehors ? .38 : .08) : accroche.y, tendu = etat === 'touche' || etat === 'sortie' ? .02 : etat === 'attente' ? .28 : .12;
