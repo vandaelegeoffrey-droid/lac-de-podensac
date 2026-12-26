@@ -365,7 +365,7 @@ window.LAC_TEXTES = {
 "L'accueil": "Reception",
 "Au brasero de l'accueil": "At the reception brazier",
 "Préparation du matériel…": "Getting the tackle ready…",
-"Le jeu ne se charge pas pour le moment.": "The game cannot be loaded right now.",
+"La simulation ne se charge pas pour le moment.": "The simulation can't load right now.",
 "Suzanne prend sa canne à coup…": "Suzanne is getting her pole…",
 "Et hop, le bouchon à l'eau !": "And in goes the float!",
 "Surveillez le bouchon…": "Watch the float…",
