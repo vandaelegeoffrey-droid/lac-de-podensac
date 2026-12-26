@@ -52,7 +52,8 @@ const LacDB = {
 
   // Même principe pour le reste de la carte publique (js/carte-live.js), toujours sans donnée client :
   // camping-cars et tentes = dates { c: confirmées, p: en attente } ; canoë = nombre par date ; zone carnassier =
-  // une lettre par pêcheur (réservation confirmée ou en attente) et par date : b barque, f embarcation personnelle (float tube…), r du bord.
+  // une lettre par pêcheur (réservation confirmée ou en attente) et par date, les pêcheurs d'une même réservation
+  // groupés et séparés des autres par une virgule : b barque, f embarcation personnelle (float tube…), r du bord.
   computeAutres(reservations, datesDe) {
     const d = new Date(); d.setDate(d.getDate() - 1);
     const from = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
@@ -69,12 +70,12 @@ const LacDB = {
         if (r.type === 'canoe') dates.forEach(x => { out.canoe[x] = (out.canoe[x] || 0) + nb; });
         else if (carn) {                     // confirmées et en attente : Geoffrey veut voir chaque pêcheur prévu
           const lettre = { 'carnassier-proprio': 'f', 'carnassier-bord': 'r' }[r.activity] || 'b';
-          dates.forEach(x => { out.carnassier[x] = (out.carnassier[x] || '') + lettre.repeat(nb); });
+          dates.forEach(x => { (out.carnassier[x] ||= []).push(lettre.repeat(nb)); });
         }
       }
     });
     Object.values(out).forEach(o => { if (o.c) { o.c.sort(); o.p = o.p.filter(x => !o.c.includes(x)).sort(); } });
-    Object.keys(out.carnassier).forEach(x => { out.carnassier[x] = [...out.carnassier[x]].sort().join(''); });
+    Object.keys(out.carnassier).forEach(x => { out.carnassier[x] = out.carnassier[x].sort().join(','); });  // « bb,r » : une réservation de 2 en barque, 1 du bord
     ['canoe', 'carnassier'].forEach(k => { out[k] = Object.fromEntries(Object.entries(out[k]).sort()); });
     return out;
   },

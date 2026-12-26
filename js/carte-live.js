@@ -41,8 +41,10 @@
       etat: ds => (autres ? parDates(autres[`${type}-${n}`], ds) : 'inconnu'), lien: lien('emplacement-camping'),
     }));
     camping('campingcar', 'Camping-car', 'C'); camping('tente', 'Tente', 'T');
-    const pecheurs = [...((autres && autres.carnassier || {})[date] || '')];
-    L.push({ groupe: "Sur l'eau", cle: 'carnassier', nom: 'Zone carnassier', zone: ZONE_TOUTES_PECHES, partage: true, pecheurs,
+    const brut = (autres && autres.carnassier || {})[date] || '';
+    // « bb,r » = groupes (une réservation chacun) ; ancien format sans virgule = un pêcheur par lettre
+    const groupes = (brut.includes(',') ? brut.split(',') : [...brut]).filter(Boolean), pecheurs = groupes.join('').split('').filter(Boolean);
+    L.push({ groupe: "Sur l'eau", cle: 'carnassier', nom: 'Zone carnassier', zone: ZONE_TOUTES_PECHES, partage: true, pecheurs, groupes,
       texte: pecheurs.length ? pluriel(pecheurs.length, 'pêcheur') : null,
       info: [...Object.keys(EMBARCATIONS)].map(k => [pecheurs.filter(x => x === k).length, EMBARCATIONS[k]]).filter(x => x[0]).map(x => x.join(' ')).join(', ') || 'Les pêcheurs se partagent toute la zone',
       etat: () => (autres ? 'libre' : 'inconnu'), lien: lien('carnassier-bord') });
@@ -94,10 +96,12 @@
       if (r.zone) L.polygon(r.zone, { color: c, weight: 1.5, dashArray: r.partage ? '6 4' : null, fillOpacity: e === 'pris' ? .32 : .14 }).on('click', clic).addTo(calque);
       if (r.pos) L.marker(r.pos, { riseOnHover: true, title: `${r.nom} : ${libelle(r, e)}`, alt: r.nom,
         icon: L.divIcon({ className: 'live-pin-place', iconSize: [0, 0], html: `<span class="live-pin${r.petit ? ' live-pin--petit' : ''} est-${e}">${r.badge}</span>` }) }).on('click', clic).addTo(calque);
-      (r.pecheurs || []).forEach((k, i, tous) => {
-        const rang = tous.slice(0, i).filter(x => (x === 'r') === (k === 'r')).length, lieux = k === 'r' ? RIVE : PLACES;
-        if (rang < lieux.length) L.marker(lieux[rang], { title: `Un pêcheur ${EMBARCATIONS[k]}`, alt: `Un pêcheur ${EMBARCATIONS[k]}`,
-          icon: L.divIcon({ className: 'live-pin-place', iconSize: [0, 0], html: `<svg class="live-pecheur" viewBox="0 0 56 42" aria-hidden="true">${DESSINS[k]}</svg>` }) }).on('click', clic).addTo(calque);
+      (r.groupes || []).forEach((g, i, tous) => {          // une réservation = un seul endroit, ses pêcheurs côte à côte
+        const k = g[0], rang = tous.slice(0, i).filter(x => (x[0] === 'r') === (k === 'r')).length, lieux = k === 'r' ? RIVE : PLACES;
+        const titre = g.length > 1 ? `${g.length} pêcheurs ${EMBARCATIONS[k]}` : `Un pêcheur ${EMBARCATIONS[k]}`;
+        const html = [...g].map((x, j) => `<svg class="live-pecheur" style="--j:${j - (g.length - 1) / 2}" viewBox="0 0 56 42" aria-hidden="true">${DESSINS[x]}</svg>`).join('');
+        if (rang < lieux.length) L.marker(lieux[rang], { title: titre, alt: titre,
+          icon: L.divIcon({ className: 'live-pin-place', iconSize: [0, 0], html }) }).on('click', clic).addTo(calque);
       });
     });
   }
