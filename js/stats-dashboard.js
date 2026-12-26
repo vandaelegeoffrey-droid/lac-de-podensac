@@ -191,6 +191,7 @@ function renderCalendar() {
     <div class="cal-kpi" data-tip="${escHtml(`Prestations ${eurRound(ca)} − déjà payé par carte cadeau ${eurRound(partCarte)} + cartes vendues ${eurRound(caCartes)}. Chaque euro n'est compté qu'une fois.`)}"><b>${eurRound(caTotal)}</b><span>🧾 CA total du mois</span></div>
     <div class="cal-kpi"><b>${nb}</b><span>réservation${nb > 1 ? 's' : ''}</span></div>
     <div class="cal-kpi"><b>${nb ? eurRound(ca / nb) : '—'}</b><span>panier moyen</span></div>
+    <div class="cal-kpi" data-tip="Postes 1 à 6, emplacements camping-car et tente réservés ÷ places disponibles sur le mois"><b>${(() => { if (!occIndex) buildOccIndex(); return pctTxt(occRange(days.map(d => d.iso), 'all').rate); })()}</b><span>📅 taux de réservation</span></div>
     <div class="cal-kpi"><b>${nuitees}</b><span>nuitée${nuitees > 1 ? 's' : ''} occupée${nuitees > 1 ? 's' : ''}</span></div>
     <div class="cal-kpi"><b>${actifs}/${days.length}</b><span>jours avec du monde</span></div>
     <div class="cal-kpi"><b>${best ? parseInt(best.iso.slice(8)) + ' ' + MOIS_COURT[m].toLowerCase() : '—'}</b><span>meilleur jour${best ? ' (' + eurRound(best.ca) + ')' : ''}</span></div>
@@ -207,6 +208,7 @@ function renderCalendar() {
     const n = d.arrivals.length;
     const tip = `<b>${JOURS_COURT[dow]} ${i + 1} ${MOIS_COURT[m].toLowerCase()}</b><br>${n} réservation${n > 1 ? 's' : ''} · ${eur(d.ca)}`
       + (d.nights.length ? `<br>🌙 ${d.nights.length} nuitée${d.nights.length > 1 ? 's' : ''}` : '')
+      + (() => { if (!occIndex) buildOccIndex(); const o = occDay(d.iso, 'all'); return `<br>📅 ${o.used} / ${o.cap} places réservées (${pctTxt(o.used / o.cap)})`; })()
       + d.arrivals.slice(0, 6).map(r => `<br>· ${escHtml(clientName(r))} — ${CAT_SHORT[resCategory(r)] || r.type}`).join('')
       + (n > 6 ? `<br>… et ${n - 6} autre(s)` : '')
       + d.cartes.map(c => `<br>🎁 Carte ${escHtml(c.code)} vendue : ${eur(c.montant)}`).join('');
@@ -348,6 +350,8 @@ function renderCumulChart() {
 
 function renderDashboard() {
   window._dashLists = {}; dashSeq = 0;
+  occIndex = null;
+  if (typeof renderOccupation === 'function') renderOccupation();
   const y = selectedYear;
   const now = new Date();
   const isCurrent = y === now.getFullYear();
@@ -507,3 +511,190 @@ window.addEventListener('resize', () => {
     if (box && box.clientWidth && box.clientWidth !== _cumulW && allReservations.length) { _cumulW = box.clientWidth; renderCumulChart(); }
   }, 200);
 });
+
+// ══════════════════════════════════════════
+//  TAUX DE RÉSERVATION (occupation)
+// ══════════════════════════════════════════
+// Pour chaque jour : nombre de postes / emplacements occupés ÷ nombre disponible.
+// Un séjour avec nuitées occupe sa place chaque nuit (du jour d'arrivée à la veille
+// du départ) ; une activité à la journée occupe sa place le jour même.
+// Réservations confirmées et en attente comptées, annulées exclues.
+const OCC_CATS = {
+  peche: { label: '🎣 Postes de pêche', short: 'Postes 1 à 6', cap: 6,
+    match: r => r.type === 'peche' && !isCarnassier(r) && +r.posteId >= 1 && +r.posteId <= 6, unit: r => 'p' + r.posteId },
+  campingcar: { label: '🚐 Camping-car', short: '', cap: 10,
+    match: r => r.type === 'campingcar', unit: r => r.emplacement ? 'e' + r.emplacement : 'r' + r.id },
+  tente: { label: '⛺ Tente', short: '', cap: 5,
+    match: r => r.type === 'tente', unit: r => r.emplacement ? 'e' + r.emplacement : 'r' + r.id },
+};
+if (window.EMPLACEMENTS) {
+  OCC_CATS.campingcar.cap = Object.keys(EMPLACEMENTS.campingcar || {}).length || 10;
+  OCC_CATS.tente.cap = Object.keys(EMPLACEMENTS.tente || {}).length || 5;
+}
+OCC_CATS.campingcar.short = OCC_CATS.campingcar.cap + ' emplacements';
+OCC_CATS.tente.short = OCC_CATS.tente.cap + ' emplacements';
+const OCC_ALL_CAP = () => Object.values(OCC_CATS).reduce((s, c) => s + c.cap, 0);
+let occCat = 'all', occView = 'mois';
+let occIndex = null; // { iso: { cat: Set(unités) } }
+
+function buildOccIndex() {
+  occIndex = {};
+  activeRes().forEach(r => {
+    const cat = Object.keys(OCC_CATS).find(k => OCC_CATS[k].match(r));
+    if (!cat) return;
+    const unit = OCC_CATS[cat].unit(r);
+    const n = nightsOf(r);
+    const s = startOf(r);
+    for (let i = 0; i < Math.max(1, n); i++) {
+      const iso = i ? addDays(s, i) : s;
+      const d = (occIndex[iso] = occIndex[iso] || {});
+      (d[cat] = d[cat] || new Set()).add(unit);
+    }
+  });
+}
+// Unités occupées ce jour-là (plafonnées à la capacité), et capacité
+function occDay(iso, cat) {
+  const d = occIndex[iso] || {};
+  const cats = cat === 'all' ? Object.keys(OCC_CATS) : [cat];
+  let used = 0, cap = 0;
+  cats.forEach(k => { used += Math.min(d[k] ? d[k].size : 0, OCC_CATS[k].cap); cap += OCC_CATS[k].cap; });
+  return { used, cap };
+}
+function occRange(isoList, cat) {
+  let used = 0, cap = 0;
+  isoList.forEach(iso => { const o = occDay(iso, cat); used += o.used; cap += o.cap; });
+  return { used, cap, rate: cap ? used / cap : 0 };
+}
+function daysOfMonth(y, m) { const n = new Date(y, m + 1, 0).getDate(); return Array.from({ length: n }, (_, i) => `${y}-${pad2(m + 1)}-${pad2(i + 1)}`); }
+function daysOfYear(y) { let out = []; for (let m = 0; m < 12; m++) out = out.concat(daysOfMonth(y, m)); return out; }
+function pctTxt(rate) { const p = rate * 100; return (p > 0 && p < 1 ? p.toFixed(1).replace('.', ',') : Math.round(p)) + ' %'; }
+function occLvl(rate) { return rate <= 0 ? 0 : rate < 0.25 ? 1 : rate < 0.5 ? 2 : rate < 0.75 ? 3 : 4; }
+
+window.setOccCat = function (c) { occCat = c; renderOccupation(); };
+window.setOccView = function (v) { occView = v; renderOccupation(); };
+
+function renderOccupation() {
+  const box = document.getElementById('occ-content');
+  if (!box) return;
+  if (!occIndex) buildOccIndex();
+  const y = selectedYear;
+  const yearDays = daysOfYear(y);
+  const today = todayIso();
+  const catLabel = occCat === 'all' ? 'Toutes les places' : OCC_CATS[occCat].label;
+  const unitWord = occCat === 'peche' ? 'postes' : occCat === 'all' ? 'places' : 'emplacements';
+
+  // Tuiles : taux de l'année par catégorie (cliquables pour filtrer)
+  const tiles = [['all', '📊 Global', `${OCC_ALL_CAP()} places`]].concat(Object.entries(OCC_CATS).map(([k, c]) => [k, c.label, c.short]))
+    .map(([k, lab, sub]) => {
+      const o = occRange(yearDays, k);
+      const past = occRange(yearDays.filter(d => d <= today), k);
+      return `<button class="occ-tile${occCat === k ? ' active' : ''}" onclick="setOccCat('${k}')"
+        data-tip="${escHtml(`<b>${lab} — ${y}</b><br>${vfmt(o.used)} jours-${k === 'peche' ? 'postes' : 'places'} réservés sur ${vfmt(o.cap)} possibles`
+          + (y === new Date().getFullYear() ? `<br>Jusqu'à aujourd'hui : ${pctTxt(past.rate)}` : ''))}">
+        <b>${pctTxt(o.rate)}</b><span>${lab}</span><small>${sub}</small></button>`;
+    }).join('');
+
+  const views = [['jour', 'Jour'], ['semaine', 'Semaine'], ['mois', 'Mois'], ['annee', 'Année']]
+    .map(([v, l]) => `<button class="year-btn${occView === v ? ' active' : ''}" onclick="setOccView('${v}')">${l}</button>`).join('');
+
+  let chart = '';
+  if (occView === 'jour') {
+    // Grille : une ligne par mois, une case par jour
+    chart = `<div class="occ-days">${Array.from({ length: 12 }, (_, m) => {
+      const ds = daysOfMonth(y, m);
+      return `<div class="occ-drow"><div class="occ-dlab">${MOIS_COURT[m]}</div>${ds.map(iso => {
+        const o = occDay(iso, occCat);
+        const r = o.cap ? o.used / o.cap : 0;
+        const dow = (new Date(iso + 'T12:00:00').getDay() + 6) % 7;
+        return `<div class="occ-cell lvl-${occLvl(r)}${iso === today ? ' today' : ''}" onclick="openCalendar(${y}, ${m})"
+          data-tip="${escHtml(`<b>${JOURS_COURT[dow]} ${parseInt(iso.slice(8))} ${MOIS_COURT[m].toLowerCase()}</b><br>${pctTxt(r)} — ${o.used} / ${o.cap} ${unitWord}`)}"></div>`;
+      }).join('')}</div>`;
+    }).join('')}
+    <div class="occ-daxis"><span></span>${Array.from({ length: 31 }, (_, i) => `<span>${(i + 1) % 5 === 0 || i === 0 ? i + 1 : ''}</span>`).join('')}</div></div>
+    <div class="cal-foot" style="justify-content:flex-start"><span class="cal-scale">Taux : 0 % <i style="background:var(--bg)"></i><i style="background:#e1f1ed"></i><i style="background:#bfe0d8"></i><i style="background:#8cc6b9"></i><i style="background:#3d8a80"></i> 100 %</span><span>· touchez un jour pour ouvrir le mois</span></div>`;
+  } else {
+    let rows = [];
+    if (occView === 'mois') {
+      rows = Array.from({ length: 12 }, (_, m) => ({ lab: MOIS_COURT[m], full: `${MOIS_LONG[m]} ${y}`, o: occRange(daysOfMonth(y, m), occCat), m,
+        prev: occRange(daysOfMonth(y - 1, m), occCat) }));
+    } else if (occView === 'semaine') {
+      // Semaines du lundi au dimanche qui commencent dans l'année
+      const d = new Date(y, 0, 1, 12); while (d.getDay() !== 1) d.setDate(d.getDate() + 1);
+      let w = 1;
+      while (d.getFullYear() === y) {
+        const ds = Array.from({ length: 7 }, (_, i) => addDays(isoOf(d), i));
+        rows.push({ lab: w % 4 === 1 ? 'S' + w : '', full: `Semaine ${w} (du ${d.getDate()} ${MOIS_COURT[d.getMonth()].toLowerCase()})`, o: occRange(ds, occCat), m: d.getMonth() });
+        d.setDate(d.getDate() + 7); w++;
+      }
+    } else {
+      const years = [...new Set(allReservations.map(getYear).filter(Boolean))].sort();
+      rows = years.map(yy => ({ lab: String(yy), full: String(yy), o: occRange(daysOfYear(yy), occCat), yy }));
+    }
+    const top = Math.max(0.1, Math.ceil(Math.max(...rows.map(r => Math.max(r.o.rate, r.prev ? r.prev.rate : 0))) * 10) / 10);
+    chart = `<div class="occ-scale">Échelle : 0 à ${Math.round(top * 100)} %</div><div class="occ-bars${occView === 'semaine' ? ' dense' : ''}">${rows.map(r => {
+      const evo = r.prev && r.prev.cap && r.prev.used ? Math.round((r.o.rate - r.prev.rate) * 100) : null;
+      const tip = `<b>${r.full}</b><br>${pctTxt(r.o.rate)} — ${vfmt(r.o.used)} jours-${unitWord} sur ${vfmt(r.o.cap)}`
+        + (r.prev ? `<br>${y - 1} : ${pctTxt(r.prev.rate)}${evo != null ? ` <b class="${evo >= 0 ? 'up' : 'down'}">(${evo >= 0 ? '+' : ''}${evo} pts)</b>` : ''}` : '')
+        + (r.m != null ? '<br><i>Touchez pour le calendrier</i>' : '');
+      const click = r.m != null ? `onclick="openCalendar(${y}, ${r.m})"` : r.yy ? `onclick="selectYear(${r.yy})"` : '';
+      return `<div class="occ-col" ${click} data-tip="${escHtml(tip)}">
+        ${occView !== 'semaine' ? `<div class="vb-val">${pctTxt(r.o.rate)}</div>` : ''}
+        <div class="vb-track">${r.prev ? `<div class="occ-prev" style="height:${Math.min(100, r.prev.rate / top * 100)}%"></div>` : ''}<div class="vb-fill" style="height:${Math.min(100, r.o.rate / top * 100)}%"></div></div>
+        <div class="vb-label">${r.lab}</div></div>`;
+    }).join('')}</div>
+    ${occView === 'mois' ? `<div class="viz-legend"><span><i class="sw cur" style="height:8px"></i>${y}</span><span><i class="sw prev" style="height:8px"></i>${y - 1}</span></div>` : ''}`;
+  }
+
+  // Jours de la semaine (taux moyen sur l'année)
+  const dowR = JOURS_COURT.map((_, i) => occRange(yearDays.filter(d => (new Date(d + 'T12:00:00').getDay() + 6) % 7 === i), occCat).rate);
+  const maxDow = Math.max(...dowR, 0.0001);
+
+  box.innerHTML = `
+    <div class="occ-tiles">${tiles}</div>
+    <div class="viz-grid">
+      <div class="viz-card wide">
+        <div class="occ-head"><h4>📅 Taux de réservation — ${escHtml(catLabel)} — ${y}</h4><div class="occ-views">${views}</div></div>
+        <div class="viz-help">Part des ${unitWord} ${unitWord === 'places' ? 'réservées sur celles' : 'réservés sur ceux'} disponibles. Les jours à venir comptent ce qui est déjà réservé.</div>
+        ${chart}
+      </div>
+      <div class="viz-card">
+        <h4>📆 Selon le jour de la semaine</h4>
+        <div class="viz-help">Taux moyen ${y} : les jours qui se remplissent et ceux à promouvoir.</div>
+        <div class="vb-wrap" style="height:170px">${dowR.map((r, i) => `<div class="vb-col" data-tip="<b>${JOURS_COURT[i]}</b><br>${pctTxt(r)} en moyenne">
+          <div class="vb-val">${pctTxt(r)}</div><div class="vb-track"><div class="vb-fill${i >= 5 ? ' we' : ''}" style="height:${r / maxDow * 100}%"></div></div>
+          <div class="vb-label">${JOURS_COURT[i]}</div></div>`).join('')}</div>
+      </div>
+      <div class="viz-card">
+        <h4>🏆 Les places les plus réservées</h4>
+        <div class="viz-help">Jours réservés en ${y}, par poste ou emplacement.</div>
+        ${occUnitsHtml(y)}
+      </div>
+    </div>`;
+}
+function vfmt(n) { return Math.round(n).toLocaleString('fr-FR'); }
+
+function occUnitsHtml(y) {
+  const prefix = y + '-';
+  const counts = {};
+  Object.entries(occIndex).forEach(([iso, d]) => {
+    if (!iso.startsWith(prefix)) return;
+    Object.entries(d).forEach(([cat, set]) => {
+      if (occCat !== 'all' && occCat !== cat) return;
+      set.forEach(u => {
+        if (u.startsWith('r')) u = '?';
+        const k = cat + '|' + u;
+        counts[k] = (counts[k] || 0) + 1;
+      });
+    });
+  });
+  const nDays = daysOfYear(y).length;
+  const postes = typeof POSTES !== 'undefined' ? POSTES : [];
+  const rows = Object.entries(counts).sort((a, b) => b[1] - a[1]).slice(0, 12).map(([k, v]) => {
+    const [cat, u] = k.split('|');
+    let lab;
+    if (cat === 'peche') { const p = postes.find(x => 'p' + x.id === u); lab = p ? `🎣 ${p.nom}` : `🎣 Poste ${u.slice(1)}`; }
+    else lab = `${cat === 'tente' ? '⛺ Tente' : '🚐 Camping-car'} ${u === '?' ? '(non attribué)' : u.slice(1)}`;
+    return { label: escHtml(lab), value: v, text: `${v} j`, sub: u === '?' ? '' : pctTxt(v / nDays) };
+  });
+  return hbars(rows, { noDrill: true, empty: `Aucune réservation de place en ${y}.` });
+}

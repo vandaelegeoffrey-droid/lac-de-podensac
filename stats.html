@@ -300,6 +300,32 @@
     .v-htrack { flex: 1; display: flex; align-items: flex-end; }
     .v-hbar { width: 100%; background: var(--primary); border-radius: 3px 3px 0 0; }
 
+    /* TAUX DE RÉSERVATION */
+    .occ-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 12px; margin-bottom: 16px; }
+    .occ-tile { text-align: left; background: var(--white); border: 2px solid transparent; border-radius: 14px; box-shadow: var(--shadow); padding: 14px 16px; cursor: pointer; font-family: inherit; }
+    .occ-tile.active { border-color: var(--primary); }
+    .occ-tile b { display: block; font-size: 1.7rem; font-weight: 900; color: var(--primary-dark); line-height: 1; }
+    .occ-tile span { display: block; font-size: 0.78rem; font-weight: 700; color: #1a2b29; margin-top: 6px; }
+    .occ-tile small { font-size: 0.7rem; color: var(--gray); }
+    .occ-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .occ-views { display: flex; gap: 6px; flex-wrap: wrap; }
+    .occ-views .year-btn { padding: 4px 12px; font-size: 0.78rem; }
+    .occ-bars { display: flex; gap: 6px; align-items: flex-end; height: 220px; }
+    .occ-bars.dense { gap: 2px; }
+    .occ-col { flex: 1; min-width: 0; height: 100%; display: flex; flex-direction: column; align-items: center; border-radius: 6px; cursor: pointer; }
+    .occ-col:hover { background: var(--bg); }
+    .occ-col .vb-track { width: 70%; position: relative; }
+    .occ-bars.dense .occ-col .vb-track { width: 100%; }
+    .occ-prev { position: absolute; left: -3px; right: -3px; bottom: 0; border-top: 3px solid #9aa8a6; }
+    .occ-scale { font-size: 0.68rem; color: var(--gray); text-align: right; margin-bottom: 2px; }
+    .occ-days { overflow-x: auto; }
+    .occ-drow, .occ-daxis { display: grid; grid-template-columns: 34px repeat(31, minmax(10px, 1fr)); gap: 2px; margin-bottom: 2px; min-width: 420px; }
+    .occ-dlab { font-size: 0.7rem; font-weight: 700; color: var(--gray); align-self: center; }
+    .occ-cell { height: 18px; border-radius: 3px; background: var(--bg); cursor: pointer; }
+    .occ-cell.lvl-1 { background: #e1f1ed; } .occ-cell.lvl-2 { background: #bfe0d8; } .occ-cell.lvl-3 { background: #8cc6b9; } .occ-cell.lvl-4 { background: #3d8a80; }
+    .occ-cell.today { outline: 2px solid var(--accent); }
+    .occ-daxis span { font-size: 0.6rem; color: var(--gray); text-align: center; }
+
     /* GRAPHIQUES DE PILOTAGE */
     .viz-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 16px; margin-bottom: 24px; }
     .viz-card { background: var(--white); border-radius: 14px; box-shadow: var(--shadow); padding: 16px 18px; min-width: 0; }
@@ -447,6 +473,9 @@
   <div class="kpi-grid" id="kpi-grid"></div>
   <div class="section-title">CA par mois <span style="text-transform:none;font-weight:600;color:var(--gray);letter-spacing:0">· touchez un mois pour l'ouvrir en calendrier</span></div>
   <div class="month-bars" id="month-bars"></div>
+
+  <div class="section-title">Taux de réservation <span style="text-transform:none;font-weight:600;color:var(--gray);letter-spacing:0">· part des postes et emplacements réservés</span></div>
+  <div id="occ-content"></div>
 
   <div class="section-title">Pilotage</div>
   <div class="viz-grid">
