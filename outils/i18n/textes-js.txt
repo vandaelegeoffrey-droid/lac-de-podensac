@@ -149,6 +149,9 @@ Les pêcheurs se partagent toute la zone
 Un pêcheur en barque
 Un pêcheur en float tube ou embarcation personnelle
 Un pêcheur du bord
+{} pêcheurs en barque
+{} pêcheurs en float tube ou embarcation personnelle
+{} pêcheurs du bord
 Libre
 Occupé
 Encore de la place

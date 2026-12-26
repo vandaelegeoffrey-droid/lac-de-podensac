@@ -18,8 +18,8 @@
 .live-pin.est-libre, .live i.est-libre { background: var(--libre); } .live-pin.est-attente, .live i.est-attente { background: var(--attente); }
 .live-pin.est-pris, .live i.est-pris { background: var(--pris); } .live-pin.est-inconnu, .live i.est-inconnu { background: var(--inconnu); }
 /* Un pêcheur sur l'eau : petit balancement, comme une embarcation */
-.live-pecheur { position: absolute; width: 58px; height: 44px; margin: -30px 0 0 -26px; filter: drop-shadow(0 2px 2px rgba(0,0,0,0.5)); transform-origin: 40% 85%; animation: live-flotte 3.6s ease-in-out infinite alternate; }
-.live__carte--loin .live-pecheur { width: 40px; height: 30px; margin: -21px 0 0 -18px; }
+.live-pecheur { position: absolute; width: 29px; height: 22px; margin: -15px 0 0 -13px; translate: calc(var(--j, 0) * 15px) 0; filter: drop-shadow(0 2px 2px rgba(0,0,0,0.5)); transform-origin: 40% 85%; animation: live-flotte 3.6s ease-in-out infinite alternate; }
+.live__carte--loin .live-pecheur { width: 20px; height: 15px; margin: -10px 0 0 -9px; translate: calc(var(--j, 0) * 10px) 0; }
 @keyframes live-flotte { from { transform: rotate(-3deg); } to { transform: rotate(3deg) translateY(1px); } }
 @media (prefers-reduced-motion: reduce) { .live-pecheur { animation: none; } }
 .live__detail { position: absolute; z-index: 2; top: 14px; right: 14px; width: 300px; padding: 18px 20px 20px; border-radius: 16px; background: var(--white); color: var(--dark); box-shadow: 0 10px 34px rgba(0,0,0,0.3); }
