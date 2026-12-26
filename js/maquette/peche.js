@@ -25,7 +25,7 @@ const AUTRES = [['koi', 'galerie/carpe-koi-orange'], ['silure', 'galerie/silure'
 const contient = (pts, x, z) => pts.reduce((c, a, i) => { const b = pts[(i + 1) % pts.length]; return (a.z > z) !== (b.z > z) && x < (b.x - a.x) * (z - a.z) / (b.z - a.z) + a.x ? !c : c; }, false);
 
 /** Longueur dans le jeu (en mètres, grossie exprès : Geoffrey trouvait les poissons trop petits) quand la taille de la prise n'est pas connue. */
-const TAILLES = { koi: .88, brochet: .98, sandre: .84, perche: .56, bass: .72, silure: 1.3, baeri: 1.12, noir: 1.12 };
+const TAILLES = { koi: 1.6, brochet: 1.85, sandre: 1.6, perche: 1.15, bass: 1.35, silure: 2.4, baeri: 2.05, noir: 2.05 };
 
 /** Les postes 7 à 10 partagent la zone carnassier. */
 const memeZone = (a, b) => a === b || (a > 6 && b > 6);
@@ -71,7 +71,7 @@ export function creerJeu({ scene, mat, GLSL, T, sol, postes, zoneCarnassier, ver
     const source = fabriquerPrise(forme), g = new BufferGeometry();      // la visite sous l'eau a sa propre copie de three : on recopie la forme dans la nôtre
     for (const [nom, a] of Object.entries(source.attributes)) g.setAttribute(nom, new BufferAttribute(a.array, a.itemSize)); g.setIndex(new BufferAttribute(source.index.array, 1));
     const o = new Mesh(g, mat({ defines: reglages(p.espece), uniforms: { uRobe: { value: robe }, uGain: { value: (forme.gain || 1) * 1.3 }, uNage: { value: nage }, uVise: { value: 0 }, uCamProf: { value: 0 } }, vertexShader: SOMMET_PRISE, fragmentShader: couleurPrise(GLSL_BRUIT + HORS_DE_L_EAU, 1000) }));
-    const cm = p.fiche.e ? longueur(p.fiche) : 0, L = cm ? borne(.34 + cm / 100 * .70, .54, 1.3) : TAILLES[p.espece] || .5; o.scale.set(L, L, L * (f.g || f.s ? gabarit(f).large : 1)); o.userData.long = L; o.frustumCulled = false; o.visible = false; plateau.add(o); return o;
+    const cm = p.fiche.e ? longueur(p.fiche) : 0, L = cm ? borne(.80 + cm / 100 * .97, 1.1, 2.4) : TAILLES[p.espece] || 1.2; o.scale.set(L, L, L * (f.g || f.s ? gabarit(f).large : 1)); g.computeBoundingBox(); const m = g.boundingBox; o.userData.long = L; o.userData.haut = m.max.y * L; o.userData.epais = m.max.z * o.scale.z; o.frustumCulled = false; o.visible = false; plateau.add(o); return o;
   }
   const jeter = o => { if (!o) return; plateau.remove(o); o.geometry.dispose(); o.material.uniforms.uRobe.value.dispose(); o.material.dispose(); };
 
@@ -142,11 +142,20 @@ export function creerJeu({ scene, mat, GLSL, T, sol, postes, zoneCarnassier, ver
   /** Caméra : derrière elle pendant la pêche, tout près quand elle montre sa prise. */
   function cadrer(net) {
     const P = PORTRAIT(), pres = etat === 'photo' || (etat === 'sortie' && t > 1), { f, c, y } = place, sien = terre(elle.racine.position.x, c);
-    const r = 1 + max(0, (poisson ? poisson.userData.long : 0) - .8) * (P ? .5 : .75);      // un peu de recul pour les très grands poissons
-    const libre = P && etat === 'photo' ? borne(1 - (60 + innerHeight - $('prise').offsetHeight - 44) / innerHeight, 0, .7) : .4;      // sur téléphone, elle et son poisson restent au-dessus de la fiche
-    const o = pres ? (P ? [f - 2.35 * r, c + 1.0 * r, y + 1.0] : [f - 1.75 * r, c + .95 * r, y + .85]) : (P ? [f - 2.9, c + 1.05, y + (poste.ponton ? 1.95 : 1.65)] : [f - 2.5, c + 1.4, y + (poste.ponton ? 1.7 : 1.38)]), debut = etat === 'bonjour' || etat === 'marche', q = debut ? [elle.racine.position.x + (P ? .1 : .3), c + (P ? 0 : .25), sien + (P ? .3 : .52)] : pres ? (P ? [f, c - .02, y + .45 - 1.27 * libre * r] : [f, c + .52, y + .62]) : [f + (P ? 1.5 : 1.2), c + (P ? .22 : .35), y + (P ? .1 : .22)];
+    if (pres) { cadrerPrise(P, f, c, y); if (net) poserVue(); return; }
+    const o = P ? [f - 2.9, c + 1.05, y + (poste.ponton ? 1.95 : 1.65)] : [f - 2.5, c + 1.4, y + (poste.ponton ? 1.7 : 1.38)], debut = etat === 'bonjour' || etat === 'marche', q = debut ? [elle.racine.position.x + (P ? .1 : .3), c + (P ? 0 : .25), sien + (P ? .3 : .52)] : [f + (P ? 1.5 : 1.2), c + (P ? .22 : .35), y + (P ? .1 : .22)];
     const m = enMaquette(o[0], o[1]), n = enMaquette(q[0], q[1]), h = max(T.lac + o[2], sol(m.x, m.z) + .7); voulu.set(m.x, h, m.z);
-    vue.lacetVoulu = Math.atan2(n.z - m.z, n.x - m.x); vue.tangageVoulu = Math.atan2(T.lac + q[2] - h, hypot(n.x - m.x, n.z - m.z)); if (net) { vue.oeil.copy(voulu); vue.lacet = vue.lacetVoulu; vue.tangage = vue.tangageVoulu; }
+    vue.lacetVoulu = Math.atan2(n.z - m.z, n.x - m.x); vue.tangageVoulu = Math.atan2(T.lac + q[2] - h, hypot(n.x - m.x, n.z - m.z)); if (net) poserVue();
+  }
+  const poserVue = () => { vue.oeil.copy(voulu); vue.lacet = vue.lacetVoulu; vue.tangage = vue.tangageVoulu; };
+  /** Au plus près : elle et son poisson remplissent la place laissée libre par la fiche, quelle que soit la taille du poisson. */
+  function cadrerPrise(P, f, c, y) {
+    const W = innerWidth, H = innerHeight, focale = H / 2 / Math.tan((P ? 54 : 48) * PI / 360), long = poisson ? poisson.userData.long : 1;      // mêmes ouvertures que maquette.js
+    const fiche = $('prise'), large = P ? W : fiche.offsetWidth ? fiche.offsetLeft : W - min(440, W * .44) - max(16, W * .05), haut = P ? H - 44 - (fiche.offsetHeight || H * .48) : H - 36, dessus = P ? 56 : 48;
+    const D = max(1.5, (P ? .98 : 1.13) * long * focale / large + .3, 1.18 * focale / max(120, haut - dessus)), [a, b] = P ? [-.92, .39] : [-.88, .48], x0 = f, bas = T.lac + y + .02;
+    let h = T.lac + y + .6 + .16 * D; for (let s = .2; s <= 1; s += .1) { const m = enMaquette(x0 + a * D * s, c + b * D * s); h = max(h, bas + (sol(m.x, m.z) + .06 - bas) / s); }      // la berge ne doit pas cacher le poisson
+    const m = enMaquette(x0 + a * D, c + b * D), n = enMaquette(x0, c); h = max(h, sol(m.x, m.z) + .7); voulu.set(m.x, h, m.z);
+    vue.lacetVoulu = Math.atan2(n.z - m.z, n.x - m.x) - Math.atan((large * (P ? .5 : .545) - W / 2) / focale); vue.tangageVoulu = Math.atan2(T.lac + y + .54 - h, D) + Math.atan(((haut + dessus) / 2 - H / 2) / focale);
   }
   const versCamera = () => { const m = v.copy(vue.oeil); plateau.worldToLocal(m); return Math.atan2(-(m.z - elle.racine.position.z), m.x - elle.racine.position.x); };      // angle pour qu'elle se tourne vers nous
 
@@ -205,7 +214,8 @@ export function creerJeu({ scene, mat, GLSL, T, sol, postes, zoneCarnassier, ver
     // poisson : il jaillit, vole vers elle, puis elle le présente
     let accroche = flot;
     if (poisson && (etat === 'sortie' || etat === 'photo')) {
-      const l = poisson.userData.long, k = doux(t / 1.0); elle.corps.localToWorld(v.set(.20 + l * .035, .135, 0)); plateau.worldToLocal(v);
+      const l = poisson.userData.long, k = doux(t / 1.0); elle.corps.localToWorld(v.set(max(.20 + l * .035, .13 + (poisson.userData.epais || 0)), min(.17, .37 - (poisson.userData.haut || 0)), 0));      // assez en avant pour ne pas la traverser, assez bas pour voir son visage
+      plateau.worldToLocal(v);
       if (!fete) { const x = mele(F[0] + .3, v.x + .25, k), y = mele(-.25, v.y, k) + sin(k * PI) * .95, z = mele(F[1], v.z, k); poisson.position.set(x, y, z); poisson.rotation.set(0, PI, 0); poisson.rotation.z = -1.35 + .35 * sin(t * 22) + k * 1.2; accroche = w.set(x - l * .1, y + l * .42 * (1 - k), z); }
       else { poisson.position.copy(v); poisson.rotation.set(0, lacet + PI / 2, sin(secousse * 9) * .05 * (etat === 'sortie' ? 1 : .4)); poisson.rotation.y = lacet - PI / 2; }
     } else if (poisson) poisson.visible = false;
