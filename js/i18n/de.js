@@ -379,5 +379,6 @@ window.LAC_TEXTES = {
 "Une vraie prise du lac": "Ein echter Fang aus dem See",
 "Pas encore de prise dans cette zone : en voici une du lac": "Noch kein Fang in diesem Bereich: hier einer aus dem See",
 "Premier poisson !": "Erster Fisch!",
-"{} poissons attrapés": "{} Fische gefangen"
+"{} poissons attrapés": "{} Fische gefangen",
+"Message": "Nachricht"
 };

@@ -29,6 +29,7 @@ export const PRISES = [
   { id: 6, nom: 'Esturgeon', espece: 'baeri' },
   { id: 17, nom: 'Carpe miroir', espece: 'miroir' },
   { id: 24, nom: 'Carpe miroir linéaire', espece: 'lineaire', cm: 70, kg: 5, date: '2026-08-12', poste: 2, pecheur: 'Wilfried Dubourdieu' },
+  { id: 25, nom: 'Carpe miroir', espece: 'miroir', cm: 75, kg: 6, poste: 1, pecheur: 'Eric le juste', mot: 'Ceci est une blague' },
 ];
 
 /** Grossissement des poissons sous l'eau : une carpe de 80 cm mesure 1,5 unité, comme les autres habitants. */
