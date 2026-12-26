@@ -34,7 +34,7 @@ const champsAdmin = f => ({
   ...(Array.isArray(f.s) && f.s.some(v => v !== 1) ? { s: REGLAGES.map((r, i) => nombre(f.s[i], r.min, r.max, 1)) } : {}),
   ...(f.l > 0 && f.l < 100 ? { l: Math.round(f.l) } : {}),       // poste choisi dans l'admin : remplace l'endroit donné
 });
-const jour = d => (/^20\d\d-\d\d-\d\d$/.test(d) ? d : '');
+const jour = d => (/^20\d\d-\d\d(-\d\d)?$/.test(d) ? d : '');
 
 /** Corrections d'un poisson de prises.js, au même format que les fiches des clients. `c` : caché. */
 export function nettoyerFiche(f) {
