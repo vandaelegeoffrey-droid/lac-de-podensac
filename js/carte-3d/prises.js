@@ -5,7 +5,7 @@
 // N'écrire que ce qui est confirmé. Champs facultatifs, absents de la fiche s'ils manquent :
 //   cm       longueur en centimètres (donne aussi la taille du poisson en 3D)
 //   kg       poids
-//   date     'AAAA-MM-JJ' ou texte libre (« août 2025 »)
+//   date     'AAAA-MM-JJ', ou 'AAAA-MM' si le jour n'est pas connu
 //   poste    numéro du poste (js/postes.js) : le poisson nage alors devant ce poste
 //   lieu     texte libre, si ce n'est pas un poste
 //   pecheur  prénom ou nom à afficher
@@ -14,7 +14,7 @@
 export const PRISES = [
   { id: 16, nom: 'Carpe miroir linéaire', espece: 'lineaire' },
   { id: 20, nom: 'Esturgeon noir', espece: 'noir' },
-  { id: 3, nom: 'Carpe commune', espece: 'commune', date: '2026-09-11' },
+  { id: 3, nom: 'Carpe commune', espece: 'commune', cm: 80, kg: 6, date: '2025-09', poste: 2, pecheur: 'Jérome Ribereau' },
   { id: 2, nom: 'Brochet', espece: 'brochet' },
   { id: 5, nom: 'Carpe miroir', espece: 'miroir', date: '2026-07-18' },
   { id: 10, nom: 'Sandre', espece: 'sandre' },
@@ -23,11 +23,12 @@ export const PRISES = [
   { id: 1, nom: 'Esturgeon', espece: 'baeri' },
   { id: 22, nom: 'Perche', espece: 'perche' },
   { id: 13, nom: 'Carpe miroir', espece: 'miroir' },
-  { id: 15, nom: 'Esturgeon noir', espece: 'noir' },
+  { id: 15, nom: 'Esturgeon noir', espece: 'noir', cm: 150, kg: 15, date: '2026-05', poste: 1, pecheur: 'Laurent' },
   { id: 19, nom: 'Carpe commune', espece: 'commune' },
   { id: 7, nom: 'Carpe miroir', espece: 'miroir' },
   { id: 6, nom: 'Esturgeon', espece: 'baeri' },
   { id: 17, nom: 'Carpe miroir', espece: 'miroir' },
+  { id: 24, nom: 'Carpe miroir linéaire', espece: 'lineaire', cm: 70, kg: 5, date: '2026-08-12', poste: 2, pecheur: 'Wilfried Dubourdieu' },
 ];
 
 /** Grossissement des poissons sous l'eau : une carpe de 80 cm mesure 1,5 unité, comme les autres habitants. */
@@ -35,7 +36,7 @@ export const GROSSIR = 1.85;
 
 /** Lignes de la fiche : [intitulé, valeur], seulement ce qui est connu. */
 export function faits(p, nomPoste) {
-  const jour = d => (/^\d{4}-\d\d-\d\d$/.test(d) ? new Date(d + 'T12:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }) : d);
+  const jour = d => /^\d{4}-\d\d$/.test(d) ? new Date(d + '-01T12:00').toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' }) : (/^\d{4}-\d\d-\d\d$/.test(d) ? new Date(d + 'T12:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }) : d);
   const nombre = v => v.toLocaleString('fr-FR');
   return [
     p.cm && ['Taille', p.cm >= 100 ? (p.cm / 100).toLocaleString('fr-FR', { minimumFractionDigits: 2 }) + ' m' : nombre(p.cm) + ' cm'],

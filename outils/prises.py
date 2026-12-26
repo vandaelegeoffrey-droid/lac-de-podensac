@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Fabrique les poissons 3D des vraies prises du lac à partir de leurs photos.
 
-  python3 outils/prises.py DOSSIER_PHOTOS
+  python3 outils/prises.py DOSSIER_PHOTOS        toutes les prises
+  python3 outils/prises.py --une N PHOTO         une seule, sans toucher aux autres
 
 Pour chaque photo : redresse le poisson (tête à droite), déroule sa robe (dos en haut, ventre
 en bas), remplace les doigts par la peau voisine, découpe les nageoires, puis écrit
@@ -15,9 +16,11 @@ import cv2, numpy as np
 from PIL import Image, ImageOps
 
 # Museau et bout de queue sur la vignette (grand côté = 320 px)
-REPERES = {2: ((313,45),(28,150)),3: ((1,103),(316,125)),4: ((270,57),(27,115)),5: ((307,158),(24,163)),10: ((3,47),(317,72)),13: ((285,147),(50,225)),16: ((205,210),(9,208)),17: ((55,155),(293,145)),19: ((258,145),(8,195)),20: ((318,88),(4,92)),1: ((308,102),(5,150)),22: ((20,112),(222,235)),23: ((62,20),(316,165)),6: ((320,90),(3,115)),15: ((266,108),(43,95)),7: ((222,105),(100,120)), 'brochet': ((4,31),(314,98))}
+REPERES = {24: ((84.5,97.5),(241,105)),2: ((313,45),(28,150)),3: ((1,103),(316,125)),4: ((270,57),(27,115)),5: ((307,158),(24,163)),10: ((3,47),(317,72)),13: ((285,147),(50,225)),16: ((205,210),(9,208)),17: ((55,155),(293,145)),19: ((258,145),(8,195)),20: ((318,88),(4,92)),1: ((308,102),(5,150)),22: ((20,112),(222,235)),23: ((62,20),(316,165)),6: ((320,90),(3,115)),15: ((266,108),(43,95)),7: ((222,105),(100,120)), 'brochet': ((4,31),(314,98))}
 # Relevés à la main sur la photo redressée (1000 x 600). o : décalage vertical ; mains : rectangles à effacer
 TRACES = {
+24:dict(f='miroir',o=0,dos='195,271 250,273 270,267 300,262 350,240 400,223 450,204 500,189 550,178 600,167 650,162 700,163 740,170 760,180 800,198 850,228 880,243 900,262 925,272 940,285 950,297',ven='195,378 230,374 250,371 290,371 330,378 360,388 400,403 430,413 480,415 520,415 560,413 600,409 650,399 700,386 740,375 770,372 800,370 850,361 900,350 920,343 940,325 950,305',
+ queue='195,270 150,270 110,274 80,285 57,299 75,315 78,328 110,340 85,352 80,365 82,375 110,378 160,384 195,380',ventrale='578,409 540,409 500,415 480,421 520,423 560,416',pect='748,350 738,375 750,400 775,427 800,440 832,456 815,425 790,385 768,355',mains='588,352,628,420 620,314,660,420 650,304,698,420 690,378,755,412 772,358,803,382 355,328,442,420 268,372,335,420 322,358,365,420'),
 2:dict(f='brochet',o=60,courbe=4,dos='240,148 300,137 335,132 400,122 500,104 575,98 650,118 700,150 760,191 800,214 850,219 900,229 935,240',ven='240,240 300,228 350,218 400,218 450,232 500,262 560,285 640,292 700,300 760,308 800,306 850,300 900,285 935,258',
  queue='240,150 180,135 62,172 90,205 120,232 90,300 170,292 250,240',dorsale='335,132 333,100 400,62 480,70 575,98',anale='395,220 335,305 350,328 430,300 490,255',ventrale='650,268 615,300 605,352 625,340 652,290',pect='780,306 772,385 800,388 812,310',mains='485,240,640,300'),
 3:dict(f='carpe',o=60,dos='195,187 250,183 300,162 350,140 400,118 500,100 600,92 660,92 700,97 750,115 800,145 850,165 900,195 925,220 940,240',ven='195,268 250,284 300,270 350,274 400,292 450,305 500,315 550,320 600,318 650,308 700,300 750,292 800,285 850,275 900,268 940,250',
@@ -196,18 +199,23 @@ def poisson(f, n):
     return atlas, photo[gy:dy, gx:dx], dict(forme=t['f'], coupe=coupe, voiles=voiles, repliee=repliee, gain=round(float(np.clip(.42 / gris, .8, 1.5)) if gris > .27 else 1.05, 2))
 
 if __name__ == '__main__':
-    src = sys.argv[1]
-    photos = sorted(glob.glob(src + '/photos-prises/*')) + sorted(glob.glob(src + '/souvenirs/*'))
+    SORTIE = 'js/carte-3d/prises-formes.json'
+    une = sys.argv[1] == '--une'
+    if une:
+        faire = {int(sys.argv[2]): sys.argv[3]}
+    else:
+        photos = sorted(glob.glob(sys.argv[1] + '/photos-prises/*')) + sorted(glob.glob(sys.argv[1] + '/souvenirs/*'))
+        # le brochet sert de modèle à ceux du décor, ce n'est pas une prise à fiche ; la n° 24 et les suivantes se font avec --une
+        faire = {n: 'images/web/especes/brochet-bateau.jpg' if n == 'brochet' else photos[n] for n in TRACES if n == 'brochet' or n < 24}
     for d in ('js/carte-3d/prises', 'images/web/prises'):
         os.makedirs(d, exist_ok=True)
-    formes = {}
-    for n in TRACES:
-        source = 'images/web/especes/brochet-bateau.jpg' if n == 'brochet' else photos[n]     # modèle des brochets du décor, pas une prise à fiche
-        atlas, photo, formes[n] = poisson(source, n)
+    formes = json.load(open(SORTIE))        # garde les autres poissons, silure compris (outils/silure.py)
+    for n, source in faire.items():
+        atlas, photo, formes[str(n)] = poisson(source, n)
         Image.fromarray(atlas).save(f'js/carte-3d/prises/{n}.jpg', quality=80, progressive=True)
         if n == 'brochet':
             continue
         ph = Image.fromarray(photo)
         ph.thumbnail((640, 640))
         ph.save(f'images/web/prises/{n}.jpg', quality=78, progressive=True)
-    json.dump(formes, open('js/carte-3d/prises-formes.json', 'w'), separators=(',', ':'))
+    json.dump(formes, open(SORTIE, 'w'), separators=(',', ':'))

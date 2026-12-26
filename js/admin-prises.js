@@ -8,8 +8,9 @@
 (function () {
   let outils = null, attente = [], lac = null, silhouettes = null, arret = null, occupe = false;   // lac : { liste, fiches } de public/clones
   const $ = id => document.getElementById(id);
-  const charger = () => (outils ||= import('./carte-3d/clients.js?v=20261225d'));
-  const VERSION_FORMES = '20261224l';
+  const charger = () => (outils ||= import('./carte-3d/clients.js?v=20261226p'));
+  const leMois = d => new Date(d + '-01T12:00').toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' });      // date connue au mois près : « 2025-09 »
+  const VERSION_FORMES = '20261226p';
   const LISTE = () => db.collection('public').doc('clones');
   const bouton = (t, coul, plein) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.style.cssText = `min-height:40px;padding:8px 16px;border:1px solid ${coul};border-radius:8px;font-weight:700;cursor:pointer;background:${plein ? coul : '#fff'};color:${plein ? '#fff' : coul};`; return b; };
   const lire = async s => { try { return (await charger()).nettoyer(JSON.parse(s)); } catch (e) { return null; } };
@@ -21,7 +22,7 @@
   }
   function ligne(f, o, nom) {
     const poste = f.l && postes().find(p => p.id === f.l);
-    return [nom || o.NOMS[f.e], f.p && f.p.toLocaleString('fr-FR') + ' kg', f.t && f.t.toLocaleString('fr-FR') + ' cm', f.d && new Date(f.d + 'T12:00').toLocaleDateString('fr-FR'), f.a, poste && poste.nom].filter(Boolean).join(' · ');
+    return [nom || o.NOMS[f.e], f.p && f.p.toLocaleString('fr-FR') + ' kg', f.t && f.t.toLocaleString('fr-FR') + ' cm', f.d && (f.d.length === 7 ? leMois(f.d) : new Date(f.d + 'T12:00').toLocaleDateString('fr-FR')), f.a, poste && poste.nom].filter(Boolean).join(' · ');
   }
   const postes = () => (typeof POSTES === 'undefined' ? [] : POSTES).filter(p => p.lat && p.lng);
   const el = (balise, style, texte) => { const e = document.createElement(balise); if (style) e.style.cssText = style; if (texte) e.textContent = texte; return e; };
@@ -52,7 +53,8 @@
     const grille = el('div', 'display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;margin-bottom:10px;'), v0 = v => (v ? String(v).replace('.', ',') : '');
     const [lE, espece] = champ('Espèce', f.e, { choix: Object.entries(o.NOMS) }), [lN, nom] = champ('Pêcheur', f.n, { max: 40 });
     const [lP, poids] = champ('Poids (kg)', v0(f.p), { clavier: 'decimal' }), [lT, taille] = champ('Longueur (cm)', v0(f.t), { clavier: 'decimal' });
-    const [lD, date] = champ('Date', f.d, { type: 'date' }), [lA, appat] = champ('Appât ou leurre', f.a, { max: 60 });
+    const moisSeul = /^\d{4}-\d\d$/.test(f.d || '');
+    const [lD, date] = champ(moisSeul ? `Date (${leMois(f.d)}, jour inconnu)` : 'Date', moisSeul ? '' : f.d, { type: 'date' }), [lA, appat] = champ('Appât ou leurre', f.a, { max: 60 });
     const [lL, poste] = champ('Endroit', f.l || 0, { choix: [[0, sansEndroit], ...postes().map(p => [p.id, p.nom])] }), [lM, mot] = champ('Message affiché', f.m, { max: 200 });
     grille.append(lE, lN, lP, lT, lD, lA, lL, lM);
 
@@ -70,7 +72,7 @@
     c.append(vues, grille, plis);
 
     const forces = () => ({ s: regles.map(g => Number(g.value)) });
-    const lireTout = () => ({ ...f, e: espece.value, n: nom.value, p: nombre(poids), t: nombre(taille), d: date.value, a: appat.value, l: Number(poste.value), m: mot.value, ...forces() });
+    const lireTout = () => ({ ...f, e: espece.value, n: nom.value, p: nombre(poids), t: nombre(taille), d: date.value || (moisSeul ? f.d : ''), a: appat.value, l: Number(poste.value), m: mot.value, ...forces() });
     let vue = null, outil3d = null, attend = 0;
     const modele = () => {
       let g; try { g = lireTout(); } catch (e) { g = { ...f, ...forces() }; }
@@ -79,7 +81,7 @@
     };
     function reformer() { if (vue && !attend) attend = setTimeout(() => { attend = 0; vue.former(modele()); }, 60); }
     c.addEventListener('input', reformer);
-    Promise.all([import('./carte-3d/apercu.js?v=20261225y'), import('./carte-3d/clone.js?v=20261225y'), texture]).then(async ([m, cl, peau]) => {
+    Promise.all([import('./carte-3d/apercu.js?v=20261226p'), import('./carte-3d/clone.js?v=20261226p'), texture]).then(async ([m, cl, peau]) => {
       outil3d = cl; const v = m.creerApercu(toile); if (!v || !peau) throw new Error('3D indisponible');
       await v.montrer(null, peau, modele()); vue = v; reformer();
     }).catch(e => { console.warn('[Prises] aperçu 3D', e.message); aide.textContent = 'L\'aperçu 3D ne marche pas sur cet appareil.'; });
@@ -115,7 +117,7 @@
   let ouvert = '';
   async function afficherLac() {
     if (!lac || $('prises-modal').style.display === 'none') return;
-    const o = await charger(), { PRISES } = await import('./carte-3d/prises.js?v=20261224n');
+    const o = await charger(), { PRISES } = await import('./carte-3d/prises.js?v=20261226p');
     const rangee = (cle, f, nom, vignette, lien, boutons) => {
       const c = el('div', 'border-top:1px solid #eee;padding:10px 0;'), r = el('div', 'display:flex;gap:8px 12px;align-items:center;flex-wrap:wrap;font-size:0.88rem;'); c.id = 'poisson-' + cle;
       if (vignette) { const i = el('img', 'width:64px;height:48px;object-fit:cover;border-radius:8px;'); i.src = vignette; i.alt = ''; i.loading = 'lazy'; r.append(i); }
