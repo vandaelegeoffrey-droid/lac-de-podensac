@@ -359,5 +359,19 @@ window.LAC_TEXTES = {
 "Voir de près": "Ver de cerca",
 "Chalet, grand abri, toilettes et douche, ponton des barques": "Chalé, gran cobertizo, aseos y ducha, pontón de las barcas",
 "L'accueil": "Recepción",
-"Au brasero de l'accueil": "En el brasero de la recepción"
+"Au brasero de l'accueil": "En el brasero de la recepción",
+"Préparation du matériel…": "Preparando el equipo…",
+"Le jeu ne se charge pas pour le moment.": "El juego no se puede cargar por el momento.",
+"Suzanne prend sa canne à coup…": "Suzanne coge su caña…",
+"Et hop, le bouchon à l'eau !": "¡Y el flotador al agua!",
+"Surveillez le bouchon…": "Vigile el flotador…",
+"Une petite touche… pas encore !": "Un toquecito… ¡todavía no!",
+"Ça mord, ferrez !": "¡Ha picado, clave!",
+"Trop tôt ! Attendez que le bouchon coule.": "¡Demasiado pronto! Espere a que se hunda el flotador.",
+"Trop tard, le poisson est reparti.": "Demasiado tarde, el pez se ha ido.",
+"Bravo, il est au bout !": "¡Bravo, lo tiene!",
+"Une vraie prise de cette zone": "Una captura real de esta zona",
+"Une vraie prise du lac": "Una captura real del lago",
+"Premier poisson !": "¡Primer pez!",
+"{} poissons attrapés": "{} peces capturados"
 };

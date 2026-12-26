@@ -365,3 +365,17 @@ Chalet, grand abri, toilettes et douche, ponton des barques
 L'accueil
 Au brasero de l'accueil
 Therycook
+Préparation du matériel…
+Le jeu ne se charge pas pour le moment.
+Suzanne prend sa canne à coup…
+Et hop, le bouchon à l'eau !
+Surveillez le bouchon…
+Une petite touche… pas encore !
+Ça mord, ferrez !
+Trop tôt ! Attendez que le bouchon coule.
+Trop tard, le poisson est reparti.
+Bravo, il est au bout !
+Une vraie prise de cette zone
+Une vraie prise du lac
+Premier poisson !
+{} poissons attrapés

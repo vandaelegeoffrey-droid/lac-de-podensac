@@ -364,5 +364,19 @@ window.LAC_TEXTES = {
 "Voir de près": "Van dichtbij bekijken",
 "Chalet, grand abri, toilettes et douche, ponton des barques": "Chalet, grote overkapping, toiletten en douche, bootsteiger",
 "L'accueil": "Receptie",
-"Au brasero de l'accueil": "Bij de vuurschaal van de receptie"
+"Au brasero de l'accueil": "Bij de vuurschaal van de receptie",
+"Préparation du matériel…": "De spullen worden klaargemaakt…",
+"Le jeu ne se charge pas pour le moment.": "Het spel kan nu niet worden geladen.",
+"Suzanne prend sa canne à coup…": "Suzanne pakt haar vaste hengel…",
+"Et hop, le bouchon à l'eau !": "Hup, de dobber in het water!",
+"Surveillez le bouchon…": "Houd de dobber in de gaten…",
+"Une petite touche… pas encore !": "Een klein tikje… nog niet!",
+"Ça mord, ferrez !": "Beet! Nu aanslaan!",
+"Trop tôt ! Attendez que le bouchon coule.": "Te vroeg! Wacht tot de dobber ondergaat.",
+"Trop tard, le poisson est reparti.": "Te laat, de vis is ervandoor.",
+"Bravo, il est au bout !": "Goed zo, hij hangt eraan!",
+"Une vraie prise de cette zone": "Een echte vangst uit deze zone",
+"Une vraie prise du lac": "Een echte vangst uit het meer",
+"Premier poisson !": "Eerste vis!",
+"{} poissons attrapés": "{} vissen gevangen"
 };
