@@ -376,6 +376,7 @@ window.LAC_TEXTES = {
 "Bravo, il est au bout !": "Well done, it's hooked!",
 "Une vraie prise de cette zone": "A real catch from this area",
 "Une vraie prise du lac": "A real catch from the lake",
+"Pas encore de prise dans cette zone : en voici une du lac": "No catch in this area yet: here is one from the lake",
 "Premier poisson !": "First fish!",
 "{} poissons attrapés": "{} fish caught"
 };

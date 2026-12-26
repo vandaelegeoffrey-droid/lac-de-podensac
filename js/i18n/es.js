@@ -372,6 +372,7 @@ window.LAC_TEXTES = {
 "Bravo, il est au bout !": "¡Bravo, lo tiene!",
 "Une vraie prise de cette zone": "Una captura real de esta zona",
 "Une vraie prise du lac": "Una captura real del lago",
+"Pas encore de prise dans cette zone : en voici une du lac": "Todavía no hay capturas en esta zona: aquí tiene una del lago",
 "Premier poisson !": "¡Primer pez!",
 "{} poissons attrapés": "{} peces capturados"
 };

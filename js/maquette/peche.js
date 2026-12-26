@@ -36,27 +36,32 @@ export function creerJeu({ scene, mat, GLSL, T, sol, postes, zoneCarnassier, ver
   // ── Quelles prises, et où ? ────────────────────────────────────
   const base = (fiches = {}) => PRISES.flatMap(p => { const f = fiches[p.id]; if (f && f.c) return []; const q = f || ficheDe(p); return [{ cle: 'p' + p.id, modele: p.id, espece: q.e, fiche: q, zone: q.l || 0, photo: `${PHOTOS}${ENTIERES[p.id] || 'prises/' + p.id}.jpg` }]; })
     .concat(AUTRES.map(([e, f]) => ({ cle: f, espece: e, fiche: { e }, zone: 0, photo: `${PHOTOS}${f}.jpg` })));
-  let prises = base(), lues = null;
+  let prises = base(), lues = null, lu = false;
   const lirePrises = () => (lues ||= lireLac().then(({ liste, fiches }) => {
     const doublon = liste.some(f => f.id === '9px3zeazpz4dkcm3') ? 'galerie/carpe-koi-orange' : '';      // la même koï, avec son modèle 3D
     prises = base(fiches).filter(p => p.cle !== doublon).concat(liste.map(f => {
       const q = versMaquette(f.x, f.z), pres = postes.map(p => [hypot(p.bord.x - q.x, p.bord.z - q.z), p]).sort((a, b) => a[0] - b[0])[0], dans = postes.find(p => p.zone && contient(p.zone, q.x, q.z));
       return { cle: f.id, espece: f.e, fiche: f, client: true, zone: f.l || (dans ? dans.id : contient(zoneCarnassier, q.x, q.z) ? 7 : 0), lieu: f.l ? '' : pres[0] < 70 ? presDe(pres[1].nom) : 'Au large' };
-    }));
+    })); lu = true;
   }).catch(e => { lues = null; console.warn('[Pêche] prises des clients indisponibles', e.message); }));
-  const dejaPris = new Set();
-  /** Une prise au hasard parmi les espèces du poste, de préférence pêchée dans sa zone et pas encore vue. */
+  const dejaPris = new Set(); let derniere = '';
+  /** Prises rattachées à la zone du poste : poste choisi dans l'admin, sinon endroit indiqué par le pêcheur. */
+  const deLaZone = poste => prises.filter(p => p.zone && memeZone(p.zone, poste.id));
+  const auHasard = l => l[Math.random() * l.length | 0];
+  /** Une prise de la zone du poste, chacune à son tour. Zone encore vide : une prise du lac dont l'endroit n'est pas connu, parmi les espèces du poste. */
   function tirer(poste) {
-    const noms = new Set(poste.poissons), l = prises.filter(p => noms.has(NOMS[p.espece])); let libres = l.filter(p => !dejaPris.has(p.cle)); if (!libres.length) { dejaPris.clear(); libres = l; }
-    const ici = libres.filter(p => p.zone && memeZone(p.zone, poste.id)); if (ici.length && Math.random() < .6) return ici[Math.random() * ici.length | 0];
-    const especes = [...new Set(libres.map(p => p.espece))], e = especes[Math.random() * especes.length | 0], c = libres.filter(p => p.espece === e); return c[Math.random() * c.length | 0];      // chaque espèce a sa chance, même celles qui ont peu de photos
+    const noms = new Set(poste.poissons), ici = deLaZone(poste), ailleurs = prises.filter(p => !p.zone), l = ici.length ? ici : [ailleurs.filter(p => noms.has(NOMS[p.espece])), ailleurs, prises].find(q => q.length);
+    let libres = l.filter(p => !dejaPris.has(p.cle)); if (!libres.length) { l.forEach(p => dejaPris.delete(p.cle)); libres = l.length > 1 ? l.filter(p => p.cle !== derniere) : l; }
+    if (ici.length) return auHasard(libres); const e = auHasard([...new Set(libres.map(p => p.espece))]); return auHasard(libres.filter(p => p.espece === e));      // zone vide : chaque espèce a sa chance
   }
   const charger = src => new Promise((ok, non) => { const im = new Image(); im.onload = () => ok(src); im.onerror = non; im.src = src; });
   async function photoDe(p) { const s = p.client ? await lireImage(p.cle, 'photo') : p.photo; if (!s) throw new Error('photo absente'); return charger(s); }
-  function preparer() {      // la photo se charge pendant qu'on attend la touche
-    const p = tirer(poste), essai = { prise: p, src: null, corps: null };
-    essai.pret = photoDe(p).catch(() => { prises = prises.filter(q => q !== p); const r = tirer({ ...poste, id: 0 }); essai.prise = r.client ? prises.find(q => q.cle === 'p3') || r : r; return essai.prise.client ? null : photoDe(essai.prise).catch(() => null); }).then(s => { essai.src = s; });
-    essai.vrai = vraiPoisson(p).then(async o => { await essai.pret; if (essai.prise !== p) { jeter(o); o = await vraiPoisson(essai.prise); } essai.corps = o; }).catch(e => console.warn('[Pêche] poisson dessiné à la place du vrai', e.message));
+  function preparer() {      // le tirage attend la liste à jour des prises, puis la photo se charge pendant qu'on attend la touche
+    const ou = poste, essai = { prise: null, src: null, corps: null, choisir() { essai.prise ||= tirer(ou); } };
+    essai.pret = Promise.race([lirePrises(), new Promise(ok => setTimeout(ok, 2500))]).then(async () => {
+      for (let i = 0; i < 4 && !essai.src; i++) { essai.choisir(); const p = essai.prise; try { essai.src = await photoDe(p); } catch (e) { if (i > 2 || essai.montre || prises.length < 2) return; prises = prises.filter(q => q !== p); essai.prise = null; } }
+    });
+    essai.vrai = essai.pret.then(() => vraiPoisson(essai.prise)).then(o => { essai.corps = o; }).catch(e => console.warn('[Pêche] poisson dessiné à la place du vrai', e.message));
     return essai;
   }
 
@@ -117,20 +122,20 @@ export function creerJeu({ scene, mat, GLSL, T, sol, postes, zoneCarnassier, ver
     if (e === 'photo') montrerPhoto();
   }
   /** Le vrai poisson s'il est chargé, sinon un poisson dessiné de la même espèce en attendant. */
-  function montrerPoisson({ corps, prise: { espece } }) {
-    let o = corps; if (!o) { if (!poissons.has(espece)) { const d = creerPoisson(espece, matP); plateau.add(d); poissons.set(espece, d); } o = poissons.get(espece); }
+  function montrerPoisson(essai) {
+    if (!essai.prise) essai.choisir(); essai.montre = true; const { espece } = essai.prise; let o = essai.corps; if (!o) { if (!poissons.has(espece)) { const d = creerPoisson(espece, matP); plateau.add(d); poissons.set(espece, d); } o = poissons.get(espece); }
     if (poisson && poisson !== o) poisson.visible = false; poisson = o; o.visible = true;
   }
   async function montrerPhoto() {
     const mien = essai, voir = () => {
       const p = mien.prise, f = p.fiche, im = $('prise-photo'); im.hidden = !mien.src; im.onload = () => im.classList.toggle('entiere', im.naturalHeight > im.naturalWidth * 1.02); if (mien.src) im.src = mien.src; im.alt = NOMS[p.espece];
-      $('prise-nom').textContent = NOMS[p.espece]; $('prise-ou').textContent = p.zone && memeZone(p.zone, poste.id) ? 'Une vraie prise de cette zone' : 'Une vraie prise du lac';
+      $('prise-nom').textContent = NOMS[p.espece]; $('prise-ou').textContent = p.zone && memeZone(p.zone, poste.id) ? 'Une vraie prise de cette zone' : lu && !deLaZone(poste).length ? 'Pas encore de prise dans cette zone : en voici une du lac' : 'Une vraie prise du lac';
       const nom = f.l && (postes.find(q => q.id === f.l) || {}).nom, l = faits({ cm: f.t, kg: f.p, date: f.d, pecheur: f.n, appat: f.a, lieu: p.lieu }, nom);
       $('prise-faits').replaceChildren(...l.flatMap(([a, b]) => { const dt = document.createElement('dt'), dd = document.createElement('dd'); dt.textContent = a; dd.textContent = b; return [dt, dd]; })); $('prise-faits').hidden = !l.length;
       $('prise-compte').textContent = compte > 1 ? `${compte} poissons attrapés` : 'Premier poisson !';
     };
-    compte++; dejaPris.add(mien.prise.cle); voir(); $('b-relancer').focus({ preventScroll: true }); if (mien.src) return;
-    await mien.pret; if (essai === mien && etat === 'photo') { dejaPris.add(mien.prise.cle); voir(); }
+    compte++; dejaPris.add(derniere = mien.prise.cle); voir(); $('b-relancer').focus({ preventScroll: true }); if (mien.src) return;
+    await mien.pret; if (essai === mien && etat === 'photo') { dejaPris.add(derniere = mien.prise.cle); voir(); }
   }
 
   /** Où elle se tient, où flotte le bouchon, d'où on regarde. */
@@ -221,7 +226,7 @@ export function creerJeu({ scene, mat, GLSL, T, sol, postes, zoneCarnassier, ver
       if (!fete) { const x = mele(F[0] + .3, v.x + .25, k), y = mele(-.25, v.y, k) + sin(k * PI) * .95, z = mele(F[1], v.z, k); poisson.position.set(x, y, z); poisson.rotation.set(0, PI, 0); poisson.rotation.z = -1.35 + .35 * sin(t * 22) + k * 1.2; accroche = w.set(x - l * .1, y + l * .42 * (1 - k), z); }
       else {
         let y = v.y; for (const q of [-.4, -.2, 0, .2, .4]) y = max(y, terre(v.x + sin(lacet) * q * l, v.z + cos(lacet) * q * l) + (poisson.userData.bas || 0) * (1 - 1.5 * Math.abs(q)) + .02);  // un très long poisson ne s'enfonce pas dans la berge
-        v.y = min(y, v.y + .3); poisson.position.copy(v); poisson.rotation.set(0, lacet + PI / 2, sin(secousse * 9) * .05 * (etat === 'sortie' ? 1 : .4)); poisson.rotation.y = lacet - PI / 2; }
+        v.y = min(y, v.y + (l > 2 ? .3 : .1)); poisson.position.copy(v); poisson.rotation.set(0, lacet + PI / 2, sin(secousse * 9) * .05 * (etat === 'sortie' ? 1 : .4)); poisson.rotation.y = lacet - PI / 2; }
     } else if (poisson) poisson.visible = false;
     fil.visible = !fete; if (!fete) {
       const y0 = accroche === flot ? flot.y + (dehors ? .38 : .08) : accroche.y, tendu = etat === 'touche' || etat === 'sortie' ? .02 : etat === 'attente' ? .28 : .12;
