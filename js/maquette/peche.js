@@ -5,11 +5,13 @@
 // Chargé à la demande par maquette.js. Repère du jeu : x = vers le large
 // depuis le bord du poste, y = au-dessus de l'eau, z = vers la droite.
 // ================================================================
-import { BufferGeometry, BufferAttribute, Mesh, PlaneGeometry, Vector3 } from './three-r188.min.js?v=20261225';
-import { creerPersonnage, creerPoisson, creerBouchon, tubeSouple, matiere } from './personnage.js?v=20261226a';
+import { BufferGeometry, BufferAttribute, Mesh, PlaneGeometry, TextureLoader, Vector2, Vector3 } from './three-r188.min.js?v=20261225';
+import { creerPersonnage, creerPoisson, creerBouchon, tubeSouple, matiere } from './personnage.js?v=20261226b';
 import { teinte } from './formes.js?v=20261226a';
-import { PRISES, faits } from '../carte-3d/prises.js?v=20261225i';
-import { NOMS, lireLac, lireImage, ficheDe, presDe } from '../carte-3d/clients.js?v=20261225i';
+import { PRISES, faits } from '../carte-3d/prises.js?v=20261224n';
+import { NOMS, lireLac, lireImage, ficheDe, presDe, longueur } from '../carte-3d/clients.js?v=20261225d';
+import { MODELES, GLSL_BRUIT, SOMMET_PRISE, couleurPrise, fabriquerPrise, reglages } from '../carte-3d/poissons.js?v=20261225y';
+import { silhouette, gabarit, remodeler } from '../carte-3d/clone.js?v=20261225y';
 
 const $ = id => document.getElementById(id), { sin, cos, PI, hypot, min, max } = Math;
 const borne = (v, a, b) => min(b, max(a, v)), doux = t => { t = borne(t, 0, 1); return t * t * (3 - 2 * t); }, mele = (a, b, t) => a + (b - a) * t;
@@ -22,16 +24,20 @@ const ENTIERES = { 1: 'especes/esturgeon-nuit', 2: 'especes/brochet-float-tube',
 const AUTRES = [['koi', 'galerie/carpe-koi-orange'], ['silure', 'galerie/silure'], ['miroir', 'galerie/carpe-miroir-automne'], ['miroir', 'galerie/carpe-miroir-soleil'], ['bass', 'especes/black-bass-ete'], ['bass', 'especes/black-bass-printemps'], ['brochet', 'especes/brochet-bateau'], ['perche', 'especes/perche-ete'], ['noir', 'especes/esturgeon-epuisette']];
 const contient = (pts, x, z) => pts.reduce((c, a, i) => { const b = pts[(i + 1) % pts.length]; return (a.z > z) !== (b.z > z) && x < (b.x - a.x) * (z - a.z) / (b.z - a.z) + a.x ? !c : c; }, false);
 
+/** Longueur dans le jeu (en mètres) quand la taille de la prise n'est pas connue. */
+const TAILLES = { koi: .58, brochet: .68, sandre: .56, perche: .38, bass: .44, silure: .84, baeri: .74, noir: .74 };
+
 /** Les postes 7 à 10 partagent la zone carnassier. */
 const memeZone = (a, b) => a === b || (a > 6 && b > 6);
 
 export function creerJeu({ scene, mat, GLSL, T, sol, postes, zoneCarnassier, versMaquette, calme, quitter }) {
   // ── Quelles prises, et où ? ────────────────────────────────────
-  const base = (fiches = {}) => PRISES.flatMap(p => { const f = fiches[p.id]; if (f && f.c) return []; const q = f || ficheDe(p); return [{ cle: 'p' + p.id, espece: q.e, fiche: q, zone: q.l || 0, photo: `${PHOTOS}${ENTIERES[p.id] || 'prises/' + p.id}.jpg` }]; })
+  const base = (fiches = {}) => PRISES.flatMap(p => { const f = fiches[p.id]; if (f && f.c) return []; const q = f || ficheDe(p); return [{ cle: 'p' + p.id, modele: p.id, espece: q.e, fiche: q, zone: q.l || 0, photo: `${PHOTOS}${ENTIERES[p.id] || 'prises/' + p.id}.jpg` }]; })
     .concat(AUTRES.map(([e, f]) => ({ cle: f, espece: e, fiche: { e }, zone: 0, photo: `${PHOTOS}${f}.jpg` })));
   let prises = base(), lues = null;
   const lirePrises = () => (lues ||= lireLac().then(({ liste, fiches }) => {
-    prises = base(fiches).concat(liste.map(f => {
+    const doublon = liste.some(f => f.id === '9px3zeazpz4dkcm3') ? 'galerie/carpe-koi-orange' : '';      // la même koï, avec son modèle 3D
+    prises = base(fiches).filter(p => p.cle !== doublon).concat(liste.map(f => {
       const q = versMaquette(f.x, f.z), pres = postes.map(p => [hypot(p.bord.x - q.x, p.bord.z - q.z), p]).sort((a, b) => a[0] - b[0])[0], dans = postes.find(p => p.zone && contient(p.zone, q.x, q.z));
       return { cle: f.id, espece: f.e, fiche: f, client: true, zone: f.l || (dans ? dans.id : contient(zoneCarnassier, q.x, q.z) ? 7 : 0), lieu: f.l ? '' : pres[0] < 70 ? presDe(pres[1].nom) : 'Au large' };
     }));
@@ -46,10 +52,28 @@ export function creerJeu({ scene, mat, GLSL, T, sol, postes, zoneCarnassier, ver
   const charger = src => new Promise((ok, non) => { const im = new Image(); im.onload = () => ok(src); im.onerror = non; im.src = src; });
   async function photoDe(p) { const s = p.client ? await lireImage(p.cle, 'photo') : p.photo; if (!s) throw new Error('photo absente'); return charger(s); }
   function preparer() {      // la photo se charge pendant qu'on attend la touche
-    const p = tirer(poste), essai = { prise: p, src: null };
+    const p = tirer(poste), essai = { prise: p, src: null, corps: null };
     essai.pret = photoDe(p).catch(() => { prises = prises.filter(q => q !== p); const r = tirer({ ...poste, id: 0 }); essai.prise = r.client ? prises.find(q => q.cle === 'p3') || r : r; return essai.prise.client ? null : photoDe(essai.prise).catch(() => null); }).then(s => { essai.src = s; });
+    essai.vrai = vraiPoisson(p).then(async o => { await essai.pret; if (essai.prise !== p) { jeter(o); o = await vraiPoisson(essai.prise); } essai.corps = o; }).catch(e => console.warn('[Pêche] poisson dessiné à la place du vrai', e.message));
     return essai;
   }
+
+  // ── Le vrai poisson en 3D : le même que dans la visite sous l'eau (js/carte-3d), peau tirée de la photo de la prise ──
+  let formes = null;
+  const HORS_DE_L_EAU = 'vec3 teinteEau(float a,float b){ return vec3(.14,.30,.29); } float brume(float d){ return 0.; }', SOUS_L_EAU = '../carte-3d/', nage = new Vector2();
+  const lireFormes = () => (formes ||= fetch(new URL(SOUS_L_EAU + 'prises-formes.json', import.meta.url)).then(q => { if (!q.ok) throw new Error('HTTP ' + q.status); return q.json(); }).catch(e => { formes = null; throw e; }));
+  /** Poisson de cette prise ; pour une photo sans modèle, celui d'une autre prise de la même espèce. */
+  async function vraiPoisson(p) {
+    let f = p.fiche, id = p.modele || MODELES[p.espece], clone = p.client ? p : null;
+    if (!clone && !id) { clone = prises.find(q => q.client && q.espece === p.espece); if (!clone) throw new Error('aucun modèle : ' + p.espece); f = clone.fiche; }
+    const forme = clone ? silhouette(f) : remodeler({ ...(await lireFormes())[id], espece: p.espece }, p.modele && f.s), peau = clone ? await lireImage(clone.cle, 'texture') : new URL(`${SOUS_L_EAU}prises/${id}.jpg?v=20261224l`, import.meta.url).href;
+    if (!peau) throw new Error('peau absente'); const robe = await new Promise((ok, non) => new TextureLoader().load(peau, ok, undefined, () => non(new Error('peau illisible')))); robe.flipY = false; robe.anisotropy = 4; robe.needsUpdate = true;
+    const source = fabriquerPrise(forme), g = new BufferGeometry();      // la visite sous l'eau a sa propre copie de three : on recopie la forme dans la nôtre
+    for (const [nom, a] of Object.entries(source.attributes)) g.setAttribute(nom, new BufferAttribute(a.array, a.itemSize)); g.setIndex(new BufferAttribute(source.index.array, 1));
+    const o = new Mesh(g, mat({ defines: reglages(p.espece), uniforms: { uRobe: { value: robe }, uGain: { value: (forme.gain || 1) * 1.3 }, uNage: { value: nage }, uVise: { value: 0 }, uCamProf: { value: 0 } }, vertexShader: SOMMET_PRISE, fragmentShader: couleurPrise(GLSL_BRUIT + HORS_DE_L_EAU, 1000) }));
+    const cm = p.fiche.e ? longueur(p.fiche) : 0, L = cm ? borne(cm / 100 * .74, .36, .84) : TAILLES[p.espece] || .5; o.scale.set(L, L, L * (f.g || f.s ? gabarit(f).large : 1)); o.userData.long = L; o.frustumCulled = false; o.visible = false; plateau.add(o); return o;
+  }
+  const jeter = o => { if (!o) return; plateau.remove(o); o.geometry.dispose(); o.material.uniforms.uRobe.value.dispose(); o.material.dispose(); };
 
   // ── Objets du jeu ──────────────────────────────────────────────
   const vide = new BufferGeometry(); vide.setAttribute('position', new BufferAttribute(new Float32Array(9), 3));
@@ -82,25 +106,29 @@ export function creerJeu({ scene, mat, GLSL, T, sol, postes, zoneCarnassier, ver
     etat = e; t = 0; vue.suivre = true;
     $('b-ferrer').hidden = !['attente', 'touche'].includes(e); $('prise').hidden = e !== 'photo'; $('jeu').hidden = e === 'photo';
     if (e === 'bonjour') dire('Suzanne prend sa canne à coup…');
-    if (e === 'lancer') { dire('Et hop, le bouchon à l\'eau !'); essai = preparer(); if (poisson) poisson.visible = false; }
+    if (e === 'lancer') { dire('Et hop, le bouchon à l\'eau !'); if (poisson) poisson.visible = false; if (essai) { const vieux = essai; vieux.vrai.then(() => jeter(vieux.corps)); } poisson = null; essai = preparer(); }
     if (e === 'attente') { dire('Surveillez le bouchon…'); const n = Math.random() < .7 ? 1 + (Math.random() * 2 | 0) : 0, d = 3 + Math.random() * 5 + n; plan = { touche: d, petites: Array.from({ length: n }, (_, i) => d * (.3 + .33 * i)) }; }
     if (e === 'touche') { dire('Ça mord, ferrez !', true); onde(1); if (navigator.vibrate && !calme) navigator.vibrate(90); }
     if (e === 'tot') { dire('Trop tôt ! Attendez que le bouchon coule.'); onde(.7); }
     if (e === 'rate') dire('Trop tard, le poisson est reparti.');
-    if (e === 'sortie') { dire('Bravo, il est au bout !'); onde(1); gouttes.u.uAge.value = 0; montrerPoisson(essai.prise.espece); }
+    if (e === 'sortie') { dire('Bravo, il est au bout !'); onde(1); gouttes.u.uAge.value = 0; montrerPoisson(essai); }
     if (e === 'photo') montrerPhoto();
   }
-  function montrerPoisson(e) { if (!poissons.has(e)) { const o = creerPoisson(e, matP); plateau.add(o); poissons.set(e, o); } poissons.forEach((o, k) => { o.visible = k === e; }); poisson = poissons.get(e); }
+  /** Le vrai poisson s'il est chargé, sinon un poisson dessiné de la même espèce en attendant. */
+  function montrerPoisson({ corps, prise: { espece } }) {
+    let o = corps; if (!o) { if (!poissons.has(espece)) { const d = creerPoisson(espece, matP); plateau.add(d); poissons.set(espece, d); } o = poissons.get(espece); }
+    if (poisson && poisson !== o) poisson.visible = false; poisson = o; o.visible = true;
+  }
   async function montrerPhoto() {
     const mien = essai, voir = () => {
-      const p = mien.prise, f = p.fiche, im = $('prise-photo'); im.hidden = !mien.src; if (mien.src) im.src = mien.src; im.alt = NOMS[p.espece];
+      const p = mien.prise, f = p.fiche, im = $('prise-photo'); im.hidden = !mien.src; im.onload = () => im.classList.toggle('entiere', im.naturalHeight > im.naturalWidth * 1.02); if (mien.src) im.src = mien.src; im.alt = NOMS[p.espece];
       $('prise-nom').textContent = NOMS[p.espece]; $('prise-ou').textContent = p.zone && memeZone(p.zone, poste.id) ? 'Une vraie prise de cette zone' : 'Une vraie prise du lac';
       const nom = f.l && (postes.find(q => q.id === f.l) || {}).nom, l = faits({ cm: f.t, kg: f.p, date: f.d, pecheur: f.n, appat: f.a, lieu: p.lieu }, nom);
       $('prise-faits').replaceChildren(...l.flatMap(([a, b]) => { const dt = document.createElement('dt'), dd = document.createElement('dd'); dt.textContent = a; dd.textContent = b; return [dt, dd]; })); $('prise-faits').hidden = !l.length;
       $('prise-compte').textContent = compte > 1 ? `${compte} poissons attrapés` : 'Premier poisson !';
     };
     compte++; dejaPris.add(mien.prise.cle); voir(); $('b-relancer').focus({ preventScroll: true }); if (mien.src) return;
-    await mien.pret; if (essai === mien && etat === 'photo') { dejaPris.add(mien.prise.cle); if (poisson !== poissons.get(mien.prise.espece)) montrerPoisson(mien.prise.espece); voir(); }
+    await mien.pret; if (essai === mien && etat === 'photo') { dejaPris.add(mien.prise.cle); voir(); }
   }
 
   /** Où elle se tient, où flotte le bouchon, d'où on regarde. */
@@ -114,7 +142,8 @@ export function creerJeu({ scene, mat, GLSL, T, sol, postes, zoneCarnassier, ver
   /** Caméra : derrière elle pendant la pêche, tout près quand elle montre sa prise. */
   function cadrer(net) {
     const P = PORTRAIT(), pres = etat === 'photo' || (etat === 'sortie' && t > 1), { f, c, y } = place, sien = terre(elle.racine.position.x, c);
-    const o = pres ? (P ? [f - 2.0, c + .9, y + .9] : [f - 1.75, c + .95, y + .85]) : (P ? [f - 2.9, c + 1.05, y + (poste.ponton ? 1.95 : 1.65)] : [f - 2.5, c + 1.4, y + (poste.ponton ? 1.7 : 1.38)]), debut = etat === 'bonjour' || etat === 'marche', q = debut ? [elle.racine.position.x + (P ? .1 : .3), c + (P ? 0 : .25), sien + (P ? .3 : .52)] : pres ? (P ? [f, c - .02, y + .10] : [f, c + .52, y + .62]) : [f + (P ? 1.5 : 1.2), c + (P ? .22 : .35), y + (P ? .1 : .22)];
+    const libre = P && etat === 'photo' ? borne(1 - (60 + innerHeight - $('prise').offsetHeight - 44) / innerHeight, 0, .7) : .4;      // sur téléphone, elle et son poisson restent au-dessus de la fiche
+    const o = pres ? (P ? [f - 2.35, c + 1.0, y + 1.0] : [f - 1.75, c + .95, y + .85]) : (P ? [f - 2.9, c + 1.05, y + (poste.ponton ? 1.95 : 1.65)] : [f - 2.5, c + 1.4, y + (poste.ponton ? 1.7 : 1.38)]), debut = etat === 'bonjour' || etat === 'marche', q = debut ? [elle.racine.position.x + (P ? .1 : .3), c + (P ? 0 : .25), sien + (P ? .3 : .52)] : pres ? (P ? [f, c - .02, y + .45 - 1.27 * libre] : [f, c + .52, y + .62]) : [f + (P ? 1.5 : 1.2), c + (P ? .22 : .35), y + (P ? .1 : .22)];
     const m = enMaquette(o[0], o[1]), n = enMaquette(q[0], q[1]), h = max(T.lac + o[2], sol(m.x, m.z) + .7); voulu.set(m.x, h, m.z);
     vue.lacetVoulu = Math.atan2(n.z - m.z, n.x - m.x); vue.tangageVoulu = Math.atan2(T.lac + q[2] - h, hypot(n.x - m.x, n.z - m.z)); if (net) { vue.oeil.copy(voulu); vue.lacet = vue.lacetVoulu; vue.tangage = vue.tangageVoulu; }
   }
@@ -170,6 +199,8 @@ export function creerJeu({ scene, mat, GLSL, T, sol, postes, zoneCarnassier, ver
     bouchon.scale.setScalar(fete ? 1 : 1.6); bouchon.position.copy(flot); bouchon.rotation.set(sin(secousse * 1.6) * .06, 0, etat === 'touche' ? .5 * doux(t / .4) : sin(secousse * 1.2) * .06); bouchon.visible = !(etat === 'sortie' && !fete);
     ondes.position.x = etat === 'sortie' ? F[0] + .3 : F[0]; ondes.position.z = F[1]; gouttes.o.position.set(F[0] + .3, 0, F[1]);
 
+    if (essai && essai.corps && poisson && poisson !== essai.corps) montrerPoisson(essai);
+    nage.x += dt * (etat === 'sortie' ? 17 : 5); nage.y = etat === 'sortie' ? .8 : .22;
     // poisson : il jaillit, vole vers elle, puis elle le présente
     let accroche = flot;
     if (poisson && (etat === 'sortie' || etat === 'photo')) {
@@ -192,13 +223,13 @@ export function creerJeu({ scene, mat, GLSL, T, sol, postes, zoneCarnassier, ver
     vue, plateau, get actif() { return !!poste; }, get etat() { return etat; }, get poste() { return poste; },
     /** Prépare la partie ; la caméra de départ est dans vue. */
     demarrer(p) { lirePrises(); installer(p); $('jeu').hidden = false; },
-    arreter() { if (!poste) return; if (poste.cannes) poste.cannes.visible = true; poste = null; etat = ''; plateau.visible = false; $('jeu').hidden = $('prise').hidden = true; },
+    arreter() { if (!poste) return; if (poste.cannes) poste.cannes.visible = true; poste = null; etat = ''; if (essai) { const vieux = essai; vieux.vrai.then(() => jeter(vieux.corps)); } essai = poisson = null; poissons.forEach(o => { o.visible = false; }); plateau.visible = false; $('jeu').hidden = $('prise').hidden = true; },
     ferrer() { if (etat === 'touche') passer('sortie'); else if (etat === 'attente' && t > .35) passer('tot'); },
     relancer() { if (etat === 'photo') passer('lancer'); },
     pas: dt => { if (poste) pas_(min(dt, .1)); },
     regarder(dl, dt) { vue.suivre = false; vue.lacet += dl; vue.tangage = borne(vue.tangage + dt, -.9, .7); },
     /** Pour les essais : aller droit à une étape, avec une espèce donnée. */
-    essayer(e, espece) { if (espece) { essai ||= preparer(); const p = prises.find(q => q.espece === espece && !q.client); essai = { prise: p, src: p.photo, pret: Promise.resolve() }; } passer(e); }, tirer, get prises() { return prises; }, lirePrises, get plan() { return plan; },
+    async essayer(e, espece) { if (espece) { const p = prises.find(q => q.cle === espece) || prises.find(q => q.espece === espece); essai = { prise: p, src: p.client ? await lireImage(p.cle, 'photo') : p.photo, pret: Promise.resolve(), corps: await vraiPoisson(p), vrai: Promise.resolve() }; } passer(e); }, tirer, get prises() { return prises; }, lirePrises, get plan() { return plan; },
   };
   $('b-ferrer').onclick = () => jeu.ferrer(); $('b-relancer').onclick = () => jeu.relancer(); $('b-arreter').onclick = $('b-finir').onclick = quitter;
   return jeu;

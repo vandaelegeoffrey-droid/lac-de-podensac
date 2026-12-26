@@ -95,10 +95,12 @@ button { font:inherit; color:inherit; cursor:pointer; -webkit-tap-highlight-colo
 .jeu.mord { border-color:var(--ambre); }
 .jeu.mord #b-ferrer { background:var(--ambre); color:var(--encre); animation:mord .32s ease-in-out infinite alternate; }
 @keyframes mord { to { transform:scale(1.05); } }
-.prise { position:fixed; z-index:5; right:max(16px,5vw); top:50%; transform:translateY(-50%); width:min(440px,44vw); max-height:calc(100vh - 150px); overflow:auto; border:1px solid var(--trait); border-radius:20px; background:var(--verre); animation:prise .35s ease-out; }
+.prise { position:fixed; z-index:5; right:max(16px,5vw); top:50%; transform:translateY(-50%); width:min(440px,44vw); max-height:calc(100vh - 110px); overflow:auto; border:1px solid var(--trait); border-radius:20px; background:var(--verre); animation:prise .35s ease-out; }
 @keyframes prise { from { opacity:0; translate:0 18px; } }
 .prise img { display:block; width:100%; max-height:44vh; object-fit:cover; border-radius:19px 19px 0 0; background:#0b201b; }
-.prise-texte { padding:14px 18px 18px; }
+.prise img.entiere { object-fit:contain; }
+.prise-texte { padding:14px 18px 0; }
+.prise .boutons { position:sticky; bottom:0; margin:0 -18px; padding:12px 18px 16px; background:linear-gradient(rgba(12,34,29,0),rgb(16,42,36) 10px); }
 .prise h2 { margin:0; font:600 1.6rem/1.15 Fraunces,Georgia,serif; }
 .prise p { margin:2px 0 0; font-size:.95rem; }
 .prise .prise-compte { margin:0 0 4px; color:var(--ambre); font-weight:600; font-size:.88rem; }
@@ -109,10 +111,11 @@ button { font:inherit; color:inherit; cursor:pointer; -webkit-tap-highlight-colo
   .boutons:has(.jouer:not([hidden])) { flex-wrap:wrap; }
   .jeu { bottom:calc(40px + env(safe-area-inset-bottom)); }
   .prise { left:10px; right:10px; top:auto; bottom:calc(40px + env(safe-area-inset-bottom)); transform:none; width:auto; max-height:62vh; }
-  .prise img { max-height:27vh; }
-  .prise-texte { padding:10px 14px 12px; }
+  .prise img { max-height:21vh; }
+  .prise-texte { padding:10px 14px 0; }
+  .prise .boutons { margin:0 -14px; padding:10px 14px 12px; }
   .prise h2 { font-size:1.3rem; }
-  .prise dl { margin-top:6px; font-size:.86rem; }
+  .prise dl { grid-template-columns:auto 1fr auto 1fr; gap:3px 8px; margin-top:6px; font-size:.82rem; }
 }
 @media (max-height:520px) { .jeu { bottom:30px; padding:8px 12px; } .prise { max-height:calc(100vh - 40px); } .prise img { max-height:40vh; } }
 @media (prefers-reduced-motion:reduce) { .prise, .jeu.mord #b-ferrer { animation:none; } }
