@@ -1639,5 +1639,7 @@
  "Une vraie prise du lac": "A real catch from the lake",
  "Premier poisson !": "First fish!",
  "{} poissons attrapés": "{} fish caught",
- "Message": "Message"
+ "Message": "Message",
+ "environ {} cm": "about {} cm",
+ "environ {} cm · {}": "about {} cm · {}"
 }
