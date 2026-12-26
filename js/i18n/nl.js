@@ -366,7 +366,7 @@ window.LAC_TEXTES = {
 "L'accueil": "Receptie",
 "Au brasero de l'accueil": "Bij de vuurschaal van de receptie",
 "Préparation du matériel…": "De spullen worden klaargemaakt…",
-"Le jeu ne se charge pas pour le moment.": "Het spel kan nu niet worden geladen.",
+"La simulation ne se charge pas pour le moment.": "De simulatie kan nu niet worden geladen.",
 "Suzanne prend sa canne à coup…": "Suzanne pakt haar vaste hengel…",
 "Et hop, le bouchon à l'eau !": "Hup, de dobber in het water!",
 "Surveillez le bouchon…": "Houd de dobber in de gaten…",

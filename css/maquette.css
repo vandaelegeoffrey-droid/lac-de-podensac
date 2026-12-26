@@ -88,6 +88,7 @@ button { font:inherit; color:inherit; cursor:pointer; -webkit-tap-highlight-colo
 [data-vue="peche"] .postes, [data-vue="peche"] .options { display:none; }
 .jeu { position:fixed; z-index:4; left:50%; bottom:calc(44px + env(safe-area-inset-bottom)); transform:translateX(-50%); width:min(430px,calc(100vw - 20px)); padding:14px 16px; border:1px solid var(--trait); border-radius:18px; background:var(--verre); text-align:center; }
 .jeu p { min-height:1.4em; margin:0; font-size:1.05rem; font-weight:600; }
+.jeu .simu, .prise .simu { min-height:0; margin:0 0 4px; color:var(--ambre); font-size:.78rem; font-weight:600; letter-spacing:.02em; }
 .jeu .boutons { flex-wrap:nowrap; justify-content:center; }
 [data-vue="peche"] .note p + p { display:none; }
 .jeu #b-arreter { flex:0 1 auto; }

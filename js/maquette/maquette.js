@@ -462,7 +462,7 @@ async function demarrer() {
     if (!choisi || choisi.id !== id || !berge) choisir(id, true); const p = choisi; dire('Préparation du matériel…', 20000);
     try {
       jeu = await (chargeJeu ||= import('./peche.js?v=20261226s').then(m => m.creerJeu({ scene, mat, GLSL, T, sol, postes, calme, zoneCarnassier: ZONE_TOUTES_PECHES.map(q => gps(...q)), versMaquette: (x, z) => ({ x: x * AXE[0] - z * AXE[1], z: x * AXE[1] + z * AXE[0] }), quitter: () => choisir(choisi.id, true) })));
-    } catch (e) { chargeJeu = null; console.error(e); return dire('Le jeu ne se charge pas pour le moment.'); }
+    } catch (e) { chargeJeu = null; console.error(e); return dire('La simulation ne se charge pas pour le moment.'); }
     if (choisi !== p || !berge) return;
     enJeu = true; zoom = 1; sonde = null; bulle.hidden = true; $('astuce').classList.add('fini'); $('fiche').hidden = true; document.body.dataset.vue = 'peche'; jeu.demarrer(p);
     const { oeil, lacet: l, tangage: t } = jeu.vue; voler(oeil.clone(), oeil.clone().add(new Vector3(Math.cos(l) * Math.cos(t), Math.sin(t), Math.sin(l) * Math.cos(t)).multiplyScalar(60))); miroirPerime = true; noterAdresse();

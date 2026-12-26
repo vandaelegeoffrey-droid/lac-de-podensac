@@ -366,7 +366,7 @@ window.LAC_TEXTES = {
 "L'accueil": "Empfang",
 "Au brasero de l'accueil": "An der Feuerschale beim Empfang",
 "Préparation du matériel…": "Das Angelgerät wird vorbereitet…",
-"Le jeu ne se charge pas pour le moment.": "Das Spiel lässt sich gerade nicht laden.",
+"La simulation ne se charge pas pour le moment.": "Die Simulation lässt sich gerade nicht laden.",
 "Suzanne prend sa canne à coup…": "Suzanne holt ihre Stipprute…",
 "Et hop, le bouchon à l'eau !": "Und schwupp, die Pose ist im Wasser!",
 "Surveillez le bouchon…": "Behalten Sie die Pose im Auge…",
