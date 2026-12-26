@@ -110,6 +110,26 @@
     </div>
   </div>
 
+  <!-- LISTE DES POSTES -->
+  <section class="section spots-preview" id="liste" style="background:var(--white);">
+    <div class="container">
+      <div class="section-header text-center">
+        <span class="section-label">Todos los puestos</span>
+        <h2 class="section-title">Explore cada lugar en detalle</h2>
+      </div>
+      <!-- Filtres espèces -->
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:32px;justify-content:center;" id="species-filters">
+        <button class="filter-btn active" data-species="all">Todos los puestos</button>
+        <button class="filter-btn" data-species="Carpe">🐟 Carpa</button>
+        <button class="filter-btn" data-species="Brochet">🐟 Lucio</button>
+        <button class="filter-btn" data-species="Sandre">🐟 Lucioperca</button>
+        <button class="filter-btn" data-species="Perche">🐟 Perca</button>
+        <button class="filter-btn" data-species="Anguille">🐟 Anguila</button>
+      </div>
+      <div class="spots-grid" id="all-spots-grid"></div>
+    </div>
+  </section>
+
   <!-- BATHYMÉTRIE -->
   <section class="section" id="bathymetrie" style="background:var(--white);padding-top:40px;padding-bottom:48px;">
     <div class="container">
@@ -196,26 +216,6 @@
         <div id="live-liste" class="live__liste"></div>
         <noscript><p>Este mapa necesita JavaScript. <a href="peche.html">Ver los puestos de pesca</a></p></noscript>
       </div>
-    </div>
-  </section>
-
-  <!-- LISTE DES POSTES -->
-  <section class="section spots-preview" id="liste" style="background:var(--white);">
-    <div class="container">
-      <div class="section-header text-center">
-        <span class="section-label">Todos los puestos</span>
-        <h2 class="section-title">Explore cada lugar en detalle</h2>
-      </div>
-      <!-- Filtres espèces -->
-      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:32px;justify-content:center;" id="species-filters">
-        <button class="filter-btn active" data-species="all">Todos los puestos</button>
-        <button class="filter-btn" data-species="Carpe">🐟 Carpa</button>
-        <button class="filter-btn" data-species="Brochet">🐟 Lucio</button>
-        <button class="filter-btn" data-species="Sandre">🐟 Lucioperca</button>
-        <button class="filter-btn" data-species="Perche">🐟 Perca</button>
-        <button class="filter-btn" data-species="Anguille">🐟 Anguila</button>
-      </div>
-      <div class="spots-grid" id="all-spots-grid"></div>
     </div>
   </section>
 

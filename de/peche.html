@@ -110,6 +110,26 @@
     </div>
   </div>
 
+  <!-- LISTE DES POSTES -->
+  <section class="section spots-preview" id="liste" style="background:var(--white);">
+    <div class="container">
+      <div class="section-header text-center">
+        <span class="section-label">Alle Plätze</span>
+        <h2 class="section-title">Entdecken Sie jeden Platz im Detail</h2>
+      </div>
+      <!-- Filtres espèces -->
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:32px;justify-content:center;" id="species-filters">
+        <button class="filter-btn active" data-species="all">Alle Plätze</button>
+        <button class="filter-btn" data-species="Carpe">🐟 Karpfen</button>
+        <button class="filter-btn" data-species="Brochet">🐟 Hecht</button>
+        <button class="filter-btn" data-species="Sandre">🐟 Zander</button>
+        <button class="filter-btn" data-species="Perche">🐟 Barsch</button>
+        <button class="filter-btn" data-species="Anguille">🐟 Aal</button>
+      </div>
+      <div class="spots-grid" id="all-spots-grid"></div>
+    </div>
+  </section>
+
   <!-- BATHYMÉTRIE -->
   <section class="section" id="bathymetrie" style="background:var(--white);padding-top:40px;padding-bottom:48px;">
     <div class="container">
@@ -196,26 +216,6 @@
         <div id="live-liste" class="live__liste"></div>
         <noscript><p>Diese Karte benötigt JavaScript. <a href="peche.html">Angelplätze ansehen</a></p></noscript>
       </div>
-    </div>
-  </section>
-
-  <!-- LISTE DES POSTES -->
-  <section class="section spots-preview" id="liste" style="background:var(--white);">
-    <div class="container">
-      <div class="section-header text-center">
-        <span class="section-label">Alle Plätze</span>
-        <h2 class="section-title">Entdecken Sie jeden Platz im Detail</h2>
-      </div>
-      <!-- Filtres espèces -->
-      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:32px;justify-content:center;" id="species-filters">
-        <button class="filter-btn active" data-species="all">Alle Plätze</button>
-        <button class="filter-btn" data-species="Carpe">🐟 Karpfen</button>
-        <button class="filter-btn" data-species="Brochet">🐟 Hecht</button>
-        <button class="filter-btn" data-species="Sandre">🐟 Zander</button>
-        <button class="filter-btn" data-species="Perche">🐟 Barsch</button>
-        <button class="filter-btn" data-species="Anguille">🐟 Aal</button>
-      </div>
-      <div class="spots-grid" id="all-spots-grid"></div>
     </div>
   </section>
 
