@@ -76,7 +76,9 @@ export const lireClones = d => ({
   liste: JSON.parse(d.liste || '[]').map(nettoyer).filter(Boolean),
   fiches: Object.fromEntries(Object.entries(JSON.parse(d.fiches || '{}')).map(([id, f]) => [id, nettoyerFiche(f)]).filter(([id, f]) => f && /^\d+$/.test(id))),
 });
-export const lireLac = async () => lireClones(await lirePublic('clones'));
+/** Clones de clients en double avec un poisson de prises.js : jamais montrés aux visiteurs (l'admin les voit toujours, pour les supprimer). */
+const DOUBLONS = ['7rd9cjrfamq33mqe'];      // même photo que le n° 29
+export const lireLac = async () => { const l = lireClones(await lirePublic('clones')); return { ...l, liste: l.liste.filter(f => !DOUBLONS.includes(f.id)) }; };
 export async function lireImage(id, quoi) {
   if (!idValide(id)) return null;
   const s = (await lirePublic((quoi === 'photo' ? 'clone-photo-' : 'clone-') + id))[quoi];

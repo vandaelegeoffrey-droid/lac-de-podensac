@@ -41,6 +41,9 @@ export const PRISES = [
   { id: 34, nom: 'Brochet', espece: 'brochet', cm: 68, kg: 2.4, date: '2025-12-15', poste: 8, pecheur: 'Charline Petrou', appat: 'Replicant wobble ou blade jig Sakura' },
   { id: 35, nom: 'Brochet', espece: 'brochet', cm: 68, kg: 2.4, date: '2025-12-22', poste: 8, pecheur: 'Charline Petrou', appat: 'Replicant wobble ou blade jig Sakura' },
   { id: 36, nom: 'Brochet', espece: 'brochet', cm: 65, kg: 2.2, date: '2025-02-10', poste: 1, pecheur: 'Florian Bousquet' },
+  { id: 37, nom: 'Brochet', espece: 'brochet', date: '2024-12-07', poste: 7, pecheur: 'Florian Bousquet' },
+  { id: 38, nom: 'Brochet', espece: 'brochet', date: '2024-12-07', poste: 6, pecheur: 'Florian Bousquet' },
+  { id: 39, nom: 'Brochet', espece: 'brochet', date: '2024-12-07', poste: 2, pecheur: 'Florian Bousquet' },
 ];
 
 /** Grossissement des poissons sous l'eau : une carpe de 80 cm mesure 1,5 unité, comme les autres habitants. */

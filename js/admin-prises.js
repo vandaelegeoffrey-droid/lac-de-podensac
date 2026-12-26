@@ -8,9 +8,9 @@
 (function () {
   let outils = null, attente = [], lac = null, silhouettes = null, arret = null, occupe = false;   // lac : { liste, fiches } de public/clones
   const $ = id => document.getElementById(id);
-  const charger = () => (outils ||= import('./carte-3d/clients.js?v=20261226x'));
+  const charger = () => (outils ||= import('./carte-3d/clients.js?v=20261226y'));
   const leMois = d => new Date(d + '-01T12:00').toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' });      // date connue au mois près : « 2025-09 »
-  const VERSION_FORMES = '20261226x';
+  const VERSION_FORMES = '20261226y';
   const LISTE = () => db.collection('public').doc('clones');
   const bouton = (t, coul, plein) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.style.cssText = `min-height:40px;padding:8px 16px;border:1px solid ${coul};border-radius:8px;font-weight:700;cursor:pointer;background:${plein ? coul : '#fff'};color:${plein ? '#fff' : coul};`; return b; };
   const lire = async s => { try { return (await charger()).nettoyer(JSON.parse(s)); } catch (e) { return null; } };
@@ -81,7 +81,7 @@
     };
     function reformer() { if (vue && !attend) attend = setTimeout(() => { attend = 0; vue.former(modele()); }, 60); }
     c.addEventListener('input', reformer);
-    Promise.all([import('./carte-3d/apercu.js?v=20261226x'), import('./carte-3d/clone.js?v=20261226x'), texture]).then(async ([m, cl, peau]) => {
+    Promise.all([import('./carte-3d/apercu.js?v=20261226y'), import('./carte-3d/clone.js?v=20261226y'), texture]).then(async ([m, cl, peau]) => {
       outil3d = cl; const v = m.creerApercu(toile); if (!v || !peau) throw new Error('3D indisponible');
       await v.montrer(null, peau, modele()); vue = v; reformer();
     }).catch(e => { console.warn('[Prises] aperçu 3D', e.message); aide.textContent = 'L\'aperçu 3D ne marche pas sur cet appareil.'; });
@@ -117,7 +117,7 @@
   let ouvert = '';
   async function afficherLac() {
     if (!lac || $('prises-modal').style.display === 'none') return;
-    const o = await charger(), { PRISES } = await import('./carte-3d/prises.js?v=20261226x');
+    const o = await charger(), { PRISES } = await import('./carte-3d/prises.js?v=20261226y');
     const rangee = (cle, f, nom, vignette, lien, boutons) => {
       const c = el('div', 'border-top:1px solid #eee;padding:10px 0;'), r = el('div', 'display:flex;gap:8px 12px;align-items:center;flex-wrap:wrap;font-size:0.88rem;'); c.id = 'poisson-' + cle;
       if (vignette) { const i = el('img', 'width:64px;height:48px;object-fit:cover;border-radius:8px;'); i.src = vignette; i.alt = ''; i.loading = 'lazy'; r.append(i); }
