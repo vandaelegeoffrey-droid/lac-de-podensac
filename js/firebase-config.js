@@ -52,7 +52,7 @@ const LacDB = {
 
   // Même principe pour le reste de la carte publique (js/carte-live.js), toujours sans donnée client :
   // camping-cars et tentes = dates { c: confirmées, p: en attente } ; canoë = nombre par date ; zone carnassier =
-  // une lettre par pêcheur confirmé et par date : b barque, f embarcation personnelle (float tube…), r du bord.
+  // une lettre par pêcheur (réservation confirmée ou en attente) et par date : b barque, f embarcation personnelle (float tube…), r du bord.
   computeAutres(reservations, datesDe) {
     const d = new Date(); d.setDate(d.getDate() - 1);
     const from = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
@@ -67,7 +67,7 @@ const LacDB = {
         const carn = r.type === 'peche' && (r.posteId === 'zone-carnassier' || String(r.activity || '').startsWith('carnassier'));
         const nb = Math.min(Math.max(parseInt(r.nb) || 1, 1), 12);
         if (r.type === 'canoe') dates.forEach(x => { out.canoe[x] = (out.canoe[x] || 0) + nb; });
-        else if (carn && r.status === 'confirmed') {
+        else if (carn) {                     // confirmées et en attente : Geoffrey veut voir chaque pêcheur prévu
           const lettre = { 'carnassier-proprio': 'f', 'carnassier-bord': 'r' }[r.activity] || 'b';
           dates.forEach(x => { out.carnassier[x] = (out.carnassier[x] || '') + lettre.repeat(nb); });
         }
