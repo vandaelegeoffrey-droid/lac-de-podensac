@@ -94,7 +94,7 @@
 
   const DEFAUT = {
     peche: { demi: 15, jour: 20, n1: 35, n2: 70, n3: 90, n4: 110, n5: 130, n6: 150, n7: 170, nsup: 20 },
-    accompagnant: { demi: 5, jour: 5, nuit: 5 },
+    accompagnant: { demi: 5, jour: 5, nuit: 10 },
     canne4: { jour: 10, nuit: 10 },
     groupe: { demi: 10, jour: 15, nuit: 25 },
     cartesNuits: { c5: 160, c10: 300, c20: 550 },
