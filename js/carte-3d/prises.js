@@ -31,6 +31,13 @@ export const PRISES = [
   { id: 24, nom: 'Carpe miroir linéaire', espece: 'lineaire', cm: 70, kg: 5, date: '2026-08-12', poste: 2, pecheur: 'Wilfried Dubourdieu' },
   { id: 25, nom: 'Carpe miroir', espece: 'miroir', cm: 75, kg: 6, poste: 1, pecheur: 'Eric' },
   { id: 26, nom: 'Carpe commune', espece: 'commune', cm: 79, kg: 6, poste: 7, pecheur: 'Manuel' },
+  { id: 27, nom: 'Brochet', espece: 'brochet', cm: 70, kg: 2.5, date: '2026-01-26', poste: 4, pecheur: 'Julien Nobre', appat: 'Replicant wobble ou blade jig Sakura' },
+  { id: 28, nom: 'Brochet', espece: 'brochet', cm: 70, kg: 2.5, date: '2026-01-26', poste: 5, pecheur: 'Julien Nobre', appat: 'Replicant wobble ou blade jig Sakura' },
+  { id: 29, nom: 'Brochet', espece: 'brochet', cm: 70, kg: 2.5, date: '2026-01-26', poste: 3, pecheur: 'Julien Nobre', appat: 'Replicant wobble ou blade jig Sakura' },
+  { id: 30, nom: 'Brochet', espece: 'brochet', cm: 70, kg: 2.5, date: '2026-01-26', poste: 6, pecheur: 'Julien Nobre', appat: 'Replicant wobble ou blade jig Sakura' },
+  { id: 31, nom: 'Brochet', espece: 'brochet', cm: 70, kg: 2.5, date: '2026-01-26', poste: 8, pecheur: 'Julien Nobre', appat: 'Replicant wobble ou blade jig Sakura' },
+  { id: 32, nom: 'Brochet', espece: 'brochet', cm: 70, kg: 2.5, date: '2026-01-26', poste: 9, pecheur: 'Julien Nobre', appat: 'Replicant wobble ou blade jig Sakura' },
+  { id: 33, nom: 'Brochet', espece: 'brochet', cm: 70, kg: 2.5, date: '2026-01-26', poste: 10, pecheur: 'Julien Nobre', appat: 'Replicant wobble ou blade jig Sakura' },
 ];
 
 /** Grossissement des poissons sous l'eau : une carpe de 80 cm mesure 1,5 unité, comme les autres habitants. */
