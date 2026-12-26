@@ -3,12 +3,12 @@
 // La photo est traitée dans le navigateur ; seules une copie réduite
 // (sans position GPS) et la peau du poisson sont envoyées.
 // ================================================================
-import { formeDe } from './carte-3d/poissons.js?v=20261226q';
+import { formeDe } from './carte-3d/poissons.js?v=20261226r';
 import { sensDuDos, ajusterContour, contour, derouler, suivreTrace, aUneQueue, tourDeQueue, queueDuTrace, lisserTour } from './carte-3d/decoupe.js?v=20261225d';
-import { queueType } from './carte-3d/clone.js?v=20261226q';
-import { creerApercu } from './carte-3d/apercu.js?v=20261226q';
+import { queueType } from './carte-3d/clone.js?v=20261226r';
+import { creerApercu } from './carte-3d/apercu.js?v=20261226r';
 import { chargerRelief } from './carte-3d/relief.js?v=20261224f';
-import { NOMS, CONDITION, nettoyer, nouvelId, presDe, envoyer, garder, mesPrises, oublier } from './carte-3d/clients.js?v=20261226q';
+import { NOMS, CONDITION, nettoyer, nouvelId, presDe, envoyer, garder, mesPrises, oublier } from './carte-3d/clients.js?v=20261226r';
 
 const $ = id => document.getElementById(id);
 const borne = (v, a, b) => Math.min(b, Math.max(a, v));
