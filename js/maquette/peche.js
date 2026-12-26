@@ -24,8 +24,8 @@ const ENTIERES = { 1: 'especes/esturgeon-nuit', 2: 'especes/brochet-float-tube',
 const AUTRES = [['koi', 'galerie/carpe-koi-orange'], ['silure', 'galerie/silure'], ['miroir', 'galerie/carpe-miroir-automne'], ['miroir', 'galerie/carpe-miroir-soleil'], ['bass', 'especes/black-bass-ete'], ['bass', 'especes/black-bass-printemps'], ['brochet', 'especes/brochet-bateau'], ['perche', 'especes/perche-ete'], ['noir', 'especes/esturgeon-epuisette']];
 const contient = (pts, x, z) => pts.reduce((c, a, i) => { const b = pts[(i + 1) % pts.length]; return (a.z > z) !== (b.z > z) && x < (b.x - a.x) * (z - a.z) / (b.z - a.z) + a.x ? !c : c; }, false);
 
-/** Longueur dans le jeu (en mètres) quand la taille de la prise n'est pas connue. */
-const TAILLES = { koi: .58, brochet: .68, sandre: .56, perche: .38, bass: .44, silure: .84, baeri: .74, noir: .74 };
+/** Longueur dans le jeu (en mètres, grossie exprès : Geoffrey trouvait les poissons trop petits) quand la taille de la prise n'est pas connue. */
+const TAILLES = { koi: .88, brochet: .98, sandre: .84, perche: .56, bass: .72, silure: 1.3, baeri: 1.12, noir: 1.12 };
 
 /** Les postes 7 à 10 partagent la zone carnassier. */
 const memeZone = (a, b) => a === b || (a > 6 && b > 6);
@@ -71,7 +71,7 @@ export function creerJeu({ scene, mat, GLSL, T, sol, postes, zoneCarnassier, ver
     const source = fabriquerPrise(forme), g = new BufferGeometry();      // la visite sous l'eau a sa propre copie de three : on recopie la forme dans la nôtre
     for (const [nom, a] of Object.entries(source.attributes)) g.setAttribute(nom, new BufferAttribute(a.array, a.itemSize)); g.setIndex(new BufferAttribute(source.index.array, 1));
     const o = new Mesh(g, mat({ defines: reglages(p.espece), uniforms: { uRobe: { value: robe }, uGain: { value: (forme.gain || 1) * 1.3 }, uNage: { value: nage }, uVise: { value: 0 }, uCamProf: { value: 0 } }, vertexShader: SOMMET_PRISE, fragmentShader: couleurPrise(GLSL_BRUIT + HORS_DE_L_EAU, 1000) }));
-    const cm = p.fiche.e ? longueur(p.fiche) : 0, L = cm ? borne(cm / 100 * .74, .36, .84) : TAILLES[p.espece] || .5; o.scale.set(L, L, L * (f.g || f.s ? gabarit(f).large : 1)); o.userData.long = L; o.frustumCulled = false; o.visible = false; plateau.add(o); return o;
+    const cm = p.fiche.e ? longueur(p.fiche) : 0, L = cm ? borne(.34 + cm / 100 * .70, .54, 1.3) : TAILLES[p.espece] || .5; o.scale.set(L, L, L * (f.g || f.s ? gabarit(f).large : 1)); o.userData.long = L; o.frustumCulled = false; o.visible = false; plateau.add(o); return o;
   }
   const jeter = o => { if (!o) return; plateau.remove(o); o.geometry.dispose(); o.material.uniforms.uRobe.value.dispose(); o.material.dispose(); };
 
@@ -142,8 +142,9 @@ export function creerJeu({ scene, mat, GLSL, T, sol, postes, zoneCarnassier, ver
   /** Caméra : derrière elle pendant la pêche, tout près quand elle montre sa prise. */
   function cadrer(net) {
     const P = PORTRAIT(), pres = etat === 'photo' || (etat === 'sortie' && t > 1), { f, c, y } = place, sien = terre(elle.racine.position.x, c);
+    const r = 1 + max(0, (poisson ? poisson.userData.long : 0) - .8) * (P ? .5 : .75);      // un peu de recul pour les très grands poissons
     const libre = P && etat === 'photo' ? borne(1 - (60 + innerHeight - $('prise').offsetHeight - 44) / innerHeight, 0, .7) : .4;      // sur téléphone, elle et son poisson restent au-dessus de la fiche
-    const o = pres ? (P ? [f - 2.35, c + 1.0, y + 1.0] : [f - 1.75, c + .95, y + .85]) : (P ? [f - 2.9, c + 1.05, y + (poste.ponton ? 1.95 : 1.65)] : [f - 2.5, c + 1.4, y + (poste.ponton ? 1.7 : 1.38)]), debut = etat === 'bonjour' || etat === 'marche', q = debut ? [elle.racine.position.x + (P ? .1 : .3), c + (P ? 0 : .25), sien + (P ? .3 : .52)] : pres ? (P ? [f, c - .02, y + .45 - 1.27 * libre] : [f, c + .52, y + .62]) : [f + (P ? 1.5 : 1.2), c + (P ? .22 : .35), y + (P ? .1 : .22)];
+    const o = pres ? (P ? [f - 2.35 * r, c + 1.0 * r, y + 1.0] : [f - 1.75 * r, c + .95 * r, y + .85]) : (P ? [f - 2.9, c + 1.05, y + (poste.ponton ? 1.95 : 1.65)] : [f - 2.5, c + 1.4, y + (poste.ponton ? 1.7 : 1.38)]), debut = etat === 'bonjour' || etat === 'marche', q = debut ? [elle.racine.position.x + (P ? .1 : .3), c + (P ? 0 : .25), sien + (P ? .3 : .52)] : pres ? (P ? [f, c - .02, y + .45 - 1.27 * libre * r] : [f, c + .52, y + .62]) : [f + (P ? 1.5 : 1.2), c + (P ? .22 : .35), y + (P ? .1 : .22)];
     const m = enMaquette(o[0], o[1]), n = enMaquette(q[0], q[1]), h = max(T.lac + o[2], sol(m.x, m.z) + .7); voulu.set(m.x, h, m.z);
     vue.lacetVoulu = Math.atan2(n.z - m.z, n.x - m.x); vue.tangageVoulu = Math.atan2(T.lac + q[2] - h, hypot(n.x - m.x, n.z - m.z)); if (net) { vue.oeil.copy(voulu); vue.lacet = vue.lacetVoulu; vue.tangage = vue.tangageVoulu; }
   }
@@ -176,7 +177,7 @@ export function creerJeu({ scene, mat, GLSL, T, sol, postes, zoneCarnassier, ver
     if (etat === 'attente' || etat === 'touche') reprise = true;
     mains[1].set(.205, .125 + leve * .05, .018); mains[0].set(.115, .055 + leve * .015, .008);
     if (etat === 'bonjour') { mains[0].set(.06, .42 + sin(t * 10) * .012, -.245 + sin(t * 10) * .045); mains[1].set(.12, .10, .13); }
-    if (fete) { const k = tourne, l = poisson.userData.long; mains[0].lerp(w.set(.175, .105, -l * .20), k); mains[1].lerp(w.set(.175, .105, l * .17), k); }
+    if (fete) { const k = tourne, l = min(.95, poisson.userData.long); mains[0].lerp(w.set(.175, .10, -l * .20), k); mains[1].lerp(w.set(.175, .10, l * .17), k); }
     elle.poser({ marche, saut, mains, regard, penche, balance }, dt); plateau.updateMatrixWorld(true);
 
     // canne : du talon au scion, plus ou moins pliée
@@ -204,7 +205,7 @@ export function creerJeu({ scene, mat, GLSL, T, sol, postes, zoneCarnassier, ver
     // poisson : il jaillit, vole vers elle, puis elle le présente
     let accroche = flot;
     if (poisson && (etat === 'sortie' || etat === 'photo')) {
-      const l = poisson.userData.long, k = doux(t / 1.0); elle.corps.localToWorld(v.set(.215, .135, 0)); plateau.worldToLocal(v);
+      const l = poisson.userData.long, k = doux(t / 1.0); elle.corps.localToWorld(v.set(.20 + l * .035, .135, 0)); plateau.worldToLocal(v);
       if (!fete) { const x = mele(F[0] + .3, v.x + .25, k), y = mele(-.25, v.y, k) + sin(k * PI) * .95, z = mele(F[1], v.z, k); poisson.position.set(x, y, z); poisson.rotation.set(0, PI, 0); poisson.rotation.z = -1.35 + .35 * sin(t * 22) + k * 1.2; accroche = w.set(x - l * .1, y + l * .42 * (1 - k), z); }
       else { poisson.position.copy(v); poisson.rotation.set(0, lacet + PI / 2, sin(secousse * 9) * .05 * (etat === 'sortie' ? 1 : .4)); poisson.rotation.y = lacet - PI / 2; }
     } else if (poisson) poisson.visible = false;
