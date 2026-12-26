@@ -8,10 +8,10 @@
 import { BufferGeometry, BufferAttribute, Mesh, PlaneGeometry, TextureLoader, Vector2, Vector3 } from './three-r188.min.js?v=20261225';
 import { creerPersonnage, creerPoisson, creerBouchon, tubeSouple, matiere } from './personnage.js?v=20261226b';
 import { teinte } from './formes.js?v=20261226a';
-import { PRISES, faits } from '../carte-3d/prises.js?v=20261226y';
-import { NOMS, lireLac, lireImage, ficheDe, presDe, longueur } from '../carte-3d/clients.js?v=20261226y';
-import { MODELES, GLSL_BRUIT, SOMMET_PRISE, couleurPrise, fabriquerPrise, reglages } from '../carte-3d/poissons.js?v=20261226y';
-import { silhouette, gabarit, remodeler } from '../carte-3d/clone.js?v=20261226y';
+import { PRISES, faits } from '../carte-3d/prises.js?v=20261226z';
+import { NOMS, lireLac, lireImage, ficheDe, presDe, longueur } from '../carte-3d/clients.js?v=20261226z';
+import { MODELES, GLSL_BRUIT, SOMMET_PRISE, couleurPrise, fabriquerPrise, reglages } from '../carte-3d/poissons.js?v=20261226z';
+import { silhouette, gabarit, remodeler } from '../carte-3d/clone.js?v=20261226z';
 
 const $ = id => document.getElementById(id), { sin, cos, PI, hypot, min, max } = Math;
 const borne = (v, a, b) => min(b, max(a, v)), doux = t => { t = borne(t, 0, 1); return t * t * (3 - 2 * t); }, mele = (a, b, t) => a + (b - a) * t;
@@ -130,7 +130,7 @@ export function creerJeu({ scene, mat, GLSL, T, sol, postes, zoneCarnassier, ver
     const mien = essai, voir = () => {
       const p = mien.prise, f = p.fiche, im = $('prise-photo'); im.hidden = !mien.src; im.onload = () => im.classList.toggle('entiere', im.naturalHeight > im.naturalWidth * 1.02); if (mien.src) im.src = mien.src; im.alt = NOMS[p.espece];
       $('prise-nom').textContent = NOMS[p.espece]; $('prise-ou').textContent = p.zone && memeZone(p.zone, poste.id) ? 'Une vraie prise de cette zone' : lu && !deLaZone(poste).length ? 'Pas encore de prise dans cette zone : en voici une du lac' : 'Une vraie prise du lac';
-      const nom = f.l && (postes.find(q => q.id === f.l) || {}).nom, l = faits({ cm: f.t, kg: f.p, date: f.d, pecheur: f.n, appat: f.a, lieu: p.lieu }, nom); if (f.m) l.push(['Message', `« ${f.m} »`]);
+      const nom = f.l && (postes.find(q => q.id === f.l) || {}).nom, l = faits({ cm: f.t, estime: (PRISES.find(q => q.id === p.modele) || {}).estime, kg: f.p, date: f.d, pecheur: f.n, appat: f.a, lieu: p.lieu }, nom); if (f.m) l.push(['Message', `« ${f.m} »`]);
       $('prise-faits').replaceChildren(...l.flatMap(([a, b]) => { const dt = document.createElement('dt'), dd = document.createElement('dd'); dt.textContent = a; dd.textContent = b; return [dt, dd]; })); $('prise-faits').hidden = !l.length;
       $('prise-compte').textContent = compte > 1 ? `${compte} poissons attrapés` : 'Premier poisson !';
     };

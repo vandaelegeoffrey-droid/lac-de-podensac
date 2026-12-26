@@ -383,5 +383,7 @@ window.LAC_TEXTES = {
 "Pas encore de prise dans cette zone : en voici une du lac": "Noch kein Fang in diesem Bereich: hier einer aus dem See",
 "Premier poisson !": "Erster Fisch!",
 "{} poissons attrapés": "{} Fische gefangen",
-"Message": "Nachricht"
+"Message": "Nachricht",
+"environ {} cm": "etwa {} cm",
+"environ {} cm · {}": "etwa {} cm · {}"
 };

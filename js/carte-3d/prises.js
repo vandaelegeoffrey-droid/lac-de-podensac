@@ -41,20 +41,20 @@ export const PRISES = [
   { id: 34, nom: 'Brochet', espece: 'brochet', cm: 68, kg: 2.4, date: '2025-12-15', poste: 8, pecheur: 'Charline Petrou', appat: 'Replicant wobble ou blade jig Sakura' },
   { id: 35, nom: 'Brochet', espece: 'brochet', cm: 68, kg: 2.4, date: '2025-12-22', poste: 8, pecheur: 'Charline Petrou', appat: 'Replicant wobble ou blade jig Sakura' },
   { id: 36, nom: 'Brochet', espece: 'brochet', cm: 65, kg: 2.2, date: '2025-02-10', poste: 1, pecheur: 'Florian Bousquet' },
-  { id: 37, nom: 'Brochet', espece: 'brochet', date: '2024-12-07', poste: 7, pecheur: 'Florian Bousquet' },
-  { id: 38, nom: 'Brochet', espece: 'brochet', date: '2024-12-07', poste: 6, pecheur: 'Florian Bousquet' },
-  { id: 39, nom: 'Brochet', espece: 'brochet', date: '2024-12-07', poste: 2, pecheur: 'Florian Bousquet' },
+  { id: 37, nom: 'Brochet', espece: 'brochet', cm: 40, estime: 40, date: '2024-12-07', poste: 7, pecheur: 'Florian Bousquet' },
+  { id: 38, nom: 'Brochet', espece: 'brochet', cm: 40, estime: 40, date: '2024-12-07', poste: 6, pecheur: 'Florian Bousquet' },
+  { id: 39, nom: 'Brochet', espece: 'brochet', cm: 40, estime: 40, date: '2024-12-07', poste: 2, pecheur: 'Florian Bousquet' },
 ];
 
 /** Grossissement des poissons sous l'eau : une carpe de 80 cm mesure 1,5 unité, comme les autres habitants. */
 export const GROSSIR = 1.85;
 
-/** Lignes de la fiche : [intitulé, valeur], seulement ce qui est connu. */
+/** Lignes de la fiche : [intitulé, valeur], seulement ce qui est connu. `estime` : taille évaluée d'après la photo, oubliée dès qu'elle est corrigée dans l'admin. */
 export function faits(p, nomPoste) {
   const jour = d => /^\d{4}-\d\d$/.test(d) ? new Date(d + '-01T12:00').toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' }) : (/^\d{4}-\d\d-\d\d$/.test(d) ? new Date(d + 'T12:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }) : d);
   const nombre = v => v.toLocaleString('fr-FR');
   return [
-    p.cm && ['Taille', p.cm >= 100 ? (p.cm / 100).toLocaleString('fr-FR', { minimumFractionDigits: 2 }) + ' m' : nombre(p.cm) + ' cm'],
+    p.cm && ['Taille', (p.estime === p.cm ? 'environ ' : '') + (p.cm >= 100 ? (p.cm / 100).toLocaleString('fr-FR', { minimumFractionDigits: 2 }) + ' m' : nombre(p.cm) + ' cm')],
     p.kg && ['Poids', nombre(p.kg) + ' kg'],
     p.appat && ['Pris avec', p.appat],
     p.date && ['Date', jour(p.date)],

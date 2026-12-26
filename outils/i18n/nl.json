@@ -1639,5 +1639,7 @@
  "Une vraie prise du lac": "Een echte vangst uit het meer",
  "Premier poisson !": "Eerste vis!",
  "{} poissons attrapés": "{} vissen gevangen",
- "Message": "Bericht"
+ "Message": "Bericht",
+ "environ {} cm": "ongeveer {} cm",
+ "environ {} cm · {}": "ongeveer {} cm · {}"
 }

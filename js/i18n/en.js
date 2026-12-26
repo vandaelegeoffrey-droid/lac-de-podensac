@@ -381,5 +381,7 @@ window.LAC_TEXTES = {
 "Une vraie prise du lac": "A real catch from the lake",
 "Pas encore de prise dans cette zone : en voici une du lac": "No catch in this area yet: here is one from the lake",
 "Premier poisson !": "First fish!",
-"{} poissons attrapés": "{} fish caught"
+"{} poissons attrapés": "{} fish caught",
+"environ {} cm": "about {} cm",
+"environ {} cm · {}": "about {} cm · {}"
 };

@@ -1639,5 +1639,7 @@
  "Une vraie prise du lac": "Una captura real del lago",
  "Premier poisson !": "¡Primer pez!",
  "{} poissons attrapés": "{} peces capturados",
- "Message": "Mensaje"
+ "Message": "Mensaje",
+ "environ {} cm": "unos {} cm",
+ "environ {} cm · {}": "unos {} cm · {}"
 }
