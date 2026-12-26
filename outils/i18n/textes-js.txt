@@ -380,3 +380,4 @@ Une vraie prise du lac
 Pas encore de prise dans cette zone : en voici une du lac
 Premier poisson !
 {} poissons attrapés
+Message

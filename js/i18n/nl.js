@@ -379,5 +379,6 @@ window.LAC_TEXTES = {
 "Une vraie prise du lac": "Een echte vangst uit het meer",
 "Pas encore de prise dans cette zone : en voici une du lac": "Nog geen vangst in deze zone: hier is er een uit het meer",
 "Premier poisson !": "Eerste vis!",
-"{} poissons attrapés": "{} vissen gevangen"
+"{} poissons attrapés": "{} vissen gevangen",
+"Message": "Bericht"
 };
