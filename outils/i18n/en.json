@@ -1004,6 +1004,7 @@
  "Carpe de 28 kilos, esturgeons de plus de 15 kilos, black bass de 61 cm, sandre de 95 cm, brochet de 1,20 m et silure de 2,57 m.": "28 kg carp, sturgeon over 15 kg, 61 cm black bass, 95 cm zander, 1.20 m pike and 2.57 m catfish.",
  "Combien coûte une journée de pêche ?": "How much does a day's fishing cost?",
  "15 € la demi-journée, 20 € la journée et 35 € les 24 heures par pêcheur. Les accompagnants qui ne pêchent pas paient 5 € par jour. Des cartes de 5, 10 ou 20 journées ou nuitées font baisser le prix.": "€15 for half a day, €20 for a full day and €35 for 24 hours per angler. Companions who do not fish pay €5 per day. Cards for 5, 10 or 20 days or nights bring the price down.",
+ "15 € la demi-journée, 20 € la journée et 35 € les 24 heures par pêcheur. Les accompagnants qui ne pêchent pas paient 5 € la demi-journée ou la journée et 10 € par nuitée. Des cartes de 5, 10 ou 20 journées ou nuitées font baisser le prix.": "€15 for half a day, €20 for a full day and €35 for 24 hours per angler. Companions who do not fish pay €5 for half a day or a full day and €10 per night. Cards for 5, 10 or 20 days or nights bring the price down.",
  "Le brochet et le sandre se pêchent-ils toute l'année ?": "Can pike and zander be fished all year round?",
  "Oui. Le lac est un plan d'eau privé : il n'est pas soumis aux périodes de fermeture du domaine public. Les carnassiers se pêchent toute l'année, uniquement aux leurres (pas de pêche au vif).": "Yes. The lake is private water: it is not subject to the closed seasons of public waters. Predators can be fished all year round, with lures only (no live baiting).",
  "Peut-on pêcher au vif ?": "Can I use live bait?",
@@ -1638,5 +1639,5 @@
  "Une vraie prise du lac": "A real catch from the lake",
  "Premier poisson !": "First fish!",
  "{} poissons attrapés": "{} fish caught",
-"Message": "Message"
+ "Message": "Message"
 }

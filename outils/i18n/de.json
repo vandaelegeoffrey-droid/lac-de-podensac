@@ -1004,6 +1004,7 @@
  "Carpe de 28 kilos, esturgeons de plus de 15 kilos, black bass de 61 cm, sandre de 95 cm, brochet de 1,20 m et silure de 2,57 m.": "Karpfen von 28 Kilo, Störe über 15 Kilo, Schwarzbarsch von 61 cm, Zander von 95 cm, Hecht von 1,20 m und Wels von 2,57 m.",
  "Combien coûte une journée de pêche ?": "Was kostet ein Angeltag?",
  "15 € la demi-journée, 20 € la journée et 35 € les 24 heures par pêcheur. Les accompagnants qui ne pêchent pas paient 5 € par jour. Des cartes de 5, 10 ou 20 journées ou nuitées font baisser le prix.": "15 € für den halben Tag, 20 € für den ganzen Tag und 35 € für 24 Stunden pro Angler. Begleitpersonen, die nicht angeln, zahlen 5 € pro Tag. Mit Karten für 5, 10 oder 20 Tage oder Nächte wird es günstiger.",
+ "15 € la demi-journée, 20 € la journée et 35 € les 24 heures par pêcheur. Les accompagnants qui ne pêchent pas paient 5 € la demi-journée ou la journée et 10 € par nuitée. Des cartes de 5, 10 ou 20 journées ou nuitées font baisser le prix.": "15 € für den halben Tag, 20 € für den ganzen Tag und 35 € für 24 Stunden pro Angler. Begleitpersonen, die nicht angeln, zahlen 5 € für den halben oder ganzen Tag und 10 € pro Nacht. Mit Karten für 5, 10 oder 20 Tage oder Nächte wird es günstiger.",
  "Le brochet et le sandre se pêchent-ils toute l'année ?": "Kann man das ganze Jahr auf Hecht und Zander angeln?",
  "Oui. Le lac est un plan d'eau privé : il n'est pas soumis aux périodes de fermeture du domaine public. Les carnassiers se pêchent toute l'année, uniquement aux leurres (pas de pêche au vif).": "Ja. Der See ist ein Privatgewässer: Die Schonzeiten der öffentlichen Gewässer gelten hier nicht. Raubfische dürfen das ganze Jahr beangelt werden, ausschließlich mit Kunstködern (kein lebender Köderfisch).",
  "Peut-on pêcher au vif ?": "Darf man mit lebendem Köderfisch angeln?",
@@ -1638,5 +1639,5 @@
  "Une vraie prise du lac": "Ein echter Fang aus dem See",
  "Premier poisson !": "Erster Fisch!",
  "{} poissons attrapés": "{} Fische gefangen",
-"Message": "Nachricht"
+ "Message": "Nachricht"
 }
