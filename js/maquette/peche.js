@@ -8,10 +8,10 @@
 import { BufferGeometry, BufferAttribute, Mesh, PlaneGeometry, TextureLoader, Vector2, Vector3 } from './three-r188.min.js?v=20261225';
 import { creerPersonnage, creerPoisson, creerBouchon, tubeSouple, matiere } from './personnage.js?v=20261226b';
 import { teinte } from './formes.js?v=20261226a';
-import { PRISES, faits } from '../carte-3d/prises.js?v=20261226w';
-import { NOMS, lireLac, lireImage, ficheDe, presDe, longueur } from '../carte-3d/clients.js?v=20261226w';
-import { MODELES, GLSL_BRUIT, SOMMET_PRISE, couleurPrise, fabriquerPrise, reglages } from '../carte-3d/poissons.js?v=20261226w';
-import { silhouette, gabarit, remodeler } from '../carte-3d/clone.js?v=20261226w';
+import { PRISES, faits } from '../carte-3d/prises.js?v=20261226x';
+import { NOMS, lireLac, lireImage, ficheDe, presDe, longueur } from '../carte-3d/clients.js?v=20261226x';
+import { MODELES, GLSL_BRUIT, SOMMET_PRISE, couleurPrise, fabriquerPrise, reglages } from '../carte-3d/poissons.js?v=20261226x';
+import { silhouette, gabarit, remodeler } from '../carte-3d/clone.js?v=20261226x';
 
 const $ = id => document.getElementById(id), { sin, cos, PI, hypot, min, max } = Math;
 const borne = (v, a, b) => min(b, max(a, v)), doux = t => { t = borne(t, 0, 1); return t * t * (3 - 2 * t); }, mele = (a, b, t) => a + (b - a) * t;
